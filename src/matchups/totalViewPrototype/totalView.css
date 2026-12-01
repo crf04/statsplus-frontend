@@ -512,3 +512,169 @@
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 42px;
   }
 }
+
+/* Chart variants (F–I) */
+.tv {
+  --tv-away: #5a8de0;
+  --tv-home: #b97a24;
+}
+[data-theme='light'] .tv {
+  --tv-away: #2f6fd6;
+  --tv-home: #8f5404;
+}
+.tv svg text {
+  fill: var(--ct-text);
+  font-family: var(--ct-sans);
+}
+.tv-axis-label {
+  font-size: 11px;
+  fill: var(--ct-dim) !important;
+  font-family: var(--ct-mono) !important;
+}
+.tv-axis-title {
+  font-size: 12px;
+  fill: var(--ct-dim) !important;
+}
+.tv-tip {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--ct-line-strong);
+  border-radius: var(--ct-radius-ctl, 8px);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  min-height: 44px;
+}
+.tv-tip-empty {
+  color: var(--ct-dim);
+}
+.tv-viz-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin: 10px 0;
+}
+.tv-viz-controls .tv-legend {
+  margin: 0;
+}
+.tv-key {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+  font-size: 13px;
+}
+.tv-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tv-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+.tv-swatch.tv-away,
+.tv-away .tv-radar-dot {
+  background: var(--tv-away);
+  fill: var(--tv-away);
+}
+.tv-swatch.tv-home,
+.tv-home .tv-radar-dot {
+  background: var(--tv-home);
+  fill: var(--tv-home);
+}
+.tv-radar-dot {
+  stroke: var(--ct-surface, #fff);
+  stroke-width: 2;
+}
+.tv-away .tv-radar-area {
+  fill: color-mix(in srgb, var(--tv-away) 14%, transparent);
+  stroke: var(--tv-away);
+  stroke-width: 2;
+}
+.tv-home .tv-radar-area {
+  fill: color-mix(in srgb, var(--tv-home) 14%, transparent);
+  stroke: var(--tv-home);
+  stroke-width: 2;
+}
+.tv-courts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+.tv-court {
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--ct-line);
+  border-radius: var(--ct-radius-card, 10px);
+}
+.tv-court-active {
+  border-color: var(--ct-gold);
+}
+.tv-court figcaption,
+.tv-radar figcaption {
+  font-weight: 700;
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+.tv-court-pct {
+  font-weight: 700;
+}
+.tv-court-sub {
+  font-size: 13px;
+  fill: var(--ct-dim) !important;
+}
+.tv-radars {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 18px;
+}
+.tv-radar {
+  margin: 0;
+}
+.tv-radar-axis {
+  font-size: 12px;
+}
+.tv-scatter,
+.tv-dumbbell {
+  width: 100%;
+  height: auto;
+  margin-top: 8px;
+}
+.tv-quad,
+.tv-band-soft-fill {
+  fill: color-mix(in srgb, var(--ct-hit) 8%, transparent);
+}
+.tv-band-tough-fill {
+  fill: color-mix(in srgb, var(--ct-miss) 6%, transparent);
+}
+.tv-quad-label {
+  font-size: 11px;
+  fill: var(--ct-hit) !important;
+  font-weight: 700;
+}
+.tv-sc-dot {
+  fill: var(--ct-dim);
+  stroke: var(--ct-surface, #fff);
+  stroke-width: 2;
+}
+.tv-sc-dot.tv-soft {
+  fill: var(--ct-hit);
+}
+.tv-sc-dot.tv-tough {
+  fill: var(--ct-miss);
+}
+.tv-sc-label {
+  font-size: 11px;
+}
+.tv-db-label {
+  font-size: 12px;
+}
+@media (max-width: 720px) {
+  .tv-courts {
+    grid-template-columns: 1fr;
+  }
+}

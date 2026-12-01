@@ -5,6 +5,7 @@
  */
 import { useState } from 'react';
 import './totalView.css';
+import { VIZ_VARIANTS } from './viz';
 
 const sigmaText = (s) => `${s > 0 ? '+' : s < 0 ? '−' : ''}${Math.abs(s).toFixed(1)}σ`;
 const pctText = (p) =>
@@ -21,7 +22,7 @@ const heat = (s) => {
 const band = (s) => (s >= 1 ? 'soft' : s <= -1 ? 'tough' : 'avg');
 
 /* Every measure the sheet would show, flat, for one team and window. */
-const sheetEntries = (team, windowKey, market, h) =>
+export const sheetEntries = (team, windowKey, market, h) =>
   h.SHEET_BASES.filter((base) => team.defenseSheet[base]).flatMap((base) => {
     const rows = team.defenseSheet[base].filter(
       (row) =>
@@ -559,7 +560,9 @@ export default function TotalView(props) {
       return <Mirrored {...props} />;
     case 'E':
       return <MarketMatrix {...props} />;
-    default:
-      return null;
+    default: {
+      const Viz = VIZ_VARIANTS[props.variant];
+      return Viz ? <Viz {...props} /> : null;
+    }
   }
 }

@@ -39,6 +39,9 @@ import '../readings.css';
 import './MatchupDetailPage.css';
 import ErrorMessage from '../feedback/ErrorMessage';
 import HelpTip from '../help/HelpTip';
+// PROTOTYPE (throwaway, branch prototype/matchup-total-view)
+import { isPrototypeActive, PrototypeSwitcher, useVariant } from './totalViewPrototype/mode';
+import TotalView from './totalViewPrototype/variants';
 
 const WINDOWS = [
   { key: 'season', label: 'Season' },
@@ -1172,6 +1175,8 @@ function Detail({ matchup, gameId, evidence }) {
   const deviation =
     DEVIATIONS.find((item) => String(item.value) === searchParams.get('deviation'))?.value ?? 1;
   const chosenMarket = searchParams.get('stat');
+  const { variant: protoVariant } = useVariant(); // PROTOTYPE
+  const protoTotal = isPrototypeActive() && protoVariant !== 'O';
   const selectedId = searchParams.get('player');
   const selectionTriggers = useRef(new Map());
   const previousSelectedId = useRef(null);
@@ -1397,6 +1402,7 @@ function Detail({ matchup, gameId, evidence }) {
                   ))}
                 </div>
               </div>
+              {!protoTotal && (
               <div className="control-group">
                 <span className="control-label">
                   <span aria-hidden="true">Show</span>
@@ -1415,6 +1421,7 @@ function Detail({ matchup, gameId, evidence }) {
                   ))}
                 </div>
               </div>
+              )}
             </div>
             <div
               className="market-tabs"
@@ -1470,6 +1477,31 @@ function Detail({ matchup, gameId, evidence }) {
               <h2 id="defense-sheet-heading">What {defenseTeam.tricode} allows</h2>
               <p className="honest-empty">Defense Sheet unavailable because stats are missing.</p>
             </section>
+          ) : protoTotal ? (
+            <TotalView
+              variant={protoVariant}
+              teams={matchup.teams}
+              game={matchup.game}
+              defenseTeam={defenseTeam}
+              team={defenseTeam}
+              players={opposingPlayers}
+              markets={markets}
+              market={market}
+              windowKey={windowKey}
+              onTeam={(teamId) => updateSetting('team', teamId, initialTeam.teamId)}
+              onMarket={(value) => updateSetting('stat', value, openingMarket(markets))}
+              h={{
+                SHEET_BASES,
+                BASE_LABELS,
+                BASE_COLUMNS,
+                groupBySlice,
+                columnOf,
+                rowMeasure,
+                isRareShotType,
+                leansFor,
+                cellTitle,
+              }}
+            />
           ) : (
             <DefenseSheet
               team={defenseTeam}
@@ -1496,6 +1528,7 @@ function Detail({ matchup, gameId, evidence }) {
       </div>
       {/* The capture's Lab reads the season this Matchup's evidence is for,
           as a link to it or as its default. */}
+      {isPrototypeActive() && <PrototypeSwitcher />}
       <TargetCaptureModal
         capture={capture}
         hostSeason={{

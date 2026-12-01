@@ -13,6 +13,8 @@ const pctText = (p) =>
     : `${p > 0 ? '+' : p < 0 ? '−' : ''}${Math.abs(Math.round(p))}%`;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const AX = 3;
+// Phones get a narrower drawing so chart text stays readable once scaled.
+const NARROW = typeof window !== 'undefined' && window.innerWidth < 720;
 const heatFill = (s) => {
   if (Math.abs(s) < 0.25) return 'var(--ct-surface-2, rgba(127,127,127,0.08))';
   const strength = Math.round(18 + (clamp(Math.abs(s), 0, 2.5) / 2.5) * 62);
@@ -336,8 +338,8 @@ function Opportunity({ team, players, market, windowKey, h }) {
     const top = leans[0];
     return { e, leans, y: top ? top.share.sigmaDeviation : 0, top };
   });
-  const W = 640;
-  const H = 400;
+  const W = NARROW ? 380 : 640;
+  const H = NARROW ? 340 : 400;
   const P = { l: 46, r: 16, t: 16, b: 44 };
   const yMax = Math.max(3, ...points.map((p) => p.y));
   const x = (s) => P.l + ((clamp(s, -AX, AX) + AX) / (2 * AX)) * (W - P.l - P.r);
@@ -462,8 +464,8 @@ function Dumbbell({ teams, game, market, windowKey, h }) {
         Math.max(q.a?.stat.sigmaDeviation ?? -9, q.b?.stat.sigmaDeviation ?? -9) -
         Math.max(p.a?.stat.sigmaDeviation ?? -9, p.b?.stat.sigmaDeviation ?? -9),
     );
-  const W = 640;
-  const L = 200;
+  const W = NARROW ? 380 : 640;
+  const L = NARROW ? 150 : 200;
   const R = 16;
   const ROW = 24;
   const top = 28;
@@ -521,7 +523,9 @@ function Dumbbell({ teams, game, market, windowKey, h }) {
           return (
             <g key={r.id}>
               <text x={L - 10} y={cy + 4} textAnchor="end" className="tv-db-label">
-                {r.any.name.length > 30 ? `${r.any.name.slice(0, 29)}…` : r.any.name}
+                {r.any.name.length > (NARROW ? 24 : 30)
+                  ? `${r.any.name.slice(0, NARROW ? 23 : 29)}…`
+                  : r.any.name}
               </text>
               {xs.length === 2 && (
                 <line

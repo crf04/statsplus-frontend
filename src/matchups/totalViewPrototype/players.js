@@ -277,7 +277,7 @@ function FloatTip({ setRef }) {
 
 /* ------------------------------ the pictures ----------------------------- */
 
-function CourtPicture({ slices, zoneOf, team, player, bind, focus }) {
+function CourtPicture({ slices, zoneOf, team, player, bind, focus, mini }) {
   const total = slices.reduce((t, s) => t + s.share, 0) || 1;
   const byZone = Object.fromEntries(slices.map((s) => [zoneOf(s.key), s]));
   return (
@@ -306,13 +306,15 @@ function CourtPicture({ slices, zoneOf, team, player, bind, focus }) {
         const corner = z.key === 'Corner 3';
         const share = s.share / total;
         const spots = corner ? [[15, 110], [485, 110]] : [z.label];
-        const r = player ? Math.min(44, Math.max(5, Math.sqrt(corner ? share / 2 : share) * 52)) : 0;
+        const r = player
+          ? Math.min(mini ? 75 : 44, Math.max(mini ? 12 : 5, Math.sqrt(corner ? share / 2 : share) * (mini ? 95 : 52)))
+          : 0;
         return spots.map(([x, y], i) => (
           <g key={`${z.key}${i}`} pointerEvents="none">
             {player && share > 0 && (
               <circle cx={x} cy={y - 8} r={r} className="tvp-bubble" />
             )}
-            {(!corner || i === 0) && (
+            {!mini && (!corner || i === 0) && (
               <text
                 x={corner ? 15 : x}
                 y={corner ? 175 : y}
@@ -323,7 +325,7 @@ function CourtPicture({ slices, zoneOf, team, player, bind, focus }) {
                 {player ? sharePct(share) : pctText(s.def.percentVsLeagueAverage)}
               </text>
             )}
-            {!corner && z.key !== 'Restricted Area' && (
+            {!mini && !corner && z.key !== 'Restricted Area' && (
               <text x={x} y={y + 20} textAnchor="middle" className="tv-court-sub">
                 {player
                   ? `${shortName(s.key)} · ${pctText(s.def.percentVsLeagueAverage)}`
@@ -944,4 +946,329 @@ function TeamBoard(props) {
   );
 }
 
-export const PLAYER_VARIANTS = { J: PlayerLens, K: MatchupBoard, L: DefenseMap, M: TeamBoard };
+/* ------------------- shared for N–R: every slice, team-level ------------------- */
+
+const teamSlicesAll = ({ team, players, market, windowKey, h }) =>
+  BOARD_BASES.flatMap((base) =>
+    slicesOf({ base, team, player: null, players, market: scoringMarket(market), windowKey, h }),
+  );
+const playerSlice = (s, p) => ({ ...s, diet: dietOf(p, s.base, s.key, s.shotValue), share: dietOf(p, s.base, s.key, s.shotValue)?.share ?? 0 });
+const MiniPicture = ({ s, p, props, bind }) => {
+  const { team, players, market, windowKey, h } = props;
+  const slices = slicesOf({ base: s.base, team, player: p, players, market: scoringMarket(market), windowKey, h });
+  const focus = new Set([s.id]);
+  if (s.base === 'shotZones' || s.base === 'assistLocations')
+    return (
+      <CourtPicture
+        mini
+        slices={slices}
+        team={team}
+        player={p}
+        bind={bind}
+        focus={focus}
+        zoneOf={s.base === 'shotZones' ? (k) => k : (k) => ASSIST_ZONE[k]}
+      />
+    );
+  return <DietBar compact slices={slices} team={team} player={p} bind={bind} focus={focus} />;
+};
+
+/* --------------------- N: tonight's spots, as a feed --------------------- */
+
+function SpotFeed(props) {
+  const { players, market, windowKey, team, teams } = props;
+  const tip = useTip();
+  const offense = teams.find((t) => t.teamId !== team.teamId);
+  const scores = Object.fromEntries(ranked(players, market, windowKey).map(({ p, score }) => [p.id, score]));
+  const pairs = teamSlicesAll(props).flatMap((s) =>
+    s.users
+      .filter(({ d }) => d.volumePerGame >= 0.5 && d.sigmaDeviation !== null && d.sigmaDeviation >= 0)
+      .map(({ p, d }) => ({ s, p, d, value: d.share * s.sigma })),
+  );
+  const best = [...pairs].sort((a, b) => b.value - a.value).slice(0, 12);
+  const worst = [...pairs].sort((a, b) => a.value - b.value).slice(0, 6);
+  const card = ({ s, p, d }) => (
+    <article key={`${s.id}${p.id}`} className={`tvn-card ${s.sigma >= 0 ? 'tvn-up' : 'tvn-down'}`}>
+      <header>
+        <b>{p.name}</b>
+        {scores[p.id] && <ScoreChip score={scores[p.id]} />}
+      </header>
+      <h4>
+        {fullName(s.key, s.shotValue)} <small>{TEAM_TITLES[s.base]}</small>
+      </h4>
+      <div className="tvn-pic">
+        <MiniPicture s={s} p={p} props={props} bind={tip.bind} />
+      </div>
+      <dl>
+        <div>
+          <dt>He uses it</dt>
+          <dd>
+            {sharePct(d.share)} <small>league {s.league != null ? sharePct(s.league) : '—'}</small>
+          </dd>
+        </div>
+        <div>
+          <dt>{team.tricode} allows</dt>
+          <dd className={s.sigma >= 0 ? 'tone-up' : 'tone-down'}>
+            {pctText(s.def.percentVsLeagueAverage)} <small>rank {s.def.rank}</small>
+          </dd>
+        </div>
+      </dl>
+    </article>
+  );
+  return (
+    <Frame
+      {...props}
+      title={`Tonight's spots: ${offense.tricode} vs ${team.tricode}`}
+      sub={`Each card is one player × one thing he leans on, ranked by how much he uses it × how soft ${team.tricode} is there.`}
+    >
+      <h3 className="tvn-h tone-up">Target</h3>
+      <div className="tvn-grid">{best.map(card)}</div>
+      <h3 className="tvn-h tone-down">Fade</h3>
+      <div className="tvn-grid">{worst.map(card)}</div>
+      {tip.view}
+    </Frame>
+  );
+}
+
+/* ----------------- P: one category at a time, player matrix ----------------- */
+
+function CategoryExplorer(props) {
+  const { team, players, market, windowKey, h, teams } = props;
+  const tip = useTip();
+  const m = scoringMarket(market);
+  const list = ranked(players, market, windowKey);
+  const inScore = new Set(list.flatMap(({ p }) => Object.keys(componentsOf(p, m, windowKey))));
+  const [base, setBase] = useState(null);
+  const active = base || BOARD_BASES.find((b) => inScore.has(b)) || 'shotZones';
+  const slices = slicesOf({ base: active, team, player: null, players, market: m, windowKey, h }).sort(
+    (a, b) => b.sigma - a.sigma,
+  );
+  const offense = teams.find((t) => t.teamId !== team.teamId);
+  return (
+    <Frame
+      {...props}
+      title={`${offense.tricode} vs ${team.tricode}, one category at a time`}
+      sub={`Columns are ${team.tricode}'s defense, softest first. Each cell is how much that player uses it; the brighter the cell, the more he uses a spot ${team.tricode} gives up (or takes away).`}
+    >
+      <div className="tvp-chooser" role="tablist">
+        {BOARD_BASES.map((b) => (
+          <button key={b} type="button" aria-pressed={b === active} onClick={() => setBase(b)}>
+            {TEAM_TITLES[b]}
+            {inScore.has(b) && <small className="tvq-in">in {m}</small>}
+          </button>
+        ))}
+      </div>
+      <div className="tvq-layout">
+        <section className="tvp-panel">
+          <h4>{team.tricode} defense</h4>
+          <Picture base={active} slices={slices} team={team} player={null} market="All" bind={tip.bind} />
+        </section>
+        <div className="tvp-board-wrap">
+          <table className="tvq-table">
+            <thead>
+              <tr>
+                <th>Player</th>
+                <th>{m}</th>
+                {slices.map((s) => (
+                  <th key={s.id} style={{ background: heatFill(s.sigma) }} {...tip.bind(<SliceTip s={s} team={team} />)}>
+                    <span>{shortName(s.key, s.shotValue)}</span>
+                    <b>{pctText(s.def.percentVsLeagueAverage)}</b>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {list.map(({ p, score }) => (
+                <tr key={p.id}>
+                  <th>{p.name}</th>
+                  <td>
+                    <ScoreChip score={score} />
+                  </td>
+                  {slices.map((s) => {
+                    const d = dietOf(p, s.base, s.key, s.shotValue);
+                    const max = Math.max(...s.users.map((u) => u.d.share), 0.01);
+                    const weight = d ? d.share / max : 0;
+                    const high = d && d.sigmaDeviation !== null && d.sigmaDeviation >= 0.5;
+                    return (
+                      <td
+                        key={s.id}
+                        {...tip.bind(<SliceTip s={playerSlice(s, p)} team={team} player={p} />)}
+                        className={high ? 'tvq-high' : ''}
+                        style={{
+                          background: `color-mix(in srgb, ${heatFill(s.sigma)} ${Math.round(weight * 100)}%, transparent)`,
+                        }}
+                      >
+                        {d && d.share >= 0.005 ? sharePct(d.share) : ''}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      {tip.view}
+    </Frame>
+  );
+}
+
+/* ------------- Q: one card per player, his picture at a glance ------------- */
+
+function PlayerCards(props) {
+  const { team, players, market, windowKey, h, teams } = props;
+  const tip = useTip();
+  const m = scoringMarket(market);
+  const offense = teams.find((t) => t.teamId !== team.teamId);
+  return (
+    <Frame
+      {...props}
+      title={`Every ${offense.tricode} player vs ${team.tricode}`}
+      sub={`One card per player, best ${m} Matchup Score first. Court bubbles = where he shoots, bars = how he plays; colour = what ${team.tricode} allows.`}
+    >
+      <div className="tvr-grid">
+        {ranked(players, market, windowKey).map(({ p, score }) => {
+          const zones = slicesOf({ base: 'shotZones', team, player: p, players, market: m, windowKey, h });
+          const bars = ['playTypes', 'shotTypes', 'assistLocations', 'reboundTypes'].map((base) => ({
+            base,
+            slices: slicesOf({ base, team, player: p, players, market: m, windowKey, h }),
+          }));
+          const all = [...zones, ...bars.flatMap((b) => b.slices)].filter((s) => s.diet);
+          const top = [...all].sort((a, b) => b.pull - a.pull)[0];
+          const low = [...all].sort((a, b) => a.pull - b.pull)[0];
+          return (
+            <article key={p.id} className="tvr-card">
+              <header>
+                <b>{p.name}</b>
+                <ScoreChip score={score} />
+              </header>
+              <div className="tvr-body">
+                <CourtPicture slices={zones} team={team} player={p} bind={tip.bind} zoneOf={(k) => k} mini />
+                <div className="tvr-bars">
+                  {bars.map(({ base, slices }) => (
+                    <div key={base}>
+                      <small>{TEAM_TITLES[base]}</small>
+                      <DietBar compact slices={slices} team={team} player={p} bind={tip.bind} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <p>
+                {top && top.pull > 0.01 && (
+                  <span className="tone-up">
+                    ▲ {shortName(top.key, top.shotValue)} {sharePct(top.share)} · {pctText(top.def.percentVsLeagueAverage)}
+                  </span>
+                )}
+                {low && low.pull < -0.01 && (
+                  <span className="tone-down">
+                    ▼ {shortName(low.key, low.shotValue)} {sharePct(low.share)} · {pctText(low.def.percentVsLeagueAverage)}
+                  </span>
+                )}
+              </p>
+            </article>
+          );
+        })}
+      </div>
+      {tip.view}
+    </Frame>
+  );
+}
+
+/* --------------- R: spots × players bubble matrix, one chart --------------- */
+
+function BubbleMatrix(props) {
+  const { team, players, market, windowKey, teams } = props;
+  const tip = useTip();
+  const [all, setAll] = useState(false);
+  const offense = teams.find((t) => t.teamId !== team.teamId);
+  const list = ranked(players, market, windowKey).slice(0, 12);
+  const rows = teamSlicesAll(props)
+    .filter((s) => all || Math.abs(s.sigma) >= 0.6)
+    .filter((s) => s.users.some(({ d }) => d.share >= 0.05))
+    .sort((a, b) => b.sigma - a.sigma);
+  const L = 190;
+  const B = 90;
+  const CW = 46;
+  const RH = 30;
+  const W = L + B + list.length * CW + 10;
+  const H = 70 + rows.length * RH;
+  return (
+    <Frame
+      {...props}
+      title={`Where ${team.tricode} is soft × who on ${offense.tricode} goes there`}
+      sub={`Rows: ${team.tricode}'s defense, softest at top. Columns: ${offense.tricode} players by Matchup Score. Bubble = how much he uses it; a ring = more than the league.`}
+    >
+      <div className="tvp-chooser">
+        <button type="button" aria-pressed={!all} onClick={() => setAll(false)}>
+          Clear soft / tough spots
+        </button>
+        <button type="button" aria-pressed={all} onClick={() => setAll(true)}>
+          Every spot
+        </button>
+      </div>
+      <div className="tvp-board-wrap">
+        <svg viewBox={`0 0 ${W} ${H}`} width={W} className="tvs-svg" role="img" aria-label="Spots by players">
+          {list.map(({ p }, i) => (
+            <g key={p.id} transform={`translate(${L + B + i * CW + CW / 2}, 60)`}>
+              <text transform="rotate(-40)" className="tvs-name">{lastName(p)}</text>
+            </g>
+          ))}
+          {rows.map((s, r) => {
+            const y = 70 + r * RH + RH / 2;
+            const w = (Math.min(Math.abs(s.sigma), 2.5) / 2.5) * (B / 2 - 4);
+            return (
+              <g key={s.id}>
+                {r % 2 === 0 && <rect x="0" y={y - RH / 2} width={W} height={RH} className="tvs-band" />}
+                <text x={L - 8} y={y + 4} textAnchor="end" className="tvs-row" {...tip.bind(<SliceTip s={s} team={team} />)}>
+                  {shortName(s.key, s.shotValue)} <tspan className="tvs-cat">{TEAM_TITLES[s.base].split(' ')[0]}</tspan>
+                </text>
+                <line x1={L + B / 2} x2={L + B / 2} y1={y - RH / 2} y2={y + RH / 2} className="tvs-axis" />
+                <rect
+                  x={s.sigma >= 0 ? L + B / 2 : L + B / 2 - w}
+                  y={y - 6}
+                  width={w}
+                  height={12}
+                  rx="2"
+                  fill={heatFill(s.sigma >= 0 ? 2.5 : -2.5)}
+                />
+                <text x={s.sigma >= 0 ? L + B / 2 - 4 : L + B / 2 + 4} y={y + 4} textAnchor={s.sigma >= 0 ? 'end' : 'start'} className="tvs-pct">
+                  {pctText(s.def.percentVsLeagueAverage)}
+                </text>
+                {list.map(({ p }, i) => {
+                  const d = dietOf(p, s.base, s.key, s.shotValue);
+                  if (!d || d.share < 0.01) return null;
+                  const rad = Math.max(2.5, Math.sqrt(d.share) * 17);
+                  const high = d.sigmaDeviation !== null && d.sigmaDeviation >= 0.5;
+                  return (
+                    <circle
+                      key={p.id}
+                      cx={L + B + i * CW + CW / 2}
+                      cy={y}
+                      r={rad}
+                      fill={heatFill(s.sigma)}
+                      stroke={high ? 'var(--ct-text)' : 'var(--ct-line-strong)'}
+                      strokeWidth={high ? 2 : 1}
+                      {...tip.bind(<SliceTip s={playerSlice(s, p)} team={team} player={p} />)}
+                    />
+                  );
+                })}
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+      {tip.view}
+    </Frame>
+  );
+}
+
+export const PLAYER_VARIANTS = {
+  J: PlayerLens,
+  K: MatchupBoard,
+  L: DefenseMap,
+  M: TeamBoard,
+  N: SpotFeed,
+  P: CategoryExplorer,
+  Q: PlayerCards,
+  R: BubbleMatrix,
+};
+

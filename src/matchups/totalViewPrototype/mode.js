@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from 'react';
 
-export const VARIANT_KEYS = ['O', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M'];
+export const VARIANT_KEYS = ['O', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'P', 'Q', 'R'];
 export const VARIANT_NAMES = {
   O: 'Today (σ filter)',
   A: 'Heat grid, every row',
@@ -21,6 +21,10 @@ export const VARIANT_NAMES = {
   K: 'Players: board, every category',
   L: 'Defense map, every category',
   M: 'Team defense + player board',
+  N: 'Spots feed: target / fade cards',
+  P: 'One category at a time, player matrix',
+  Q: 'Player cards',
+  R: 'Soft spots × players bubble chart',
 };
 
 const readHash = () =>

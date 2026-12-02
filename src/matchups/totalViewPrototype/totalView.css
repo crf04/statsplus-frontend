@@ -812,3 +812,54 @@
 .tvp-tip-high .tvp-tip-track i { background: var(--ct-text); }
 .tvp-tip-track em { position: absolute; top: -3px; bottom: -3px; width: 0; border-left: 1px dashed var(--ct-text); }
 .tvp-court path { cursor: pointer; }
+
+/* N: spot feed */
+.tvn-h { font-size: 14px; margin: 4px 0 8px; }
+.tvn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; margin-bottom: 18px; }
+.tvn-card { border: 1px solid var(--ct-line); border-radius: 10px; padding: 10px; background: var(--ct-surface); display: grid; gap: 6px; align-content: start; }
+.tvn-up { border-top: 3px solid var(--ct-hit); }
+.tvn-down { border-top: 3px solid var(--ct-miss); }
+.tvn-card header { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.tvn-card header b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tvn-card h4 { margin: 0; font-size: 13px; }
+.tvn-card h4 small { color: var(--ct-dim); font-weight: 400; }
+.tvn-pic .tvp-court { max-width: 120px; margin: 0; }
+.tvn-card dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.tvn-card dt { font-size: 11px; color: var(--ct-dim); }
+.tvn-card dd { margin: 0; font-size: 18px; font-weight: 700; }
+.tvn-card dd small { font-size: 11px; font-weight: 400; color: var(--ct-dim); }
+/* P: category matrix */
+.tvq-in { margin-left: 4px; font-size: 11px; font-weight: 600; }
+.tvq-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 14px; align-items: start; }
+.tvq-table { border-collapse: separate; border-spacing: 3px; font-size: 13px; }
+.tvq-table thead th { min-width: 64px; padding: 6px 4px; border-radius: 6px; font-weight: 600; text-align: center; vertical-align: bottom; cursor: pointer; }
+.tvq-table thead th span { display: block; font-size: 11px; }
+.tvq-table thead th:first-child, .tvq-table thead th:nth-child(2) { background: none !important; }
+.tvq-table tbody th { text-align: left; white-space: nowrap; font-weight: 600; padding-right: 8px; }
+.tvq-table td { text-align: center; padding: 6px 4px; border-radius: 6px; font-variant-numeric: tabular-nums; color: var(--ct-dim); cursor: pointer; }
+.tvq-table td.tvq-high { color: var(--ct-text); font-weight: 700; }
+/* Q: player cards */
+.tvr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+.tvr-card { border: 1px solid var(--ct-line); border-radius: 10px; padding: 10px; background: var(--ct-surface); display: grid; gap: 8px; }
+.tvr-card header { display: flex; justify-content: space-between; align-items: center; }
+.tvr-body { display: grid; grid-template-columns: 110px 1fr; gap: 10px; align-items: center; }
+.tvr-body .tvp-court { max-width: 110px; }
+.tvr-bars { display: grid; gap: 4px; }
+.tvr-bars small { font-size: 10px; color: var(--ct-dim); }
+.tvr-bars .tvp-bar-compact { height: 16px; }
+.tvr-bars .tvp-seg small { display: none; }
+.tvr-card p { margin: 0; display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; font-weight: 600; }
+/* R: bubble matrix */
+.tvs-svg { display: block; max-width: none; }
+.tvs-name { font-size: 12px; fill: var(--ct-text); font-weight: 600; }
+.tvs-row { font-size: 12px; fill: var(--ct-text); cursor: pointer; }
+.tvs-cat { fill: var(--ct-dim); font-size: 10px; }
+.tvs-pct { font-size: 10px; fill: var(--ct-dim); }
+.tvs-band { fill: color-mix(in srgb, var(--ct-text) 3%, transparent); }
+.tvs-axis { stroke: var(--ct-line-strong); }
+.tvs-svg circle { cursor: pointer; }
+@media (max-width: 720px) {
+  .tvq-layout { grid-template-columns: 1fr; }
+  .tvn-grid { grid-template-columns: 1fr 1fr; }
+  .tvr-grid { grid-template-columns: 1fr; }
+}

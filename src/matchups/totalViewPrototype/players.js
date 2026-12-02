@@ -291,7 +291,7 @@ function DietBar({ slices, team, player, bind, compact, focus }) {
                 </small>
               </>
             )}
-            {compact && w >= 0.22 && <small>{shortName(s.key, s.shotValue)}</small>}
+            {compact && w >= 0.3 && <small>{shortName(s.key, s.shotValue)}</small>}
           </div>
         );
       })}
@@ -692,4 +692,165 @@ function DefenseMap(props) {
   );
 }
 
-export const PLAYER_VARIANTS = { J: PlayerLens, K: MatchupBoard, L: DefenseMap };
+/* ------------- M: team defense on top, every player under it ------------- */
+
+const BOARD_BASES = ['shotZones', 'playTypes', 'shotTypes', 'assistLocations', 'reboundTypes'];
+
+function SpotChip({ s, active, onClick, bind, team }) {
+  const names = s.leans.slice(0, 3).map(({ p }) => lastName(p));
+  return (
+    <button
+      type="button"
+      {...bind(<SliceTip s={s} team={team} />)}
+      className={`tvm-spot${active ? ' tvm-spot-on' : ''}`}
+      style={{ background: heatFill(s.sigma) }}
+      aria-pressed={active}
+      onClick={onClick}
+    >
+      <b>
+        {fullName(s.key, s.shotValue)} {pctText(s.def.percentVsLeagueAverage)}
+      </b>
+      <small>
+        {TEAM_TITLES[s.base]}
+        {names.length > 0 && ` · ${names.join(', ')}`}
+      </small>
+    </button>
+  );
+}
+
+function TeamBoard(props) {
+  const { team, players, market, windowKey, h, teams } = props;
+  const tip = useTip();
+  const [open, setOpen] = useState(null);
+  const [spot, setSpot] = useState(null);
+  const m = scoringMarket(market);
+  const offense = teams.find((t) => t.teamId !== team.teamId);
+  const list = ranked(players, market, windowKey);
+  const inScore = new Set(
+    list.flatMap(({ p }) => Object.keys(componentsOf(p, m, windowKey))),
+  );
+  const teamSlices = Object.fromEntries(
+    BOARD_BASES.map((base) => [base, slicesOf({ base, team, player: null, players, market: m, windowKey, h })]),
+  );
+  const box = slicesOf({ base: 'traditional', team, player: null, players, market: 'All', windowKey, h });
+  const everything = BOARD_BASES.flatMap((b) => teamSlices[b]);
+  const soft = everything.filter((s) => s.sigma >= 0.75).sort((a, b) => b.sigma - a.sigma).slice(0, 6);
+  const tough = everything.filter((s) => s.sigma <= -0.75).sort((a, b) => a.sigma - b.sigma).slice(0, 4);
+  const focus = spot ? new Set([spot]) : null;
+  const usesSpot = (p) => {
+    if (!spot) return null;
+    const s = everything.find((x) => x.id === spot);
+    return dietOf(p, s.base, s.key, s.shotValue);
+  };
+  const rows = spot
+    ? [...list].sort((a, b) => (usesSpot(b.p)?.share ?? 0) - (usesSpot(a.p)?.share ?? 0))
+    : list;
+  const spotSlice = spot && everything.find((x) => x.id === spot);
+  return (
+    <Frame
+      {...props}
+      title={`${offense.tricode} vs ${team.tricode}'s defense`}
+      sub={`Top: where ${team.tricode} gives up the most and the least, in every category. Below: every ${offense.tricode} player's usage in the same categories, coloured by what ${team.tricode} allows. Tap a spot to find who uses it.`}
+    >
+      <div className="tvm-summary">
+        <div>
+          <h4 className="tone-up">Where {team.tricode} gives it up</h4>
+          <div className="tvm-spots">
+            {soft.map((s) => (
+              <SpotChip key={s.id} s={s} team={team} bind={tip.bind} active={spot === s.id} onClick={() => setSpot(spot === s.id ? null : s.id)} />
+            ))}
+          </div>
+        </div>
+        <div>
+          <h4 className="tone-down">Where {team.tricode} takes it away</h4>
+          <div className="tvm-spots">
+            {tough.map((s) => (
+              <SpotChip key={s.id} s={s} team={team} bind={tip.bind} active={spot === s.id} onClick={() => setSpot(spot === s.id ? null : s.id)} />
+            ))}
+          </div>
+        </div>
+        <div className="tvm-box">
+          <h4>Box score allowed</h4>
+          <BoxChips slices={box} team={team} market="All" bind={tip.bind} />
+        </div>
+      </div>
+      {spotSlice && (
+        <p className="tvm-spot-note">
+          Sorted by who uses <b>{fullName(spotSlice.key, spotSlice.shotValue)}</b> most ·{' '}
+          <button type="button" className="tvp-swap" onClick={() => setSpot(null)}>
+            clear
+          </button>
+        </p>
+      )}
+      <div className="tvp-board-wrap">
+        <div className="tvp-board tvm-board" style={{ '--cols': BOARD_BASES.length }}>
+          <div className="tvp-board-head">
+            <span>Player</span>
+            <span>{m}</span>
+            {BOARD_BASES.map((b) => (
+              <span key={b} className={inScore.has(b) ? 'tvm-in' : 'tvm-out'}>
+                {TEAM_TITLES[b]}
+                {inScore.has(b) && <i> · in {m}</i>}
+              </span>
+            ))}
+          </div>
+          <div className="tvp-board-row tvm-team-row">
+            <span className="tvm-team-name">
+              <b>{team.tricode} defense</b>
+              <small>typical player's usage</small>
+            </span>
+            <span />
+            {BOARD_BASES.map((base) => (
+              <span key={base} className={`tvp-board-cell ${inScore.has(base) ? '' : 'tvm-dim'}`}>
+                <DietBar compact slices={teamSlices[base]} team={team} player={null} bind={tip.bind} focus={focus} />
+              </span>
+            ))}
+          </div>
+          {rows.map(({ p, score }) => {
+            const comps = componentsOf(p, m, windowKey);
+            const use = usesSpot(p);
+            return [
+              <button
+                type="button"
+                key={p.id}
+                className={`tvp-board-row${open === p.id ? ' tvp-open' : ''}`}
+                onClick={() => setOpen(open === p.id ? null : p.id)}
+              >
+                <span className="tvm-team-name">
+                  <b>{p.name}</b>
+                  {use && <small>{sharePct(use.share)} of his {UNITS[spotSlice.base]}</small>}
+                </span>
+                <ScoreChip score={score} />
+                {BOARD_BASES.map((base) => (
+                  <span key={base} className={`tvp-board-cell ${inScore.has(base) ? '' : 'tvm-dim'}`}>
+                    <DietBar
+                      compact
+                      slices={slicesOf({ base, team, player: p, players, market: m, windowKey, h })}
+                      team={team}
+                      player={p}
+                      bind={tip.bind}
+                      focus={focus}
+                    />
+                    {comps[base] && (
+                      <small className={comps[base].value >= 0 ? 'tone-up' : 'tone-down'}>
+                        {formatScorePercent(comps[base].value)}
+                      </small>
+                    )}
+                  </span>
+                ))}
+              </button>,
+              open === p.id && (
+                <div key={`${p.id}-map`} className="tvp-board-open">
+                  <PlayerMap player={p} {...props} bind={tip.bind} />
+                </div>
+              ),
+            ];
+          })}
+        </div>
+      </div>
+      {tip.view}
+    </Frame>
+  );
+}
+
+export const PLAYER_VARIANTS = { J: PlayerLens, K: MatchupBoard, L: DefenseMap, M: TeamBoard };

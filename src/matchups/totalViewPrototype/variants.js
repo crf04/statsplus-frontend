@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import './totalView.css';
 import { VIZ_VARIANTS } from './viz';
+import { PLAYER_VARIANTS } from './players';
 
 const sigmaText = (s) => `${s > 0 ? '+' : s < 0 ? '−' : ''}${Math.abs(s).toFixed(1)}σ`;
 const pctText = (p) =>
@@ -561,7 +562,7 @@ export default function TotalView(props) {
     case 'E':
       return <MarketMatrix {...props} />;
     default: {
-      const Viz = VIZ_VARIANTS[props.variant];
+      const Viz = VIZ_VARIANTS[props.variant] || PLAYER_VARIANTS[props.variant];
       return Viz ? <Viz {...props} /> : null;
     }
   }

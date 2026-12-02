@@ -678,3 +678,71 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------------- J–L: player-first maps ---------------- */
+.tvp-heading { display: flex; gap: 12px; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; }
+.tvp-swap { font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--ct-line-strong); background: var(--ct-surface); color: var(--ct-text); cursor: pointer; }
+.tvp-score { display: inline-block; min-width: 46px; text-align: center; padding: 3px 6px; border-radius: 6px; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 13px; color: var(--ct-text); }
+.tvp-score-big { font-size: 22px; padding: 6px 12px; }
+.tvp-lens { display: grid; grid-template-columns: 250px 1fr; gap: 16px; align-items: start; }
+.tvp-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; position: sticky; top: 8px; }
+.tvp-list button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--ct-line); background: var(--ct-surface); color: var(--ct-text); font: inherit; text-align: left; cursor: pointer; }
+.tvp-list button[aria-pressed='true'] { border-color: var(--ct-text); box-shadow: inset 3px 0 0 var(--ct-text); }
+.tvp-list-name { display: grid; gap: 2px; min-width: 0; }
+.tvp-list-name b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tvp-list-name small { color: var(--ct-dim); font-size: 12px; }
+.tvp-map { display: grid; gap: 14px; min-width: 0; }
+.tvp-map-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.tvp-map-head h3 { margin: 0; font-size: 20px; }
+.tvp-map-head p { margin: 2px 0 0; color: var(--ct-dim); font-size: 13px; }
+.tvp-drivers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tvp-drivers h4 { margin: 0 0 4px; font-size: 13px; }
+.tvp-drivers ul { margin: 0; padding-left: 18px; font-size: 13px; display: grid; gap: 2px; }
+.tvp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; gap: 12px; }
+.tvp-panel { border: 1px solid var(--ct-line); border-radius: 10px; padding: 10px 12px; background: var(--ct-surface); min-width: 0; }
+.tvp-panel h4 { margin: 0 0 8px; font-size: 14px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.tvp-panel h4 span { font-size: 12px; font-weight: 600; }
+.tvp-panel-playTypes, .tvp-panel-shotTypes { grid-column: 1 / -1; }
+.tvp-court { width: 100%; max-width: 340px; display: block; margin: 0 auto; }
+.tvp-bubble { fill: color-mix(in srgb, var(--ct-text) 10%, transparent); stroke: var(--ct-text); stroke-width: 2; }
+.tvp-bar { display: flex; height: 64px; border-radius: 8px; overflow: hidden; border: 1px solid var(--ct-line-strong); }
+.tvp-bar-compact { height: 26px; border-radius: 5px; }
+.tvp-bar-empty { align-items: center; justify-content: center; color: var(--ct-dim); font-size: 12px; }
+.tvp-seg, .tvp-reb-cell, .tvp-chip { cursor: pointer; }
+.tvp-seg { min-width: 3px; padding: 6px; display: flex; flex-direction: column; justify-content: center; gap: 2px; overflow: hidden; border-right: 1px solid var(--ct-surface); color: var(--ct-text); }
+.tvp-seg:last-child { border-right: 0; }
+.tvp-seg b { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tvp-seg small { font-size: 11px; white-space: nowrap; color: var(--ct-text); opacity: 0.85; }
+.tvp-bar-compact .tvp-seg { padding: 0 4px; align-items: flex-start; }
+.tvp-reb { display: grid; grid-template-columns: auto repeat(3, 1fr); gap: 4px; align-items: center; font-size: 12px; }
+.tvp-reb > small { color: var(--ct-dim); text-align: center; }
+.tvp-reb-cell { border: 1px solid var(--ct-line-strong); border-radius: 6px; padding: 8px 4px; text-align: center; display: grid; gap: 2px; min-height: 48px; }
+.tvp-reb-cell b { font-size: 16px; }
+.tvp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.tvp-chip { font-size: 13px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--ct-line-strong); }
+.tvp-chooser { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.tvp-chooser button { font: inherit; font-size: 13px; display: inline-flex; gap: 6px; align-items: center; padding: 4px 6px 4px 10px; border-radius: 999px; border: 1px solid var(--ct-line-strong); background: var(--ct-surface); color: var(--ct-text); cursor: pointer; }
+.tvp-chooser button:first-child { padding-right: 10px; }
+.tvp-chooser button[aria-pressed='true'] { border-color: var(--ct-text); box-shadow: 0 0 0 1px var(--ct-text); }
+.tvp-chooser .tvp-score { min-width: 0; font-size: 12px; padding: 1px 6px; border-radius: 999px; }
+.tvp-leans { margin: 8px 0 0; display: grid; gap: 2px; font-size: 12px; color: var(--ct-dim); }
+.tvp-leans b { color: var(--ct-text); }
+.tvp-board-wrap { overflow-x: auto; }
+.tvp-board { display: grid; gap: 4px; min-width: calc(220px + var(--cols) * 170px); }
+.tvp-board-head, .tvp-board-row { display: grid; grid-template-columns: 150px 60px repeat(var(--cols), minmax(150px, 1fr)); gap: 10px; align-items: center; }
+.tvp-board-head { font-size: 12px; color: var(--ct-dim); padding: 0 8px; }
+.tvp-board-row { font: inherit; text-align: left; color: var(--ct-text); background: var(--ct-surface); border: 1px solid var(--ct-line); border-radius: 8px; padding: 8px; cursor: pointer; }
+.tvp-board-row > b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tvp-open { border-color: var(--ct-text); }
+.tvp-board-cell { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; }
+.tvp-board-cell small { font-size: 12px; font-weight: 600; min-width: 34px; text-align: right; }
+.tvp-board-open { padding: 8px 0 16px; }
+@media (max-width: 900px) {
+  .tvp-lens { grid-template-columns: 1fr; }
+  .tvp-list { position: static; grid-auto-flow: column; grid-auto-columns: minmax(170px, 1fr); overflow-x: auto; padding-bottom: 4px; }
+}
+@media (max-width: 720px) {
+  .tvp-grid { grid-template-columns: 1fr; }
+  .tvp-drivers { grid-template-columns: 1fr; }
+  .tvp-bar { height: 56px; }
+}

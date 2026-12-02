@@ -6,8 +6,8 @@
 import { useState } from 'react';
 import { sheetEntries } from './variants';
 
-const sigmaText = (s) => `${s > 0 ? '+' : s < 0 ? '−' : ''}${Math.abs(s).toFixed(1)}σ`;
-const pctText = (p) =>
+export const sigmaText = (s) => `${s > 0 ? '+' : s < 0 ? '−' : ''}${Math.abs(s).toFixed(1)}σ`;
+export const pctText = (p) =>
   p === null || p === undefined
     ? '—'
     : `${p > 0 ? '+' : p < 0 ? '−' : ''}${Math.abs(Math.round(p))}%`;
@@ -15,7 +15,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const AX = 3;
 // Phones get a narrower drawing so chart text stays readable once scaled.
 const NARROW = typeof window !== 'undefined' && window.innerWidth < 720;
-const heatFill = (s) => {
+export const heatFill = (s) => {
   if (Math.abs(s) < 0.25) return 'var(--ct-surface-2, rgba(127,127,127,0.08))';
   const strength = Math.round(18 + (clamp(Math.abs(s), 0, 2.5) / 2.5) * 62);
   return `color-mix(in srgb, var(${s > 0 ? '--ct-hit' : '--ct-miss'}) ${strength}%, var(--ct-surface, #fff))`;
@@ -30,7 +30,7 @@ const sides = (teams, game) => {
 };
 
 /* One hover/tap readout per chart: a tooltip pinned under the chart. */
-function useTip() {
+export function useTip() {
   const [tip, setTip] = useState(null);
   const bind = (content) => ({
     onMouseEnter: () => setTip(content),
@@ -60,7 +60,7 @@ function TeamKey({ away, home }) {
   );
 }
 
-function DivergingKey() {
+export function DivergingKey() {
   return (
     <div className="tv-legend" aria-hidden="true">
       <span>allows less</span>
@@ -75,7 +75,7 @@ function DivergingKey() {
 
 /* ------------------------------- F: court -------------------------------- */
 
-const ZONES = [
+export const ZONES = [
   // Drawn back to front: each later zone covers its part of the earlier one.
   { key: 'Above the Break 3', d: 'M0,0 H500 V470 H0 Z', label: [250, 395] },
   {

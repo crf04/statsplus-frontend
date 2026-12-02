@@ -6,9 +6,9 @@
  * court; assist locations reuse it; every other category becomes a diet bar,
  * a 100% bar of his usage coloured by the defense.
  */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { formatScorePercent, sliceName } from '../displayConfig';
-import { DivergingKey, ZONES, heatFill, pctText, sigmaText, useTip } from './viz';
+import { DivergingKey, ZONES, heatFill, pctText } from './viz';
 
 const BASES = ['shotZones', 'assistLocations', 'playTypes', 'shotTypes', 'reboundTypes', 'traditional'];
 const PLAYER_TITLES = {
@@ -159,6 +159,11 @@ const slicesOf = ({ base, team, player, players, market, windowKey, h }) => {
         sigma: def?.sigmaDeviation ?? 0,
         // Usage × softness: what this slice adds to (or takes from) his score.
         pull: share * (def?.sigmaDeviation ?? 0),
+        // Everyone with a share of this slice, most first: who it is for.
+        users: players
+          .map((p) => ({ p, d: dietOf(p, base, key, shotValue) }))
+          .filter(({ d }) => d && d.share > 0)
+          .sort((a, b) => b.d.share - a.d.share),
         leans: player
           ? []
           : players
@@ -171,34 +176,102 @@ const slicesOf = ({ base, team, player, players, market, windowKey, h }) => {
 };
 
 function SliceTip({ s, team, player }) {
+  const users = s.users || [];
+  const top = users.slice(0, 6);
+  if (player && !top.some(({ p }) => p.id === player.id)) {
+    const mine = users.find(({ p }) => p.id === player.id);
+    if (mine) top.push(mine);
+  }
+  const scale = Math.max(...top.map(({ d }) => d.share), s.league ?? 0, 0.01);
   return (
     <>
-      <b>
+      <b className="tvp-tip-title">
         {fullName(s.key, s.shotValue)}
-        {s.base !== 'traditional' && ` · ${s.column.toLowerCase()}`}
+        {s.base !== 'traditional' && <small> · {s.column.toLowerCase()}</small>}
       </b>
-      <span>
-        {team.tricode} allows {pctText(s.def.percentVsLeagueAverage)} vs league ·{' '}
-        {sigmaText(s.def.sigmaDeviation)} · {s.def.allowedPer48.toFixed(1)} per 48 · rank{' '}
-        {s.def.rank} of 30
+      <span className="tvp-tip-def">
+        <i style={{ background: heatFill(s.sigma) }} />
+        {team.tricode} allows <b>{pctText(s.def.percentVsLeagueAverage)}</b> vs league · rank{' '}
+        {s.def.rank}/30 · {s.def.allowedPer48.toFixed(1)} per 48
       </span>
-      {player && s.diet && (
-        <span>
-          {lastName(player)}: {sharePct(s.diet.share)} of his {UNITS[s.base]}
-          {s.diet.leagueAverageShare !== null && ` (league ${sharePct(s.diet.leagueAverageShare)})`} ·{' '}
-          {s.diet.volumePerGame.toFixed(1)} a game
-        </span>
+      {top.length > 0 && (
+        <div className="tvp-tip-users">
+          <small>
+            Who uses it · share of his {UNITS[s.base]}
+            {s.league != null && <> · ┆ league {sharePct(s.league)}</>}
+          </small>
+          {top.map(({ p, d }) => {
+            const high = d.sigmaDeviation !== null && d.sigmaDeviation >= 0.5;
+            return (
+              <div
+                key={p.id}
+                className={`tvp-tip-user${high ? ' tvp-tip-high' : ''}${player?.id === p.id ? ' tvp-tip-me' : ''}`}
+              >
+                <span>{lastName(p)}</span>
+                <span className="tvp-tip-track">
+                  <i style={{ width: `${(d.share / scale) * 100}%` }} />
+                  {s.league != null && <em style={{ left: `${(s.league / scale) * 100}%` }} />}
+                </span>
+                <b>{sharePct(d.share)}</b>
+                <small>{d.volumePerGame.toFixed(1)}/g</small>
+              </div>
+            );
+          })}
+        </div>
       )}
-      {!player && s.leans.length > 0 && (
-        <span>
-          Leans on it:{' '}
-          {s.leans
-            .slice(0, 4)
-            .map(({ p, d }) => `${lastName(p)} ${sharePct(d.share)}`)
-            .join(', ')}
-        </span>
-      )}
+      {s.base !== 'traditional' && users.length === 0 && <small>No player here uses it.</small>}
     </>
+  );
+}
+
+/*
+ * A tooltip that follows the pointer. Its state lives in its own component so
+ * moving the mouse re-renders only the tooltip, not the board under it.
+ */
+function useTip() {
+  const setRef = useRef(() => {});
+  const show = (content) => (e) => {
+    const r = e?.currentTarget?.getBoundingClientRect?.();
+    const x = e?.clientX || (r ? r.left + r.width / 2 : 0);
+    const y = e?.clientY || (r ? r.bottom : 0);
+    setRef.current({ content, x, y });
+  };
+  const bind = (content) => ({
+    onMouseEnter: show(content),
+    onMouseMove: show(content),
+    onMouseLeave: () => setRef.current(null),
+    onFocus: show(content),
+    onBlur: () => setRef.current(null),
+    onClick: show(content),
+    tabIndex: 0,
+  });
+  return { bind, view: <FloatTip setRef={setRef} /> };
+}
+
+function FloatTip({ setRef }) {
+  const [tip, setTip] = useState(null);
+  useEffect(() => {
+    setRef.current = setTip;
+  }, [setRef]);
+  if (!tip) return null;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const width = Math.min(300, vw - 16);
+  const left = Math.max(8, Math.min(tip.x + 14, vw - width - 8));
+  const below = tip.y < vh * 0.55;
+  return (
+    <div
+      className="tvp-float"
+      role="tooltip"
+      style={{
+        left,
+        width,
+        top: below ? tip.y + 16 : undefined,
+        bottom: below ? undefined : vh - tip.y + 16,
+      }}
+    >
+      {tip.content}
+    </div>
   );
 }
 
@@ -223,8 +296,10 @@ function CourtPicture({ slices, zoneOf, team, player, bind, focus }) {
           />
         );
       })}
-      <circle cx="250" cy="52" r="7.5" fill="none" stroke="var(--ct-dim)" strokeWidth="2" />
-      <line x1="220" y1="40" x2="280" y2="40" stroke="var(--ct-dim)" strokeWidth="3" />
+      <g pointerEvents="none">
+        <circle cx="250" cy="52" r="7.5" fill="none" stroke="var(--ct-dim)" strokeWidth="2" />
+        <line x1="220" y1="40" x2="280" y2="40" stroke="var(--ct-dim)" strokeWidth="3" />
+      </g>
       {ZONES.map((z) => {
         const s = byZone[z.key];
         if (!s) return null;
@@ -756,8 +831,8 @@ function TeamBoard(props) {
   // A tap on any shape up top reads it and picks it as the spot.
   const pick = (content, s) => ({
     ...tip.bind(content),
-    onClick: () => {
-      tip.bind(content).onClick();
+    onClick: (e) => {
+      tip.bind(content).onClick(e);
       if (s && s.base !== 'traditional') setSpot(spot === s.id ? null : s.id);
     },
   });

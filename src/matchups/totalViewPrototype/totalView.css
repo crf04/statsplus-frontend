@@ -792,3 +792,23 @@
   .tvm-viz > section { grid-column: 1 / -1 !important; }
   .tvm-box-row { grid-template-columns: 100px 1fr 40px; }
 }
+
+/* Floating hover card: who uses this slice */
+.tvp-float { position: fixed; z-index: 50; pointer-events: none; background: var(--ct-surface); color: var(--ct-text); border: 1px solid var(--ct-line-strong); border-radius: 10px; padding: 10px 12px; box-shadow: 0 8px 28px rgba(0,0,0,0.18); display: grid; gap: 6px; font-size: 12px; }
+.tvp-tip-title { font-size: 14px; }
+.tvp-tip-title small { font-weight: 400; color: var(--ct-dim); }
+.tvp-tip-def { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.tvp-tip-def i { width: 10px; height: 10px; border-radius: 2px; border: 1px solid var(--ct-line-strong); }
+.tvp-tip-users { display: grid; gap: 3px; border-top: 1px solid var(--ct-line); padding-top: 6px; }
+.tvp-tip-users > small { color: var(--ct-dim); margin-bottom: 2px; }
+.tvp-tip-user { display: grid; grid-template-columns: 78px 1fr 34px 36px; gap: 6px; align-items: center; color: var(--ct-dim); }
+.tvp-tip-user span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tvp-tip-user b { text-align: right; font-variant-numeric: tabular-nums; }
+.tvp-tip-user small { text-align: right; font-size: 11px; }
+.tvp-tip-high { color: var(--ct-text); font-weight: 600; }
+.tvp-tip-me { box-shadow: inset 2px 0 0 var(--ct-text); padding-left: 4px; }
+.tvp-tip-track { position: relative; height: 8px; border-radius: 2px; background: color-mix(in srgb, var(--ct-text) 7%, transparent); }
+.tvp-tip-track i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: color-mix(in srgb, var(--ct-text) 35%, transparent); }
+.tvp-tip-high .tvp-tip-track i { background: var(--ct-text); }
+.tvp-tip-track em { position: absolute; top: -3px; bottom: -3px; width: 0; border-left: 1px dashed var(--ct-text); }
+.tvp-court path { cursor: pointer; }

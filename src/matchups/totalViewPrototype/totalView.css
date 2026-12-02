@@ -769,3 +769,26 @@
 .tvm-team-name small { font-size: 11px; color: var(--ct-dim); }
 @media (max-width: 720px) { .tvm-summary { grid-template-columns: 1fr; } }
 .tvp-bar-compact .tvp-seg small { overflow: hidden; text-overflow: clip; max-width: 100%; }
+.tvm-viz { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.tvm-viz > section { grid-column: span 2; }
+.tvm-panel-playTypes, .tvm-panel-shotTypes { grid-column: span 3 !important; }
+.tvm-panel-box { grid-column: 1 / -1 !important; }
+.tvm-panel-out { opacity: 0.75; }
+.tvm-viz .tvp-court { max-width: 260px; }
+.tvm-box { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 20px; }
+.tvm-box-row { display: grid; grid-template-columns: 120px 1fr 44px; gap: 8px; align-items: center; font-size: 13px; cursor: pointer; }
+.tvm-box-row b { text-align: right; font-variant-numeric: tabular-nums; }
+.tvm-box-track { position: relative; height: 12px; border-radius: 3px; background: color-mix(in srgb, var(--ct-text) 6%, transparent); }
+.tvm-box-track::after { content: ''; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--ct-line-strong); }
+.tvm-box-track i { position: absolute; top: 0; bottom: 0; border-radius: 2px; }
+@media (max-width: 900px) {
+  .tvm-viz { grid-template-columns: 1fr 1fr; }
+  .tvm-viz > section, .tvm-panel-playTypes, .tvm-panel-shotTypes { grid-column: span 1 !important; }
+  .tvm-panel-reboundTypes, .tvm-panel-playTypes, .tvm-panel-shotTypes, .tvm-panel-box { grid-column: 1 / -1 !important; }
+  .tvm-box { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  .tvm-viz { grid-template-columns: minmax(0, 1fr); }
+  .tvm-viz > section { grid-column: 1 / -1 !important; }
+  .tvm-box-row { grid-template-columns: 100px 1fr 40px; }
+}

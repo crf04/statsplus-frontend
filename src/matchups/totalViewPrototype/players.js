@@ -219,7 +219,7 @@ function CourtPicture({ slices, zoneOf, team, player, bind, focus }) {
             stroke="var(--ct-line-strong)"
             strokeWidth="2"
             opacity={focus && s && !focus.has(s.id) ? 0.35 : 1}
-            {...(s ? bind(<SliceTip s={s} team={team} player={player} />) : {})}
+            {...(s ? bind(<SliceTip s={s} team={team} player={player} />, s) : {})}
           />
         );
       })}
@@ -275,7 +275,7 @@ function DietBar({ slices, team, player, bind, compact, focus }) {
         return (
           <div
             key={s.id}
-            {...bind(<SliceTip s={s} team={team} player={player} />)}
+            {...bind(<SliceTip s={s} team={team} player={player} />, s)}
             className="tvp-seg"
             style={{
               flexGrow: w,
@@ -299,7 +299,7 @@ function DietBar({ slices, team, player, bind, compact, focus }) {
   );
 }
 
-function ReboundGrid({ slices, team, player, bind }) {
+function ReboundGrid({ slices, team, player, bind, focus }) {
   const total = slices.reduce((t, s) => t + s.share, 0) || 1;
   const order = [
     'DefTwoPtRebounds',
@@ -322,9 +322,9 @@ function ReboundGrid({ slices, team, player, bind }) {
           s ? (
             <div
               key={key}
-              {...bind(<SliceTip s={s} team={team} player={player} />)}
+              {...bind(<SliceTip s={s} team={team} player={player} />, s)}
               className="tvp-reb-cell"
-              style={{ background: heatFill(s.sigma) }}
+              style={{ background: heatFill(s.sigma), opacity: focus && !focus.has(s.id) ? 0.35 : 1 }}
             >
               <b>{player ? sharePct(s.share / total) : pctText(s.def.percentVsLeagueAverage)}</b>
               <small>{player ? pctText(s.def.percentVsLeagueAverage) : `#${s.def.rank}`}</small>
@@ -363,7 +363,7 @@ function Picture({ base, slices, team, player, market, bind, focus }) {
     return <CourtPicture {...{ slices, team, player, bind, focus }} zoneOf={(k) => k} />;
   if (base === 'assistLocations')
     return <CourtPicture {...{ slices, team, player, bind, focus }} zoneOf={(k) => ASSIST_ZONE[k]} />;
-  if (base === 'reboundTypes') return <ReboundGrid {...{ slices, team, player, bind }} />;
+  if (base === 'reboundTypes') return <ReboundGrid {...{ slices, team, player, bind, focus }} />;
   if (base === 'traditional') return <BoxChips {...{ slices, team, market, bind }} />;
   return <DietBar {...{ slices, team, player, bind, focus }} />;
 }
@@ -696,25 +696,33 @@ function DefenseMap(props) {
 
 const BOARD_BASES = ['shotZones', 'playTypes', 'shotTypes', 'assistLocations', 'reboundTypes'];
 
-function SpotChip({ s, active, onClick, bind, team }) {
-  const names = s.leans.slice(0, 3).map(({ p }) => lastName(p));
+/* Box score as a diverging bar per stat: right = allows more. */
+function BoxBars({ slices, team, bind }) {
   return (
-    <button
-      type="button"
-      {...bind(<SliceTip s={s} team={team} />)}
-      className={`tvm-spot${active ? ' tvm-spot-on' : ''}`}
-      style={{ background: heatFill(s.sigma) }}
-      aria-pressed={active}
-      onClick={onClick}
-    >
-      <b>
-        {fullName(s.key, s.shotValue)} {pctText(s.def.percentVsLeagueAverage)}
-      </b>
-      <small>
-        {TEAM_TITLES[s.base]}
-        {names.length > 0 && ` · ${names.join(', ')}`}
-      </small>
-    </button>
+    <div className="tvm-box">
+      {[...slices]
+        .sort((a, b) => b.sigma - a.sigma)
+        .map((s) => {
+          const w = (Math.min(Math.abs(s.sigma), 2.5) / 2.5) * 50;
+          return (
+            <div key={s.id} className="tvm-box-row" {...bind(<SliceTip s={s} team={team} />)}>
+              <span>{sliceName(s.key)}</span>
+              <span className="tvm-box-track">
+                <i
+                  style={{
+                    width: `${w}%`,
+                    [s.sigma >= 0 ? 'left' : 'right']: '50%',
+                    background: heatFill(s.sigma >= 0 ? 2.5 : -2.5),
+                  }}
+                />
+              </span>
+              <b className={s.sigma >= 0 ? 'tone-up' : 'tone-down'}>
+                {pctText(s.def.percentVsLeagueAverage)}
+              </b>
+            </div>
+          );
+        })}
+    </div>
   );
 }
 
@@ -734,9 +742,8 @@ function TeamBoard(props) {
   );
   const box = slicesOf({ base: 'traditional', team, player: null, players, market: 'All', windowKey, h });
   const everything = BOARD_BASES.flatMap((b) => teamSlices[b]);
-  const soft = everything.filter((s) => s.sigma >= 0.75).sort((a, b) => b.sigma - a.sigma).slice(0, 6);
-  const tough = everything.filter((s) => s.sigma <= -0.75).sort((a, b) => a.sigma - b.sigma).slice(0, 4);
-  const focus = spot ? new Set([spot]) : null;
+  // Only the picked spot's own category dims; the rest stay readable.
+  const focusFor = (base) => (spot && spot.startsWith(`${base}|`) ? new Set([spot]) : null);
   const usesSpot = (p) => {
     if (!spot) return null;
     const s = everything.find((x) => x.id === spot);
@@ -746,33 +753,42 @@ function TeamBoard(props) {
     ? [...list].sort((a, b) => (usesSpot(b.p)?.share ?? 0) - (usesSpot(a.p)?.share ?? 0))
     : list;
   const spotSlice = spot && everything.find((x) => x.id === spot);
+  // A tap on any shape up top reads it and picks it as the spot.
+  const pick = (content, s) => ({
+    ...tip.bind(content),
+    onClick: () => {
+      tip.bind(content).onClick();
+      if (s && s.base !== 'traditional') setSpot(spot === s.id ? null : s.id);
+    },
+  });
   return (
     <Frame
       {...props}
       title={`${offense.tricode} vs ${team.tricode}'s defense`}
-      sub={`Top: where ${team.tricode} gives up the most and the least, in every category. Below: every ${offense.tricode} player's usage in the same categories, coloured by what ${team.tricode} allows. Tap a spot to find who uses it.`}
+      sub={`Top: ${team.tricode}'s defense in every category (green = allows more). Below: every ${offense.tricode} player's usage in the same categories. Tap any zone or segment to see who uses it.`}
     >
-      <div className="tvm-summary">
-        <div>
-          <h4 className="tone-up">Where {team.tricode} gives it up</h4>
-          <div className="tvm-spots">
-            {soft.map((s) => (
-              <SpotChip key={s.id} s={s} team={team} bind={tip.bind} active={spot === s.id} onClick={() => setSpot(spot === s.id ? null : s.id)} />
-            ))}
-          </div>
-        </div>
-        <div>
-          <h4 className="tone-down">Where {team.tricode} takes it away</h4>
-          <div className="tvm-spots">
-            {tough.map((s) => (
-              <SpotChip key={s.id} s={s} team={team} bind={tip.bind} active={spot === s.id} onClick={() => setSpot(spot === s.id ? null : s.id)} />
-            ))}
-          </div>
-        </div>
-        <div className="tvm-box">
+      <div className="tvm-viz">
+        {['shotZones', 'assistLocations', 'reboundTypes', 'playTypes', 'shotTypes'].map((base) => {
+          const slices = teamSlices[base];
+          const top = [...slices].sort((x, y) => y.sigma - x.sigma)[0];
+          return (
+            <section key={base} className={`tvp-panel tvm-panel-${base}${inScore.has(base) ? '' : ' tvm-panel-out'}`}>
+              <h4>
+                {TEAM_TITLES[base]}
+                {top && top.sigma >= 0.5 && (
+                  <span className="tone-up">
+                    softest: {shortName(top.key, top.shotValue)} {pctText(top.def.percentVsLeagueAverage)}
+                  </span>
+                )}
+              </h4>
+              <Picture base={base} slices={slices} team={team} player={null} market="All" bind={pick} focus={focusFor(base)} />
+            </section>
+          );
+        })}
+        <section className="tvp-panel tvm-panel-box">
           <h4>Box score allowed</h4>
-          <BoxChips slices={box} team={team} market="All" bind={tip.bind} />
-        </div>
+          <BoxBars slices={box} team={team} bind={tip.bind} />
+        </section>
       </div>
       {spotSlice && (
         <p className="tvm-spot-note">
@@ -802,7 +818,7 @@ function TeamBoard(props) {
             <span />
             {BOARD_BASES.map((base) => (
               <span key={base} className={`tvp-board-cell ${inScore.has(base) ? '' : 'tvm-dim'}`}>
-                <DietBar compact slices={teamSlices[base]} team={team} player={null} bind={tip.bind} focus={focus} />
+                <DietBar compact slices={teamSlices[base]} team={team} player={null} bind={tip.bind} focus={focusFor(base)} />
               </span>
             ))}
           </div>
@@ -829,7 +845,7 @@ function TeamBoard(props) {
                       team={team}
                       player={p}
                       bind={tip.bind}
-                      focus={focus}
+                      focus={focusFor(base)}
                     />
                     {comps[base] && (
                       <small className={comps[base].value >= 0 ? 'tone-up' : 'tone-down'}>

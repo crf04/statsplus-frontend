@@ -190,8 +190,9 @@ function TeamPanel({ code, team, toggles, onToggle, finished }) {
   const index = selectScenario(team, toggles);
   const { players } = team.scenarios[index];
   const shown = players.filter((player) => player.min > 0 || (player.actual ?? 0) > 0);
-  // Actual minutes belong to the case that happened; other cases carry none.
-  const showActual = finished && players.some((player) => player.actual !== null);
+  // Actual minutes belong to the case that happened.
+  const happened = team.questionable.length === 0 || team.happened === index;
+  const showActual = finished && happened && players.some((player) => player.actual !== null);
   return (
     <section className="minutes-team-panel" aria-label={`${code} minutes`}>
       <div className="minutes-team-head">
@@ -283,20 +284,22 @@ function Games({ slate }) {
 
 /*
  * One read keyed by what it asks for: a null key asks nothing, and a new key
- * abandons the read in flight. Each fetcher is module-level, so the key alone
- * decides when to read again.
+ * abandons the read in flight. A result shows only while its key is the one
+ * asked for. Each fetcher is module-level, so the key alone decides when to
+ * read again.
  */
 const useRead = (key, fetcher) => {
-  const [state, setState] = useState({ status: 'idle', data: null, error: null });
+  const [state, setState] = useState({ key: null, status: 'idle', data: null, error: null });
   useEffect(() => {
     if (key === null) return undefined;
     const controller = new AbortController();
-    setState({ status: 'loading', data: null, error: null });
+    setState({ key, status: 'loading', data: null, error: null });
     fetcher(key, controller.signal)
-      .then((data) => setState({ status: 'ready', data, error: null }))
+      .then((data) => setState({ key, status: 'ready', data, error: null }))
       .catch((error) => {
         if (!isRequestCancelled(error)) {
           setState({
+            key,
             status: 'error',
             data: null,
             error: getRequestErrorMessage(error, 'Unable to load minutes. Please try again.'),
@@ -305,7 +308,8 @@ const useRead = (key, fetcher) => {
       });
     return () => controller.abort();
   }, [key, fetcher]);
-  return state;
+  if (state.key === key) return state;
+  return { key, status: key === null ? 'idle' : 'loading', data: null, error: null };
 };
 
 const readIndex = (_, signal) => fetchMinutesIndex({ signal });

@@ -1,0 +1,250 @@
+import finishedSlate from '../../e2e/fixtures/minutes-2026-12-10.json';
+import tonightSlate from '../../e2e/fixtures/minutes-2026-12-14.json';
+import {
+  decodeMinutesIndex,
+  decodeMinutesSlate,
+  fetchMinutesSlate,
+  initialToggles,
+  selectScenario,
+} from './minutesApi';
+import { apiClient } from '../config';
+
+jest.mock('../config', () => ({
+  apiClient: { get: jest.fn() },
+  getApiUrl: jest.fn(() => '/api/minutes/slates'),
+}));
+
+afterEach(() => jest.clearAllMocks());
+
+const clone = (value) => JSON.parse(JSON.stringify(value));
+
+const indexPayload = {
+  dates: [
+    { date: '2026-12-14', games: 11, flags: 33, score: null },
+    {
+      date: '2026-12-13',
+      games: 6,
+      flags: 13,
+      score: { players: 114, read: 4.19, l5: 4.72, flags: 2, flag_hits: 2 },
+    },
+  ],
+  record: { players: 2996, read: 4.24, l5: 4.57, flags: 249, flag_hits: 176 },
+};
+
+test('decodes the index into camelCase dates and the track record', () => {
+  expect(decodeMinutesIndex(indexPayload)).toEqual({
+    dates: [
+      { date: '2026-12-14', games: 11, flags: 33, score: null },
+      {
+        date: '2026-12-13',
+        games: 6,
+        flags: 13,
+        score: { players: 114, read: 4.19, l5: 4.72, flags: 2, flagHits: 2 },
+      },
+    ],
+    record: { players: 2996, read: 4.24, l5: 4.57, flags: 249, flagHits: 176 },
+  });
+});
+
+test('decodes the empty index', () => {
+  expect(
+    decodeMinutesIndex({
+      dates: [],
+      record: { players: 0, read: null, l5: null, flags: 0, flag_hits: 0 },
+    }),
+  ).toEqual({ dates: [], record: { players: 0, read: null, l5: null, flags: 0, flagHits: 0 } });
+});
+
+test('refuses a record with more flag hits than flags', () => {
+  const payload = clone(indexPayload);
+  payload.record.flag_hits = 250;
+  expect(() => decodeMinutesIndex(payload)).toThrow(
+    'The minutes endpoint returned an invalid response at record.flag_hits.',
+  );
+});
+
+test('decodes a finished document with its actual minutes and score', () => {
+  const slate = decodeMinutesSlate(finishedSlate);
+  expect(slate.date).toBe('2026-12-10');
+  expect(slate.updatedAt).toBe('2026-12-10T11:35:00-05:00');
+  expect(slate.finished).toBe(true);
+  expect(slate.games).toEqual([
+    { away: 'NYK', home: 'CHA', tipAt: '2026-12-10T19:00:00-05:00' },
+    { away: 'CHI', home: 'ORL', tipAt: '2026-12-10T19:00:00-05:00' },
+    { away: 'CLE', home: 'MIA', tipAt: '2026-12-10T19:30:00-05:00' },
+  ]);
+  expect(slate.teams.NYK.questionable).toEqual(['OG Anunoby']);
+  expect(slate.teams.NYK.happened).toBe(1);
+  expect(slate.teams.NYK.scenarios[1].plays).toEqual({ 'OG Anunoby': false });
+  expect(slate.teams.NYK.scenarios[1].players[0]).toEqual({
+    name: 'Jalen Brunson',
+    start: true,
+    min: 36,
+    lo: 30,
+    hi: 41,
+    changed: false,
+    l5: 36.4,
+    why: '5 games without Anunoby+Clarkson avg 36.6; 12-06 38.4',
+    actual: 36.6,
+  });
+  expect(slate.swings[0]).toEqual({
+    team: 'CHI',
+    out: 'Norman Powell',
+    gainers: [
+      { name: 'Jordan Hawkins', from: 9, to: 17 },
+      { name: 'Buddy Hield', from: 20, to: 25 },
+      { name: 'Noa Essengue', from: 13, to: 17 },
+    ],
+  });
+  expect(slate.score).toEqual({ players: 251, read: 4.02, l5: 4.27, flags: 34, flagHits: 25 });
+});
+
+test('reads an absent actual as null before the games finish', () => {
+  const slate = decodeMinutesSlate(tonightSlate);
+  expect(slate.finished).toBe(false);
+  expect(slate.score).toBeNull();
+  expect(slate.teams.CHI.scenarios[0].players[0].actual).toBeNull();
+  expect(slate.flags.map((flag) => [flag.team, flag.name, flag.gap])).toEqual([
+    ['TOR', 'Allen Graves', -8],
+    ['ATL', 'Jock Landale', 5.9],
+    ['CHI', 'Noa Essengue', -4.7],
+    ['TOR', 'Jamison Battle', -4.7],
+  ]);
+});
+
+test.each([
+  [
+    'a range that does not hold the read',
+    (doc) => {
+      doc.teams.CHI.scenarios[1].players[0].lo = 40;
+    },
+    'teams.CHI.scenarios[1].players[0].lo',
+  ],
+  [
+    'minutes past 60',
+    (doc) => {
+      doc.teams.NYK.scenarios[0].players[2].hi = 61;
+    },
+    'teams.NYK.scenarios[0].players[2].hi',
+  ],
+  [
+    'a scenario missing for a questionable combination',
+    (doc) => {
+      doc.teams.CLE.scenarios.pop();
+    },
+    'teams.CLE.scenarios',
+  ],
+  [
+    'a scenario naming someone not questionable',
+    (doc) => {
+      doc.teams.NYK.scenarios[1].if = { 'Josh Hart': false };
+    },
+    'teams.NYK.scenarios[1].if',
+  ],
+  [
+    'a scenario 0 with a questionable player sitting',
+    (doc) => {
+      doc.teams.NYK.scenarios[0].if['OG Anunoby'] = false;
+      doc.teams.NYK.scenarios[1].if['OG Anunoby'] = true;
+    },
+    'teams.NYK.scenarios[0].if',
+  ],
+  [
+    'a happened index past the scenarios',
+    (doc) => {
+      doc.teams.NYK.happened = 2;
+    },
+    'teams.NYK.happened',
+  ],
+  [
+    'a swing for a player who is not questionable',
+    (doc) => {
+      doc.swings[0].out = 'Josh Giddey';
+    },
+    'swings[0].out',
+  ],
+  [
+    'a key that is not a tricode',
+    (doc) => {
+      doc.teams.chi = doc.teams.CHI;
+    },
+    'teams.chi',
+  ],
+  [
+    'an update time without an offset',
+    (doc) => {
+      doc.updated_at = 'Dec 10, 11:35 AM ET';
+    },
+    'updated_at',
+  ],
+  [
+    'a string where a number belongs',
+    (doc) => {
+      doc.flags[0].gap = '-12.4';
+    },
+    'flags[0].gap',
+  ],
+])('refuses %s, naming the field', (_, corrupt, path) => {
+  const doc = clone(finishedSlate);
+  corrupt(doc);
+  expect(() => decodeMinutesSlate(doc)).toThrow(
+    `The minutes endpoint returned an invalid response at ${path}.`,
+  );
+});
+
+describe('scenario selection', () => {
+  const finished = decodeMinutesSlate(finishedSlate);
+  const tonight = decodeMinutesSlate(tonightSlate);
+
+  test('opens tonight with every questionable player playing', () => {
+    const tor = tonight.teams.TOR;
+    expect(initialToggles(tor, false)).toEqual({ 'Scottie Barnes': true, 'RJ Barrett': true });
+    expect(selectScenario(tor, initialToggles(tor, false))).toBe(0);
+  });
+
+  test('opens a finished date on the case that happened', () => {
+    expect(initialToggles(finished.teams.CLE, true)).toEqual({
+      'Evan Mobley': true,
+      'Meleek Thomas': false,
+    });
+    expect(selectScenario(finished.teams.CLE, initialToggles(finished.teams.CLE, true))).toBe(1);
+    expect(selectScenario(finished.teams.NYK, initialToggles(finished.teams.NYK, true))).toBe(1);
+  });
+
+  test('a team with no questionable players has one case', () => {
+    expect(initialToggles(finished.teams.CHA, true)).toEqual({});
+    expect(selectScenario(finished.teams.CHA, {})).toBe(0);
+  });
+
+  test('each plays/sits combination selects its own scenario', () => {
+    const cle = finished.teams.CLE;
+    expect(selectScenario(cle, { 'Evan Mobley': false })).toBe(2);
+    expect(selectScenario(cle, { 'Evan Mobley': false, 'Meleek Thomas': false })).toBe(3);
+  });
+
+  test("a sitting player's teammates take his minutes", () => {
+    const chi = tonight.teams.CHI;
+    const hawkins = (index) =>
+      chi.scenarios[index].players.find((player) => player.name === 'Jordan Hawkins').min;
+    expect(hawkins(selectScenario(chi, { 'Norman Powell': true }))).toBe(6);
+    expect(hawkins(selectScenario(chi, { 'Norman Powell': false }))).toBe(20);
+  });
+});
+
+test('fetches one date and reads a 404 as no document', async () => {
+  apiClient.get.mockResolvedValueOnce({ data: finishedSlate });
+  await expect(fetchMinutesSlate('2026-12-10')).resolves.toMatchObject({ date: '2026-12-10' });
+  expect(apiClient.get).toHaveBeenCalledWith('/api/minutes/slates/2026-12-10', {
+    signal: undefined,
+  });
+
+  apiClient.get.mockRejectedValueOnce({ response: { status: 404 } });
+  await expect(fetchMinutesSlate('2026-12-11')).resolves.toBeNull();
+});
+
+test('refuses a document for another date than the one asked', async () => {
+  apiClient.get.mockResolvedValueOnce({ data: finishedSlate });
+  await expect(fetchMinutesSlate('2026-12-11')).rejects.toThrow(
+    'The minutes endpoint returned an invalid response at date.',
+  );
+});

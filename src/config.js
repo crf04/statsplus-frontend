@@ -56,6 +56,7 @@ const config = {
     PUBLIC_HANDLE: '/api/user/public-handle',
     RESEARCH: '/api/research',
     RESEARCH_AUTHORS: '/api/research/authors',
+    MINUTES_SLATES: '/api/minutes/slates',
   },
 
   // Application settings

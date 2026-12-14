@@ -1,0 +1,265 @@
+import { apiClient, getApiUrl } from '../config';
+import { isCalendarDate } from '../calendarDate';
+import { isRecord } from '../decoding';
+
+/*
+ * Minutes Slates (crf04/statsplus#534, docs/contracts/minutes-slates.md in the
+ * coordination repository): one projected-minutes document per Slate Date,
+ * built by the owner's prop-research passes and stored as pushed. The page
+ * reads the index of every stored date and one date's document.
+ *
+ * A refusal names the first field it could not use, as the backend's push
+ * validation does, so a bad document points at itself.
+ */
+const invalid = (path) =>
+  new Error(`The minutes endpoint returned an invalid response at ${path}.`);
+
+const TRICODE = /^[A-Z]{3}$/;
+const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
+
+const string = (value, path, max) => {
+  if (typeof value !== 'string' || !value || value.length > max) throw invalid(path);
+  return value;
+};
+// A reason may be empty: the pipeline strips clauses that mention a line.
+const reason = (value, path) => {
+  if (typeof value !== 'string' || value.length > 600) throw invalid(path);
+  return value;
+};
+const boolean = (value, path) => {
+  if (typeof value !== 'boolean') throw invalid(path);
+  return value;
+};
+const number = (value, path, [min, max] = [-Infinity, Infinity]) => {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max) {
+    throw invalid(path);
+  }
+  return value;
+};
+const numberOrNull = (value, path, range) => (value === null ? null : number(value, path, range));
+const count = (value, path) => {
+  if (!Number.isInteger(value) || value < 0) throw invalid(path);
+  return value;
+};
+const tricode = (value, path) => {
+  if (typeof value !== 'string' || !TRICODE.test(value)) throw invalid(path);
+  return value;
+};
+const instant = (value, path) => {
+  if (typeof value !== 'string' || !ISO_INSTANT.test(value) || Number.isNaN(Date.parse(value))) {
+    throw invalid(path);
+  }
+  return value;
+};
+const list = (value, path, max, decode) => {
+  if (!Array.isArray(value) || value.length > max) throw invalid(path);
+  return value.map((item, index) => decode(item, `${path}[${index}]`));
+};
+const record = (value, path) => {
+  if (!isRecord(value)) throw invalid(path);
+  return value;
+};
+
+const MINUTES = [0, 60];
+const ACTUAL_MINUTES = [0, 70];
+
+// Null until the date's games finish; `read` and `l5` are mean absolute misses
+// in minutes, null when no player qualified.
+const decodeScore = (value, path) => {
+  record(value, path);
+  const flags = count(value.flags, `${path}.flags`);
+  const flagHits = count(value.flag_hits, `${path}.flag_hits`);
+  if (flagHits > flags) throw invalid(`${path}.flag_hits`);
+  return {
+    players: count(value.players, `${path}.players`),
+    read: numberOrNull(value.read, `${path}.read`),
+    l5: numberOrNull(value.l5, `${path}.l5`),
+    flags,
+    flagHits,
+  };
+};
+const decodeScoreOrNull = (value, path) => (value === null ? null : decodeScore(value, path));
+
+const decodeIndexDate = (value, path) => {
+  record(value, path);
+  if (!isCalendarDate(value.date)) throw invalid(`${path}.date`);
+  return {
+    date: value.date,
+    games: count(value.games, `${path}.games`),
+    flags: count(value.flags, `${path}.flags`),
+    score: decodeScoreOrNull(value.score, `${path}.score`),
+  };
+};
+
+export const decodeMinutesIndex = (payload) => {
+  record(payload, '$');
+  return {
+    dates: list(payload.dates, 'dates', Infinity, decodeIndexDate),
+    record: decodeScore(payload.record, 'record'),
+  };
+};
+
+// `actual` is absent before the game finishes and null for a case that did not happen.
+const decodePlayer = (value, path) => {
+  record(value, path);
+  const min = number(value.min, `${path}.min`, MINUTES);
+  const lo = number(value.lo, `${path}.lo`, MINUTES);
+  const hi = number(value.hi, `${path}.hi`, MINUTES);
+  if (lo > min) throw invalid(`${path}.lo`);
+  if (hi < min) throw invalid(`${path}.hi`);
+  return {
+    name: string(value.name, `${path}.name`, 80),
+    start: boolean(value.start, `${path}.start`),
+    min,
+    lo,
+    hi,
+    changed: boolean(value.changed, `${path}.changed`),
+    l5: numberOrNull(value.l5, `${path}.l5`, MINUTES),
+    why: reason(value.why, `${path}.why`),
+    actual:
+      value.actual === undefined
+        ? null
+        : numberOrNull(value.actual, `${path}.actual`, ACTUAL_MINUTES),
+  };
+};
+
+/*
+ * A team's cases: one scenario per plays/sits combination of its questionable
+ * players, scenario 0 with every one playing. Every combination appears exactly
+ * once, so a set of toggles always selects one scenario.
+ */
+const decodeTeam = (value, path) => {
+  record(value, path);
+  const questionable = list(value.questionable, `${path}.questionable`, 5, (name, at) =>
+    string(name, at, 80),
+  );
+  if (new Set(questionable).size !== questionable.length) throw invalid(`${path}.questionable`);
+  const scenarios = list(value.scenarios, `${path}.scenarios`, Infinity, (scenario, at) => {
+    record(scenario, at);
+    record(scenario.if, `${at}.if`);
+    const names = Object.keys(scenario.if);
+    if (names.length !== questionable.length || names.some((n) => !questionable.includes(n))) {
+      throw invalid(`${at}.if`);
+    }
+    const plays = Object.fromEntries(
+      questionable.map((name) => [name, boolean(scenario.if[name], `${at}.if.${name}`)]),
+    );
+    return { plays, players: list(scenario.players, `${at}.players`, 25, decodePlayer) };
+  });
+  if (scenarios.length !== 2 ** questionable.length) throw invalid(`${path}.scenarios`);
+  const combinations = new Set(
+    scenarios.map(({ plays }) => questionable.map((n) => plays[n]).join()),
+  );
+  if (combinations.size !== scenarios.length) throw invalid(`${path}.scenarios`);
+  if (!scenarios[0] || questionable.some((name) => !scenarios[0].plays[name])) {
+    throw invalid(`${path}.scenarios[0].if`);
+  }
+  const happened = value.happened;
+  if (
+    happened !== null &&
+    (!Number.isInteger(happened) || happened < 0 || happened >= scenarios.length)
+  ) {
+    throw invalid(`${path}.happened`);
+  }
+  return { questionable, scenarios, happened };
+};
+
+const decodeGame = (value, path) => {
+  record(value, path);
+  return {
+    away: tricode(value.away, `${path}.away`),
+    home: tricode(value.home, `${path}.home`),
+    tipAt: value.tip_at === null ? null : instant(value.tip_at, `${path}.tip_at`),
+  };
+};
+
+const decodeFlag = (value, path) => {
+  record(value, path);
+  return {
+    team: tricode(value.team, `${path}.team`),
+    name: string(value.name, `${path}.name`, 80),
+    min: number(value.min, `${path}.min`),
+    l5: number(value.l5, `${path}.l5`),
+    gap: number(value.gap, `${path}.gap`),
+    why: reason(value.why, `${path}.why`),
+    changed: boolean(value.changed, `${path}.changed`),
+    actual: value.actual === undefined ? null : numberOrNull(value.actual, `${path}.actual`),
+  };
+};
+
+const decodeSwing = (teams) => (value, path) => {
+  record(value, path);
+  const team = tricode(value.team, `${path}.team`);
+  const out = string(value.out, `${path}.out`, 80);
+  if (!teams[team]?.questionable.includes(out)) throw invalid(`${path}.out`);
+  return {
+    team,
+    out,
+    gainers: list(value.gainers, `${path}.gainers`, Infinity, (gainer, at) => {
+      record(gainer, at);
+      return {
+        name: string(gainer.name, `${at}.name`, 80),
+        from: number(gainer.from, `${at}.from`),
+        to: number(gainer.to, `${at}.to`),
+      };
+    }),
+  };
+};
+
+export const decodeMinutesSlate = (payload) => {
+  record(payload, '$');
+  if (!isCalendarDate(payload.date)) throw invalid('date');
+  record(payload.teams, 'teams');
+  const codes = Object.keys(payload.teams);
+  if (codes.length > 30) throw invalid('teams');
+  const teams = Object.fromEntries(
+    codes.map((code) => [
+      tricode(code, `teams.${code}`),
+      decodeTeam(payload.teams[code], `teams.${code}`),
+    ]),
+  );
+  return {
+    date: payload.date,
+    updatedAt: instant(payload.updated_at, 'updated_at'),
+    finished: boolean(payload.finished, 'finished'),
+    games: list(payload.games, 'games', 20, decodeGame),
+    teams,
+    flags: list(payload.flags, 'flags', 120, decodeFlag),
+    swings: list(payload.swings, 'swings', 60, decodeSwing(teams)),
+    score: decodeScoreOrNull(payload.score, 'score'),
+  };
+};
+
+/*
+ * The toggles a team opens with: every questionable player plays (scenario 0),
+ * except on a finished date, where the case that happened is the one with
+ * actual minutes to show.
+ */
+export const initialToggles = (team, finished) =>
+  finished && team.happened !== null
+    ? { ...team.scenarios[team.happened].plays }
+    : Object.fromEntries(team.questionable.map((name) => [name, true]));
+
+// The scenario index matching the toggles; a name the toggles leave out plays.
+export const selectScenario = (team, toggles) =>
+  team.scenarios.findIndex(({ plays }) =>
+    team.questionable.every((name) => plays[name] === (toggles[name] ?? true)),
+  );
+
+export const fetchMinutesIndex = async ({ signal } = {}) => {
+  const response = await apiClient.get(getApiUrl('MINUTES_SLATES'), { signal });
+  return decodeMinutesIndex(response.data);
+};
+
+// One date's document, or null when the date has none (404).
+export const fetchMinutesSlate = async (date, { signal } = {}) => {
+  try {
+    const response = await apiClient.get(`${getApiUrl('MINUTES_SLATES')}/${date}`, { signal });
+    const slate = decodeMinutesSlate(response.data);
+    if (slate.date !== date) throw invalid('date');
+    return slate;
+  } catch (error) {
+    if (error?.response?.status === 404) return null;
+    throw error;
+  }
+};

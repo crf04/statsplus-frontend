@@ -1,0 +1,447 @@
+/* The Minutes page borrows the Slate page's heading and date pill; the rest
+   is a reading surface: record, flags, swings, then every team's table. */
+
+.date-controls select {
+  min-height: 40px;
+  border: 0;
+  background: transparent;
+  padding: 0 10px;
+  color: var(--ct-text);
+  font-family: var(--ct-mono);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.date-controls select:focus-visible {
+  outline: 2px solid var(--ct-gold);
+  outline-offset: -2px;
+}
+
+.minutes-status {
+  margin-bottom: 0;
+}
+
+.minutes-final {
+  color: var(--ct-hit);
+}
+
+.minutes-open {
+  color: var(--ct-gold);
+}
+
+.minutes-dim {
+  color: var(--ct-dim);
+}
+
+.minutes-team {
+  color: var(--ct-dim);
+  font-family: var(--ct-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+}
+
+.minutes-empty {
+  color: var(--ct-dim);
+  font-size: 0.86rem;
+}
+
+/* ---------- track record ---------- */
+
+.minutes-record {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 28px;
+  margin-top: 18px;
+  border: 1px solid var(--ct-line);
+  border-radius: var(--ct-radius-card);
+  background: var(--ct-surface);
+  padding: 16px 20px;
+}
+
+.minutes-record-head h2 {
+  margin: 0 0 4px;
+  color: var(--ct-gold);
+  font-family: var(--ct-mono);
+  font-size: 0.7rem;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.minutes-record-head p,
+.minutes-record-date {
+  margin: 0;
+  color: var(--ct-dim);
+  font-size: 0.82rem;
+}
+
+.minutes-record-date {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--ct-line);
+  padding-top: 8px;
+}
+
+.minutes-record-stats {
+  display: flex;
+  gap: 28px;
+  margin: 0;
+}
+
+.minutes-record-stats dt {
+  color: var(--ct-dim);
+  font-family: var(--ct-mono);
+  font-size: 0.66rem;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.minutes-record-stats dd {
+  margin: 2px 0 0;
+  color: var(--ct-text);
+  font-family: var(--ct-mono);
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.minutes-record-stats dd span {
+  color: var(--ct-dim);
+  font-size: 0.9rem;
+}
+
+.minutes-record-stats .is-lead dd {
+  color: var(--ct-hit);
+}
+
+/* ---------- sections ---------- */
+
+.minutes-section {
+  margin-top: 32px;
+}
+
+.minutes-section h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0 0 12px;
+  font-size: 1.15rem;
+}
+
+.minutes-section h2 span {
+  color: var(--ct-dim);
+  font-family: var(--ct-mono);
+  font-size: 0.7rem;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+}
+
+.minutes-flags,
+.minutes-swings {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.minutes-flags li,
+.minutes-swings li {
+  border: 1px solid var(--ct-line);
+  border-radius: var(--ct-radius-card);
+  background: var(--ct-surface);
+  padding: 12px 14px;
+}
+
+.minutes-flag-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.minutes-gap {
+  font-family: var(--ct-mono);
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.minutes-gap.is-up,
+.minutes-read.is-up {
+  color: var(--ct-hit);
+}
+
+.minutes-gap.is-down,
+.minutes-read.is-down {
+  color: var(--ct-miss);
+}
+
+.minutes-flag-figures {
+  margin: 6px 0 0;
+  color: var(--ct-text-2);
+  font-family: var(--ct-mono);
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.minutes-why {
+  margin: 6px 0 0;
+  color: var(--ct-dim);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.minutes-swing-head {
+  margin: 0 0 6px;
+}
+
+.minutes-swing-gainer {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 2px 0 0;
+  font-size: 0.86rem;
+}
+
+.minutes-num,
+.minutes-swing-gainer b {
+  font-family: var(--ct-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.minutes-swing-gainer b {
+  color: var(--ct-hit);
+}
+
+/* ---------- games ---------- */
+
+.minutes-games {
+  display: grid;
+  gap: 14px;
+}
+
+.minutes-game {
+  border: 1px solid var(--ct-line);
+  border-radius: var(--ct-radius-card);
+  background: var(--ct-surface);
+  overflow: hidden;
+}
+
+.minutes-game h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0;
+  border-bottom: 1px solid var(--ct-line);
+  background: var(--ct-surface-2);
+  padding: 10px 16px;
+  font-size: 1rem;
+}
+
+.minutes-game h3 span {
+  color: var(--ct-gold);
+  font-family: var(--ct-mono);
+  font-size: 0.74rem;
+  font-weight: 400;
+}
+
+.minutes-sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.minutes-team-panel {
+  min-width: 0;
+  padding: 12px 16px 14px;
+}
+
+.minutes-team-panel + .minutes-team-panel {
+  border-left: 1px solid var(--ct-line);
+}
+
+.minutes-team-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.minutes-team-panel h4 {
+  margin: 0 0 8px;
+  font-family: var(--ct-mono);
+  font-size: 0.86rem;
+  letter-spacing: 0.08em;
+}
+
+.minutes-happened {
+  color: var(--ct-hit);
+  font-family: var(--ct-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.minutes-cases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-bottom: 10px;
+}
+
+.minutes-case {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+}
+
+.minutes-case-switch {
+  display: inline-flex;
+  border: 1px solid var(--ct-line-strong);
+  border-radius: var(--ct-radius-ctl);
+  overflow: hidden;
+}
+
+.minutes-case-switch button {
+  min-height: 28px;
+  border: 0;
+  background: transparent;
+  padding: 0 10px;
+  color: var(--ct-dim);
+  font-family: var(--ct-mono);
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.minutes-case-switch button + button {
+  border-left: 1px solid var(--ct-line);
+}
+
+.minutes-case-switch button[aria-pressed='true'] {
+  background: var(--ct-gold-soft);
+  color: var(--ct-gold);
+}
+
+.minutes-case-switch button:focus-visible {
+  outline: 2px solid var(--ct-gold);
+  outline-offset: -2px;
+}
+
+.minutes-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+}
+
+.minutes-table th,
+.minutes-table td {
+  border-bottom: 1px solid var(--ct-line);
+  padding: 5px 4px;
+  text-align: right;
+  font-family: var(--ct-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.minutes-table thead th {
+  color: var(--ct-dim);
+  font-size: 0.66rem;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.minutes-table th:first-child {
+  width: 100%;
+  text-align: left;
+}
+
+.minutes-table abbr {
+  text-decoration: none;
+}
+
+.minutes-read {
+  font-weight: 700;
+}
+
+.is-bench .minutes-player {
+  color: var(--ct-text-2);
+}
+
+.minutes-player {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  max-width: 100%;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--ct-text);
+  font-family: var(--ct-sans);
+  font-size: 0.86rem;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+}
+
+.minutes-player:disabled {
+  cursor: default;
+}
+
+.minutes-player:hover:not(:disabled) {
+  color: var(--ct-gold);
+}
+
+.minutes-player abbr,
+.minutes-role {
+  color: var(--ct-dim);
+  font-family: var(--ct-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.08em;
+}
+
+.minutes-role {
+  color: var(--ct-gold);
+  text-transform: uppercase;
+}
+
+.minutes-reason td {
+  color: var(--ct-dim);
+  font-family: var(--ct-sans);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  text-align: left;
+  white-space: normal;
+}
+
+@media (max-width: 760px) {
+  .minutes-record {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 14px;
+  }
+
+  .minutes-record-stats {
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .minutes-record-stats dd {
+    font-size: 1.25rem;
+  }
+
+  .minutes-sides {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .minutes-team-panel + .minutes-team-panel {
+    border-top: 1px solid var(--ct-line);
+    border-left: 0;
+  }
+
+  .minutes-game h3,
+  .minutes-team-panel {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+}

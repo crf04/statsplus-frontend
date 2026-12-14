@@ -1,6 +1,8 @@
 import { apiClient, getApiUrl } from '../config';
 import { isCalendarDate } from '../calendarDate';
 import { isRecord } from '../decoding';
+import { NBA_TEAM_TRICODES } from '../targets/targetCatalog';
+import { parseIsoTimestamp } from './isoTimestamp';
 
 /*
  * Minutes Slates (crf04/statsplus#534, docs/contracts/minutes-slates.md in the
@@ -14,8 +16,10 @@ import { isRecord } from '../decoding';
 const invalid = (path) =>
   new Error(`The minutes endpoint returned an invalid response at ${path}.`);
 
-const TRICODE = /^[A-Z]{3}$/;
-const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
+const TRICODES = new Set(NBA_TEAM_TRICODES);
+// Bounds the contract sets on every number and count its table leaves open.
+const MAGNITUDE = [-1000, 1000];
+const MAX_COUNT = 1_000_000;
 
 const string = (value, path, max) => {
   if (typeof value !== 'string' || !value || value.length > max) throw invalid(path);
@@ -30,7 +34,7 @@ const boolean = (value, path) => {
   if (typeof value !== 'boolean') throw invalid(path);
   return value;
 };
-const number = (value, path, [min, max] = [-Infinity, Infinity]) => {
+const number = (value, path, [min, max] = MAGNITUDE) => {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max) {
     throw invalid(path);
   }
@@ -38,18 +42,18 @@ const number = (value, path, [min, max] = [-Infinity, Infinity]) => {
 };
 const numberOrNull = (value, path, range) => (value === null ? null : number(value, path, range));
 const count = (value, path) => {
-  if (!Number.isInteger(value) || value < 0) throw invalid(path);
+  if (!Number.isInteger(value) || value < 0 || value > MAX_COUNT) throw invalid(path);
   return value;
 };
 const tricode = (value, path) => {
-  if (typeof value !== 'string' || !TRICODE.test(value)) throw invalid(path);
+  if (!TRICODES.has(value)) throw invalid(path);
   return value;
 };
+// The instant in UTC, so any offset form the backend accepts reads the same.
 const instant = (value, path) => {
-  if (typeof value !== 'string' || !ISO_INSTANT.test(value) || Number.isNaN(Date.parse(value))) {
-    throw invalid(path);
-  }
-  return value;
+  const ms = parseIsoTimestamp(value);
+  if (ms === null) throw invalid(path);
+  return new Date(ms).toISOString();
 };
 const list = (value, path, max, decode) => {
   if (!Array.isArray(value) || value.length > max) throw invalid(path);
@@ -128,12 +132,14 @@ const decodePlayer = (value, path) => {
  * players, scenario 0 with every one playing. Every combination appears exactly
  * once, so a set of toggles always selects one scenario.
  */
-const decodeTeam = (value, path) => {
+const decodeTeam = (finished) => (value, path) => {
   record(value, path);
   const questionable = list(value.questionable, `${path}.questionable`, 5, (name, at) =>
     string(name, at, 80),
   );
-  if (new Set(questionable).size !== questionable.length) throw invalid(`${path}.questionable`);
+  questionable.forEach((name, index) => {
+    if (questionable.indexOf(name) !== index) throw invalid(`${path}.questionable[${index}]`);
+  });
   const scenarios = list(value.scenarios, `${path}.scenarios`, Infinity, (scenario, at) => {
     record(scenario, at);
     record(scenario.if, `${at}.if`);
@@ -154,10 +160,15 @@ const decodeTeam = (value, path) => {
   if (!scenarios[0] || questionable.some((name) => !scenarios[0].plays[name])) {
     throw invalid(`${path}.scenarios[0].if`);
   }
+  // Who played is known only once the date finishes, and only splits a team with cases.
   const happened = value.happened;
   if (
     happened !== null &&
-    (!Number.isInteger(happened) || happened < 0 || happened >= scenarios.length)
+    (!finished ||
+      questionable.length === 0 ||
+      !Number.isInteger(happened) ||
+      happened < 0 ||
+      happened >= scenarios.length)
   ) {
     throw invalid(`${path}.happened`);
   }
@@ -209,19 +220,22 @@ const decodeSwing = (teams) => (value, path) => {
 export const decodeMinutesSlate = (payload) => {
   record(payload, '$');
   if (!isCalendarDate(payload.date)) throw invalid('date');
+  const finished = boolean(payload.finished, 'finished');
   record(payload.teams, 'teams');
   const codes = Object.keys(payload.teams);
   if (codes.length > 30) throw invalid('teams');
   const teams = Object.fromEntries(
     codes.map((code) => [
       tricode(code, `teams.${code}`),
-      decodeTeam(payload.teams[code], `teams.${code}`),
+      decodeTeam(finished)(payload.teams[code], `teams.${code}`),
     ]),
   );
+  // The score is the finished date's; before then there is nothing to grade.
+  if (!finished && payload.score !== null) throw invalid('score');
   return {
     date: payload.date,
     updatedAt: instant(payload.updated_at, 'updated_at'),
-    finished: boolean(payload.finished, 'finished'),
+    finished,
     games: list(payload.games, 'games', 20, decodeGame),
     teams,
     flags: list(payload.flags, 'flags', 120, decodeFlag),

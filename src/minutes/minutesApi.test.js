@@ -66,12 +66,12 @@ test('refuses a record with more flag hits than flags', () => {
 test('decodes a finished document with its actual minutes and score', () => {
   const slate = decodeMinutesSlate(finishedSlate);
   expect(slate.date).toBe('2026-12-10');
-  expect(slate.updatedAt).toBe('2026-12-10T11:35:00-05:00');
+  expect(slate.updatedAt).toBe('2026-12-10T16:35:00.000Z');
   expect(slate.finished).toBe(true);
   expect(slate.games).toEqual([
-    { away: 'NYK', home: 'CHA', tipAt: '2026-12-10T19:00:00-05:00' },
-    { away: 'CHI', home: 'ORL', tipAt: '2026-12-10T19:00:00-05:00' },
-    { away: 'CLE', home: 'MIA', tipAt: '2026-12-10T19:30:00-05:00' },
+    { away: 'NYK', home: 'CHA', tipAt: '2026-12-11T00:00:00.000Z' },
+    { away: 'CHI', home: 'ORL', tipAt: '2026-12-11T00:00:00.000Z' },
+    { away: 'CLE', home: 'MIA', tipAt: '2026-12-11T00:30:00.000Z' },
   ]);
   expect(slate.teams.NYK.questionable).toEqual(['OG Anunoby']);
   expect(slate.teams.NYK.happened).toBe(1);
@@ -112,6 +112,46 @@ test('reads an absent actual as null before the games finish', () => {
   ]);
 });
 
+// Every form Python's datetime.fromisoformat reads with an offset, as the backend does.
+test.each([
+  '2026-12-10T11:35:00-05:00',
+  '2026-12-10T11:35:00-0500',
+  '2026-12-10T11:35-05',
+  '20261210T113500-0500',
+  '2026-12-10 11:35:00,000-05:00',
+  '2026-W50-4T11:35:00-05:00',
+  '2026-12-10T16:35:00Z',
+  '2026-12-10T22:05:00+05:30',
+])('reads the update time %s as one instant', (updatedAt) => {
+  const doc = clone(finishedSlate);
+  doc.updated_at = updatedAt;
+  expect(decodeMinutesSlate(doc).updatedAt).toBe('2026-12-10T16:35:00.000Z');
+});
+
+test('reads an ISO week date in a year whose first week starts in January', () => {
+  const doc = clone(finishedSlate);
+  doc.games[0].tip_at = '2027-W01-1T00:00:00Z';
+  doc.games[1].tip_at = '2027-W01-1T00:00:00Z';
+  doc.games[2].tip_at = '2027-W01-1T00:00:00Z';
+  expect(decodeMinutesSlate(doc).games[0].tipAt).toBe('2027-01-04T00:00:00.000Z');
+});
+
+test.each([
+  ['2026-12-10T11:35:00'],
+  ['2026-12-10'],
+  ['Dec 10, 11:35 AM ET'],
+  ['2026-02-29T11:35:00-05:00'],
+  ['2026-12-10T24:00:00-05:00'],
+  ['2026-12-10T11:35:00+24:00'],
+  ['2026-12-10T11:35:00-05:00 '],
+])('refuses the update time %s', (updatedAt) => {
+  const doc = clone(finishedSlate);
+  doc.updated_at = updatedAt;
+  expect(() => decodeMinutesSlate(doc)).toThrow(
+    new Error('The minutes endpoint returned an invalid response at updated_at.'),
+  );
+});
+
 test.each([
   [
     'a range that does not hold the read',
@@ -140,6 +180,55 @@ test.each([
       doc.teams.NYK.scenarios[1].if = { 'Josh Hart': false };
     },
     'teams.NYK.scenarios[1].if',
+  ],
+  [
+    'a scenario naming someone not questionable beside every questionable player',
+    (doc) => {
+      doc.teams.NYK.scenarios[1].if = { 'OG Anunoby': false, 'Josh Hart': false };
+    },
+    'teams.NYK.scenarios[1].if',
+  ],
+  [
+    'two scenarios with the same case',
+    (doc) => {
+      doc.teams.CLE.scenarios[3].if = { ...doc.teams.CLE.scenarios[2].if };
+    },
+    'teams.CLE.scenarios',
+  ],
+  [
+    'a questionable player named twice',
+    (doc) => {
+      doc.teams.NYK.questionable = ['OG Anunoby', 'OG Anunoby'];
+    },
+    'teams.NYK.questionable[1]',
+  ],
+  [
+    'a happened index on a team with no questionable players',
+    (doc) => {
+      doc.teams.CHA.happened = 0;
+    },
+    'teams.CHA.happened',
+  ],
+  [
+    'a game against a team that is not in the NBA',
+    (doc) => {
+      doc.games[0].away = 'XYZ';
+    },
+    'games[0].away',
+  ],
+  [
+    'a flag gap past 1000 minutes',
+    (doc) => {
+      doc.flags[0].gap = 1001;
+    },
+    'flags[0].gap',
+  ],
+  [
+    'a count past a million',
+    (doc) => {
+      doc.score.players = 1_000_001;
+    },
+    'score.players',
   ],
   [
     'a scenario 0 with a questionable player sitting',
@@ -171,13 +260,6 @@ test.each([
     'teams.chi',
   ],
   [
-    'an update time without an offset',
-    (doc) => {
-      doc.updated_at = 'Dec 10, 11:35 AM ET';
-    },
-    'updated_at',
-  ],
-  [
     'a string where a number belongs',
     (doc) => {
       doc.flags[0].gap = '-12.4';
@@ -188,7 +270,30 @@ test.each([
   const doc = clone(finishedSlate);
   corrupt(doc);
   expect(() => decodeMinutesSlate(doc)).toThrow(
-    `The minutes endpoint returned an invalid response at ${path}.`,
+    new Error(`The minutes endpoint returned an invalid response at ${path}.`),
+  );
+});
+
+test.each([
+  [
+    'a score',
+    (doc) => {
+      doc.score = { players: 251, read: 4.02, l5: 4.27, flags: 34, flag_hits: 25 };
+    },
+    'score',
+  ],
+  [
+    'a happened index',
+    (doc) => {
+      doc.teams.CHI.happened = 0;
+    },
+    'teams.CHI.happened',
+  ],
+])('refuses %s before the date finishes', (_, corrupt, path) => {
+  const doc = clone(tonightSlate);
+  corrupt(doc);
+  expect(() => decodeMinutesSlate(doc)).toThrow(
+    new Error(`The minutes endpoint returned an invalid response at ${path}.`),
   );
 });
 

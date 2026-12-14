@@ -360,7 +360,7 @@ export default function MinutesPage() {
                 {index.data.dates.map((entry) => (
                   <option key={entry.date} value={entry.date}>
                     {entry.date}
-                    {entry.score ? '' : ' · open'}
+                    {entry.score ? '' : ' · pending'}
                   </option>
                 ))}
               </select>

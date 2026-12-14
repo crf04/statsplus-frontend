@@ -51,6 +51,9 @@ const BOOK_NAMES = {
   williamhill_us: 'Caesars',
   betrivers: 'BetRivers',
   fanatics: 'Fanatics',
+  prophetx: 'ProphetX',
+  pinnacle: 'Pinnacle',
+  hardrockbet: 'Hard Rock',
 };
 const BOOK_MARKS = {
   prizepicks: 'PP',
@@ -65,6 +68,9 @@ const BOOK_MARKS = {
   williamhill_us: 'CZ',
   betrivers: 'BR',
   fanatics: 'FN',
+  prophetx: 'PX',
+  pinnacle: 'PN',
+  hardrockbet: 'HR',
 };
 // Prediction markets price the line from what traders pay, so a row leads with
 // one when it can. Listed in the order they win a tie.

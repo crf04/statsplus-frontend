@@ -80,6 +80,9 @@ test.each([
   ['underdog', 'Underdog', 'UD'],
   ['draftkings', 'DraftKings', 'DK'],
   ['fanduel', 'FanDuel', 'FD'],
+  ['prophetx', 'ProphetX', 'PX'],
+  ['pinnacle', 'Pinnacle', 'PN'],
+  ['hardrockbet', 'Hard Rock', 'HR'],
 ])('names the %s book %s and marks it %s', (provider, name, mark) => {
   expect(bookName(provider)).toBe(name);
   expect(bookMark(provider)).toBe(mark);

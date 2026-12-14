@@ -57,6 +57,12 @@ signedInTest(
       screen.getByRole('region', 'Track record').getByText(/flags right 25 of 34/),
     ).toBeVisible();
 
+    // A long flag list shows the biggest eight until asked for the rest.
+    await expect(screen.getByRole('listitem', 'Nikola Vučević flag')).toBeVisible();
+    await expect(screen.getByRole('listitem', 'Meleek Thomas flag')).toHaveCount(0);
+    await screen.getByRole('button', 'Show all 14 flags').tap();
+    await expect(screen.getByRole('listitem', 'Meleek Thomas flag')).toBeVisible();
+
     // A finished date opens each team on the case that happened: OG Anunoby sat.
     const nyk = screen.getByRole('region', 'NYK minutes');
     await expect(nyk.getByText('What happened')).toBeVisible();

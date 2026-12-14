@@ -74,7 +74,11 @@ function TrackRecord({ record, score }) {
   );
 }
 
+const FLAGS_SHOWN = 8;
+
 function Flags({ flags }) {
+  const [showAll, setShowAll] = useState(false);
+  const shown = showAll ? flags : flags.slice(0, FLAGS_SHOWN);
   return (
     <section className="minutes-section" aria-labelledby="minutes-flags">
       <h2 id="minutes-flags">
@@ -84,7 +88,7 @@ function Flags({ flags }) {
         <p className="minutes-empty">No flags on this date.</p>
       ) : (
         <ul className="minutes-flags">
-          {flags.map((flag) => (
+          {shown.map((flag) => (
             <li key={`${flag.team}-${flag.name}`} aria-label={`${flag.name} flag`}>
               <div className="minutes-flag-top">
                 <span>
@@ -102,6 +106,11 @@ function Flags({ flags }) {
             </li>
           ))}
         </ul>
+      )}
+      {flags.length > FLAGS_SHOWN && (
+        <button type="button" className="minutes-more" onClick={() => setShowAll(!showAll)}>
+          {showAll ? 'Show fewer flags' : `Show all ${flags.length} flags`}
+        </button>
       )}
     </section>
   );

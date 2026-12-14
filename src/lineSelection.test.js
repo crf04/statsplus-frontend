@@ -215,8 +215,8 @@ test.each([
   [
     'FG3M offers the 3PM sources',
     CURRY,
-    [lineType('FG3M'), choose('Hardrockbet')],
-    ['3.5', ['Hardrockbet 3.5, Over −150, Under +120'], ['Hardrockbet 3.5', CURRY_GAME], '3/5'],
+    [lineType('FG3M'), choose('Hard Rock')],
+    ['3.5', ['Hard Rock 3.5, Over −150, Under +120'], ['Hard Rock 3.5', CURRY_GAME], '3/5'],
   ],
   [
     'a Line Type without a posted line takes the season average',

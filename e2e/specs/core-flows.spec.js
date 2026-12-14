@@ -2182,10 +2182,10 @@ test('choosing a posted line source redraws the line and its over counts', async
   await expect(lineValue).toHaveValue('4.5');
   await expect(page.getByText('0/2', { exact: true })).toBeVisible();
 
-  await sources.getByRole('button', { name: /^Hardrockbet 3\.5/ }).click();
+  await sources.getByRole('button', { name: /^Hard Rock 3\.5/ }).click();
   await expect(lineValue).toHaveValue('3.5');
   await expect(sources.getByRole('button', { pressed: true })).toHaveAccessibleName(
-    'Hardrockbet 3.5, Over −160, no Under price',
+    'Hard Rock 3.5, Over −160, no Under price',
   );
   await expect(page.getByText('1/2', { exact: true })).toBeVisible();
 

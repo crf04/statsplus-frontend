@@ -243,6 +243,8 @@ signedInTest(
     await browser.keyboard.press('Tab');
     await expect(screen.getByRole('link', { name: 'Matchups', exact: false })).toBeFocused();
     await browser.keyboard.press('Tab');
+    await expect(screen.getByRole('link', 'Minutes')).toBeFocused();
+    await browser.keyboard.press('Tab');
     await expect(screen.getByRole('link', 'Targets')).toBeFocused();
     await browser.keyboard.press('Tab');
     await expect(screen.getByRole('link', 'Research')).toBeFocused();

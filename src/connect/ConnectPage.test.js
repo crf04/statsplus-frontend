@@ -394,6 +394,8 @@ test('a setup shortcut starts the other guide at its first step even from the la
     expect(screen.getByText(/Install CourtAI from Personal/)).toBeVisible();
     fireEvent.click(screen.getByRole('link', { name: 'Walk me through Claude setup' }));
     expect(await screen.findByRole('link', { name: 'Add CourtAI to Claude' })).toBeVisible();
+    fireEvent.click(screen.getByRole('link', { name: 'Set up ChatGPT ↓' }));
+    expect(await screen.findByText('Plugins → Add → Add custom MCP server')).toBeVisible();
   } finally {
     Element.prototype.scrollIntoView = scroll;
   }

@@ -361,6 +361,14 @@ test('ChatGPT setup link opens the right steps and preserves them for desktop', 
   fireEvent.click(screen.getByRole('button', { name: 'Next step' }));
   expect(screen.getByText(/Name it CourtAI/)).toBeVisible();
   expect(screen.queryByText(/Add custom MCP server/)).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('tab', { name: 'Claude' }));
+  expect(screen.getByRole('link', { name: 'Add CourtAI to Claude' })).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Email setup link' })).toHaveAttribute(
+    'href',
+    expect.stringContaining(
+      encodeURIComponent('https://www.courtai.app/connect?app=claude#guide-setup'),
+    ),
+  );
 });
 
 test('a recorded question reveals its evidence and switches without old answers', async () => {
@@ -373,4 +381,20 @@ test('a recorded question reveals its evidence and switches without old answers'
   fireEvent.click(demo.getByRole('button', { name: 'Miami at Washington' }));
   expect(demo.queryByText(/started 16 of 18/)).not.toBeInTheDocument();
   expect(demo.getByText(/Bigs who live at the rim/)).toBeVisible();
+});
+
+test('a setup shortcut starts the other guide at its first step even from the last ChatGPT step', async () => {
+  const scroll = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = jest.fn();
+  try {
+    await renderConnectRoute('?app=chatgpt');
+    fireEvent.click(screen.getByRole('button', { name: 'Guide me step by step' }));
+    const next = screen.getByRole('button', { name: 'Next step' });
+    for (let i = 0; i < 5; i++) fireEvent.click(next);
+    expect(screen.getByText(/Install CourtAI from Personal/)).toBeVisible();
+    fireEvent.click(screen.getByRole('link', { name: 'Walk me through Claude setup' }));
+    expect(await screen.findByRole('link', { name: 'Add CourtAI to Claude' })).toBeVisible();
+  } finally {
+    Element.prototype.scrollIntoView = scroll;
+  }
 });

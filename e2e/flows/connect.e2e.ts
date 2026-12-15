@@ -103,17 +103,17 @@ signedOutTest(
     });
     await app.open('/connect');
 
+    const frame = browser.frameLocator('iframe[title^="CourtAI Matchup card"]');
+    await expect(frame.getByText('Cade Cunningham').first()).toBeVisible();
+    await expect(frame.getByText(/Unscheduled Matchup/).first()).toBeVisible();
+    await expect(frame.getByText(/State this once/)).toHaveCount(0);
+
     // The phone replay puts the card below the fold. Chromium can defer
     // ResizeObserver inside offscreen sandboxed frames until they scroll into view.
     await browser.evaluate(() => {
       document.querySelector('iframe[title^="CourtAI Matchup card"]')?.scrollIntoView();
       return null;
     });
-    const frame = browser.frameLocator('iframe[title^="CourtAI Matchup card"]');
-    await expect(frame.getByText('Cade Cunningham').first()).toBeVisible();
-    await expect(frame.getByText(/Unscheduled Matchup/).first()).toBeVisible();
-    await expect(frame.getByText(/State this once/)).toHaveCount(0);
-
     // The frame follows the card's own size report; a frame stuck at the
     // initial 560px would clip it or leave a gap.
     await expect

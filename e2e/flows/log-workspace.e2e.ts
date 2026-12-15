@@ -72,9 +72,9 @@ signedInTest(
     expect(
       await browser.evaluate(
         () =>
-          [...document.querySelectorAll('h4')].find(
-            (heading) => heading.textContent === 'Game Logs',
-          )?.parentElement?.textContent ?? null,
+          [...document.querySelectorAll('h4')]
+            .find((heading) => heading.textContent === 'Game Logs')
+            ?.closest('.card')?.textContent ?? null,
       ),
     ).toContain('GAMES <= 1');
 

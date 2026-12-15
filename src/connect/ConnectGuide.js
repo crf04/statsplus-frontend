@@ -122,7 +122,7 @@ const ConnectGuide = ({ setup }) => (
     <div className="guide-body">
       <Lesson id="guide-setup">
         <p className="guide-p">
-          Add the connector URL above to your chat app once. Pick your app for its steps.
+          Pick your chat app. Use the same Google account you use for CourtAI.
         </p>
         <div id="connect-setup">{setup}</div>
       </Lesson>

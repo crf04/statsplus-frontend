@@ -1,7 +1,7 @@
 // Ported from e2e/specs/connect.spec.js, retired 2026-10-16 (see MIGRATION.md).
 // Titles are the source titles, in source order.
 import { expect } from 'e2e';
-import { signedOutTest } from './support/courtai.ts';
+import { signedInTest, signedOutTest } from './support/courtai.ts';
 
 const CONNECTOR_URL = 'https://mcp.courtai.app/mcp';
 
@@ -108,6 +108,12 @@ signedOutTest(
     await expect(frame.getByText(/Unscheduled Matchup/).first()).toBeVisible();
     await expect(frame.getByText(/State this once/)).toHaveCount(0);
 
+    // The phone replay puts the card below the fold. Chromium can defer
+    // ResizeObserver inside offscreen sandboxed frames until they scroll into view.
+    await browser.evaluate(() => {
+      document.querySelector('iframe[title^="CourtAI Matchup card"]')?.scrollIntoView();
+      return null;
+    });
     // The frame follows the card's own size report; a frame stuck at the
     // initial 560px would clip it or leave a gap.
     await expect
@@ -295,3 +301,40 @@ signedOutTest(
     expect(free).toBeGreaterThanOrEqual(600);
   },
 );
+
+signedOutTest(
+  'try recorded research before loading the public slate',
+  async ({ app, screen, api, browser }) => {
+    // Returning to setup from the demo must scroll even when the hash stays the same.
+    await app.open('/connect#guide-setup');
+    const demo = screen.getByRole('region', 'Try CourtAI');
+    await demo.getByRole('button', 'Without Cade').tap();
+    await demo.getByRole('button', 'How did his minutes change?').tap();
+    await expect(demo.getByText(/started 16 of 18 and played 34.0 minutes/)).toBeVisible();
+    expect(api.requests).toEqual([]);
+    await demo.getByRole('button', 'Explore today’s slate').tap();
+    await expect(demo.getByRole('link', 'Explore this slate')).toBeVisible();
+    expect(api.requests.map((r) => [r.method, r.path, r.search.get('fallback')])).toEqual([
+      ['GET', '/api/games/slate/edges', 'next_game_day'],
+    ]);
+    await screen.getByRole('link', 'Set up ChatGPT ↓').tap();
+    await expect(screen.getByRole('tabpanel', 'ChatGPT')).toBeVisible();
+    await expect
+      .poll(() =>
+        browser.evaluate(() => {
+          const top = document.getElementById('guide-setup')?.getBoundingClientRect().top;
+          return top !== undefined && top >= 0 && top < 200;
+        }),
+      )
+      .toBe(true);
+    await screen.getByRole('button', 'Guide me step by step').tap();
+    await screen.getByRole('button', 'Next step').tap();
+    await expect(screen.getByText(/Name it CourtAI/)).toBeVisible();
+  },
+);
+
+signedInTest('check recorded connector activity on demand', async ({ app, screen }) => {
+  await app.open('/connect?app=chatgpt#guide-setup');
+  await screen.getByRole('button', 'Check activity').tap();
+  await expect(screen.getByText(/Last successful call .*Oct 14, 2026/)).toBeVisible();
+});

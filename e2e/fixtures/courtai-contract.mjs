@@ -23,6 +23,10 @@ export const gameLogs = [
     OREB_CHANCES: 5,
     DREB_CHANCES: 9,
     POTENTIAL_AST: 17,
+    PBP_SHOT_QUALITY: 0.547,
+    PBP_AST_POINTS: 21,
+    PBP_SELF_FG_PCT: 6 / 11,
+    PBP_SHOOTING_FOULS_DRAWN: 2,
     REB_CONV_PCT: 0.571,
     AST_CONV_PCT: 0.529,
     PF: 2,
@@ -53,6 +57,10 @@ export const gameLogs = [
     OREB_CHANCES: null,
     DREB_CHANCES: null,
     POTENTIAL_AST: null,
+    PBP_SHOT_QUALITY: null,
+    PBP_AST_POINTS: null,
+    PBP_SELF_FG_PCT: null,
+    PBP_SHOOTING_FOULS_DRAWN: null,
     REB_CONV_PCT: null,
     AST_CONV_PCT: null,
     PF: 3,
@@ -76,6 +84,24 @@ export const gameLogs = [
 export const opponentRanks = {
   PTS: { label: 'Points Allowed', ranks: { ATL: 27, DAL: 3 } },
   REB: { label: 'Rebounds Allowed', ranks: { ATL: 22, DAL: 11 } },
+};
+
+// Only the Atlanta game has play-by-play evidence in this fixture.
+const playByPlaySummary = (games) => {
+  const tracked = games.filter((game) => game.PBP_SHOT_QUALITY != null);
+  const fields = [
+    'PBP_SHOT_QUALITY',
+    'PBP_AST_POINTS',
+    'PBP_SELF_FG_PCT',
+    'PBP_SHOOTING_FOULS_DRAWN',
+  ];
+  return {
+    ...Object.fromEntries(fields.map((key) => [key, tracked[0]?.[key] ?? null])),
+    PBP_COVERAGE: {
+      TOTAL: games.length,
+      ...Object.fromEntries(fields.map((key) => [key, tracked.length])),
+    },
+  };
 };
 
 export const averages = {
@@ -3789,11 +3815,15 @@ export const installApiContract = async (page, overrides = {}, { waitlisted = fa
         });
         return;
       }
+      const filtered = applyDateRange(
+        applyOpponentTricode(applySelfFilters(season, url), url),
+        url,
+      );
       await route.fulfill({
         json: {
-          game_logs: applyDateRange(applyOpponentTricode(applySelfFilters(season, url), url), url),
-          averages: [averages],
-          season_averages: [{ ...averages, PTS: 27, AST: 8 }],
+          game_logs: filtered,
+          averages: [{ ...averages, ...playByPlaySummary(filtered) }],
+          season_averages: [{ ...averages, ...playByPlaySummary(season), PTS: 27, AST: 8 }],
           // Like the real endpoint, the season total ignores every filter.
           season_game_count: season.length,
           next_game: 'Atlanta Hawks',

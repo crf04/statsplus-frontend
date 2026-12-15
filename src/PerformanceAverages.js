@@ -172,7 +172,10 @@ const PerformanceAverages = ({ averages, appliedFilters, sampleSize = null }) =>
         numericOrZero(displaySeasonAvg.AST) + numericOrZero(displaySeasonAvg.REB);
     }
 
-    const allStats = Object.keys(displayFilteredAvg).filter((key) => key !== 'MIN' && key !== 'PF');
+    // Play-by-play metrics are rates and coverage, not per-36 counts; Game Logs shows them.
+    const allStats = Object.keys(displayFilteredAvg).filter(
+      (key) => key !== 'MIN' && key !== 'PF' && !key.startsWith('PBP_'),
+    );
 
     // Consolidated stat categories with subcategories
     const statCategories = {

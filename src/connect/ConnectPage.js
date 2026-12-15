@@ -1,15 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { geminiAvailable } from './gemini';
+import { CONNECTOR_URL, geminiConnector } from './gemini';
 import ConnectGuide, { Lesson } from './ConnectGuide';
 import ResearchDemo from './ResearchDemo';
 import SetupSteps from './SetupSteps';
 import CopyPrompt from './CopyPrompt';
 import SetupTabs from './SetupTabs';
 import './ConnectPage.css';
-
-// The existing Claude and ChatGPT guides always point to the public server.
-export const CONNECTOR_URL = 'https://mcp.courtai.app/mcp';
 
 // Claude's install links open its Add custom connector dialog with the name and URL filled in;
 // the admin path opens the organization-wide dialog for a Team or Enterprise Owner.
@@ -37,12 +34,13 @@ const CLIENTS = [
     hint: 'Copies the URL and opens Plugins',
   },
 ];
-if (geminiAvailable()) {
+const geminiUrl = geminiConnector();
+if (geminiUrl) {
   CLIENTS.push({
     id: 'gemini',
     name: 'Gemini',
     setupUrl: 'https://gemini.google.com/customize/connectors',
-    connector: 'https://mcp-staging.courtai.app/mcp',
+    connector: geminiUrl,
     hint: 'Copies the URL and opens Connectors',
   });
 }

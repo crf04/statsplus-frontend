@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../App';
-import { geminiAvailable } from './gemini';
+import { geminiConnector } from './gemini';
 
 let mockSignedIn = false;
 
@@ -480,15 +480,15 @@ test('a visitor can reach the first question without signing in and restart with
   expect(screen.queryByRole('button', { name: 'Copy question' })).toBeNull();
 });
 
-test('the Gemini guide stays on the staging site and local QA hosts', () => {
-  expect(geminiAvailable('staging.courtai.app')).toBe(true);
-  for (const host of [
-    'www.courtai.app',
-    'courtai.app',
-    'staging.courtai.app.example',
-    'preview.vercel.app',
-  ]) {
-    expect(geminiAvailable(host)).toBe(false);
+test('Gemini directs public visitors to production and keeps test connections on staging', () => {
+  for (const host of ['www.courtai.app', 'courtai.app']) {
+    expect(geminiConnector(host)).toBe('https://mcp.courtai.app/mcp');
+  }
+  for (const host of ['staging.courtai.app', 'localhost', '127.0.0.1', '[::1]']) {
+    expect(geminiConnector(host)).toBe('https://mcp-staging.courtai.app/mcp');
+  }
+  for (const host of ['courtai.app.example', 'staging.courtai.app.example', 'preview.vercel.app']) {
+    expect(geminiConnector(host)).toBeNull();
   }
 });
 

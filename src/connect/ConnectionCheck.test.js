@@ -43,6 +43,15 @@ test('a call before the test stays historical and a fresh success on return ends
   unmount();
 });
 
+test('a server timestamp slightly ahead of the device still counts as new activity', async () => {
+  const now = Date.now();
+  apiClient.get.mockResolvedValueOnce({
+    data: { last_success_at: new Date(now + 5000).toISOString().replace('Z', '+00:00') },
+  });
+  render(<ConnectionCheck startedAt={now} />);
+  expect(await screen.findByText(/New CourtAI activity/)).toBeVisible();
+});
+
 test('a delayed event appears without another click when the visitor comes back from chat', async () => {
   jest.useFakeTimers();
   try {

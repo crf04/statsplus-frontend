@@ -5,19 +5,7 @@ import ConnectionCheck from './ConnectionCheck';
 
 const QUESTION = 'Use CourtAI to show Cade Cunningham’s assists matchup against Charlotte.';
 
-// Google sign-in navigates away. Keep just the start of this attempt in the
-// same tab so a pre-redirect result is still recognized on return.
-function FirstQuestion({ claude, attemptKey }) {
-  const [startedAt] = useState(() => {
-    const now = Date.now();
-    try {
-      const saved = Number(sessionStorage.getItem(attemptKey));
-      if (saved > now - 15 * 60 * 1000 && saved <= now) return saved;
-    } catch {
-      // The guide also works with browser storage disabled.
-    }
-    return now;
-  });
+function FirstQuestion({ claude, startedAt }) {
   return (
     <div className="first-question">
       <p>{QUESTION}</p>
@@ -79,6 +67,19 @@ export default function SetupSteps({
   const navigate = useNavigate();
   const { search } = useLocation();
   const attemptKey = 'courtai:first-question:' + app;
+  // Google sign-in navigates away. Keep just the start of this attempt in the
+  // same tab so a pre-redirect result is still recognized on return.
+  const [startedAt, setStartedAt] = useState(() => {
+    const now = Date.now();
+    if (!new URLSearchParams(search).has('step')) return now;
+    try {
+      const saved = Number(sessionStorage.getItem(attemptKey));
+      if (saved > now - 15 * 60 * 1000 && saved <= now) return saved;
+    } catch {
+      // The guide also works with browser storage disabled.
+    }
+    return now;
+  });
   const [all, setAll] = useState(false);
   const claude = app === 'claude';
   const steps = claude
@@ -87,7 +88,12 @@ export default function SetupSteps({
           title: 'Open the prefilled form',
           body: (
             <>
-              <a href={claudeUrl} target="_blank" rel="noreferrer">
+              <a
+                href={claudeUrl}
+                onClick={() => setStartedAt(Date.now())}
+                target="_blank"
+                rel="noreferrer"
+              >
                 Add CourtAI to Claude
               </a>
               . In <strong>Add custom connector</strong>, check the address below and select{' '}
@@ -133,7 +139,15 @@ export default function SetupSteps({
           title: 'Open Plugins on the web',
           body: (
             <>
-              <a href={pluginsUrl} onClick={copyUrl} target="_blank" rel="noreferrer">
+              <a
+                href={pluginsUrl}
+                onClick={() => {
+                  setStartedAt(Date.now());
+                  copyUrl();
+                }}
+                target="_blank"
+                rel="noreferrer"
+              >
                 Copy URL and open Plugins
               </a>
               . Choose <strong>Plugins → Add → Add custom MCP server</strong>.
@@ -179,9 +193,9 @@ export default function SetupSteps({
   const final = index === steps.length - 1;
 
   function goTo(next) {
-    if (next === steps.length - 1) {
+    if (next > 0) {
       try {
-        sessionStorage.setItem(attemptKey, String(Date.now()));
+        sessionStorage.setItem(attemptKey, String(startedAt));
       } catch {
         // The URL still restores the selected step on return.
       }
@@ -210,7 +224,7 @@ export default function SetupSteps({
             ))}
           </ol>
           {(all || index < 2) && children}
-          {!all && final && <FirstQuestion claude={claude} attemptKey={attemptKey} />}
+          {!all && final && <FirstQuestion claude={claude} startedAt={startedAt} />}
           <div className="demo-actions setup-nav">
             {all ? (
               <button className="connect-copy" type="button" onClick={() => goTo(steps.length - 1)}>

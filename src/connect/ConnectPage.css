@@ -248,7 +248,6 @@
   align-items: center;
   gap: 10px;
 }
-.demo-start a,
 .demo a,
 .demo-handoff a,
 .first-question a,
@@ -263,6 +262,8 @@
 }
 .demo-start a {
   display: grid;
+  font-weight: 600;
+  font-size: 14px;
   padding: 16px 12px;
   background: var(--ct-gold-fill);
   color: var(--ct-on-1a1206);

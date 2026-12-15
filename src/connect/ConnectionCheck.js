@@ -50,7 +50,7 @@ function Activity({ startedAt }) {
       const last = await lastSuccess();
       // This endpoint reports account-wide calls. An older call cannot prove
       // this setup, nor can we identify which client made a fresh call.
-      if (last !== null && last >= startedAt && last <= Date.now()) {
+      if (last !== null && last >= startedAt) {
         setSuccess(true);
         setStatus(
           'New CourtAI activity! A request succeeded on this account at ' +

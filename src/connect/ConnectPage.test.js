@@ -401,7 +401,9 @@ test('ChatGPT starts with one instruction, supports all steps, and resets when s
   expect(panel.getAllByRole('listitem')).toHaveLength(4);
   fireEvent.click(panel.getByRole('button', { name: 'Guide me step by step' }));
   expect(panel.getByText(/Name it CourtAI/)).toBeVisible();
+  fireEvent.click(panel.getByRole('button', { name: 'Show all steps' }));
   fireEvent.click(screen.getByRole('tab', { name: 'Claude' }));
+  expect(screen.getByRole('tabpanel', { name: 'Claude' })).toHaveTextContent('Step 1 of 4');
   expect(screen.getByRole('link', { name: 'Add CourtAI to Claude' })).toBeVisible();
   expect(screen.queryByText(/Try the experimental/)).toBeNull();
   expect(window.location.search).toBe('?app=claude');
@@ -428,7 +430,15 @@ test('a recorded question reveals its evidence and switches without old answers'
 test('a visitor can reach the first question without signing in and restart with another client', async () => {
   await renderConnectRoute('?app=chatgpt');
   for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole('button', { name: 'Next step' }));
+  expect(screen.queryByRole('button', { name: 'Copy connector URL' })).toBeNull();
   expect(screen.getByRole('button', { name: 'Copy question' })).toBeVisible();
+  installClipboard(async () => {
+    throw new Error('blocked');
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Copy question' }));
+  expect(await screen.findByRole('status')).toHaveTextContent(
+    'Copy manually: Use CourtAI to show Cade Cunningham’s assists matchup against Charlotte.',
+  );
   expect(screen.getByRole('button', { name: 'Sign in to check activity' })).toBeVisible();
   fireEvent.click(screen.getByRole('link', { name: 'Connect to Claude' }));
   expect(await screen.findByRole('link', { name: 'Add CourtAI to Claude' })).toBeVisible();

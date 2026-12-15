@@ -453,6 +453,8 @@ for (const client of ['Claude', 'ChatGPT']) {
       );
       if (chatgpt)
         expect(await browser.evaluate(() => sessionStorage.getItem('copied'))).toBe(CONNECTOR_URL);
+      // Someone may finish in Claude immediately, before reading the remaining steps.
+      if (!chatgpt) latest = new Date().toISOString().replace('Z', '+00:00');
       const panel = setup.getByRole('tabpanel', client);
       const next = panel.getByRole('button', 'Next step');
       await expect(panel.getByText('Step 1 of 4')).toBeVisible();
@@ -476,7 +478,13 @@ for (const client of ['Claude', 'ChatGPT']) {
       );
       expect(api.sent(endpoint)).toHaveLength(0);
       await panel.getByRole('button', 'Sign in to check activity').tap();
-      await expect(panel.getByText(/No successful call recorded/)).toBeVisible();
+      if (chatgpt) await expect(panel.getByText(/No successful call recorded/)).toBeVisible();
+      else {
+        await expect(panel.getByText(/New CourtAI activity/)).toBeVisible();
+        await panel.getByRole('button', 'Back').tap();
+        await next.tap();
+        await expect(panel.getByText(/New CourtAI activity/)).toBeVisible();
+      }
       await panel.getByRole('link', chatgpt ? 'Open ChatGPT ↗' : 'Open in Claude ↗').tap();
       const opened = await browser.evaluate(() => sessionStorage.getItem('opened'));
       expect(opened).toBe(
@@ -484,7 +492,7 @@ for (const client of ['Claude', 'ChatGPT']) {
           ? 'https://chatgpt.com/'
           : 'https://claude.ai/new?q=Use%20CourtAI%20to%20show%20Cade%20Cunningham%E2%80%99s%20assists%20matchup%20against%20Charlotte.',
       );
-      latest = new Date().toISOString().replace('Z', '+00:00');
+      if (chatgpt) latest = new Date().toISOString().replace('Z', '+00:00');
       await browser.evaluate(() => {
         window.dispatchEvent(new Event('focus'));
         return null;

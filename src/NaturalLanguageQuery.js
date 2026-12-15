@@ -1,3 +1,4 @@
+import { chatApps } from './connect/gemini';
 import { useState, useRef, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Form, Button } from 'react-bootstrap';
@@ -312,7 +313,7 @@ const NaturalLanguageQuery = ({
               <LandingCourt />
               <div className="landing-header">
                 <Link to="/connect" className="landing-connect">
-                  <span className="landing-connect-new">New</span> Ask CourtAI in Claude or ChatGPT
+                  <span className="landing-connect-new">New</span> Ask CourtAI in {chatApps}
                   <ArrowRight size={14} aria-hidden="true" />
                 </Link>
                 <h1 className="landing-title">

@@ -5,22 +5,25 @@ import ConnectionCheck from './ConnectionCheck';
 
 const QUESTION = 'Use CourtAI to show Cade Cunningham’s assists matchup against Charlotte.';
 
-function FirstQuestion({ claude, startedAt }) {
+const GEMINI_QUESTION =
+  'Show Daniss Jenkins’s assists in the 2025-26 season without Cade Cunningham. Include the interactive CourtAI chart link.';
+
+function FirstQuestion({ client, startedAt }) {
+  const claude = client.id === 'claude';
+  const gemini = client.id === 'gemini';
+  const question = gemini ? GEMINI_QUESTION : QUESTION;
+  const chatUrl = gemini ? 'https://gemini.google.com/app' : 'https://chatgpt.com/';
   return (
     <div className="first-question">
-      <p>{QUESTION}</p>
+      <p>{question}</p>
       <div className="demo-actions">
-        <CopyPrompt text={QUESTION} label="Copy question" />
+        <CopyPrompt text={question} label="Copy question" />
         <a
-          href={
-            claude
-              ? 'https://claude.ai/new?q=' + encodeURIComponent(QUESTION)
-              : 'https://chatgpt.com/'
-          }
+          href={claude ? 'https://claude.ai/new?q=' + encodeURIComponent(question) : chatUrl}
           target="_blank"
           rel="noreferrer"
         >
-          {claude ? 'Open in Claude' : 'Open ChatGPT'} ↗
+          {claude ? 'Open in Claude' : 'Open ' + client.name} ↗
         </a>
       </div>
       <p>
@@ -55,15 +58,152 @@ function Illustration({ app, example: [heading, hint, target] }) {
   );
 }
 
-export default function SetupSteps({
-  app,
-  claudeUrl,
-  orgUrl,
-  pluginsUrl,
-  copyUrl,
-  handoff,
-  children,
-}) {
+function setupSteps(client, launch) {
+  const { setupUrl } = client;
+  if (client.id === 'gemini')
+    return [
+      {
+        title: 'Open Gemini on your computer',
+        body: (
+          <>
+            <a href={setupUrl} onClick={launch} target="_blank" rel="noreferrer">
+              Copy URL and open Connectors
+            </a>
+            . Under <strong>Custom apps</strong>, select <strong>+ Custom</strong> or{' '}
+            <strong>Add a custom app</strong>.
+          </>
+        ),
+        example: ['Connectors', 'Custom apps', '+ Custom'],
+      },
+      {
+        title: 'Paste the CourtAI URL',
+        body: (
+          <>
+            Paste the address below into the <strong>MCP server URL</strong> field. Leave advanced
+            settings alone and select <strong>Next</strong>.
+          </>
+        ),
+        example: ['Add a custom app', client.connector, 'Next'],
+      },
+      {
+        title: 'Review and connect',
+        body: (
+          <>
+            Review what Gemini can share with CourtAI. If you agree, select <strong>Connect</strong>{' '}
+            and sign in with the Google account you use for CourtAI.
+          </>
+        ),
+        example: ['Connect to CourtAI', 'Review access', 'Connect'],
+      },
+      {
+        title: 'Try your first question',
+        body: (
+          <>
+            Type <strong>@</strong> in Gemini, choose <strong>CourtAI</strong> and send this
+            question. Follow the link in the answer to explore the chart in CourtAI. You can now use
+            CourtAI in the Gemini mobile app too.
+          </>
+        ),
+        example: ['New chat', '@   Choose an app', 'CourtAI'],
+      },
+    ];
+  if (client.id === 'claude')
+    return [
+      {
+        title: 'Open the prefilled form',
+        body: (
+          <>
+            <a href={setupUrl} onClick={launch} target="_blank" rel="noreferrer">
+              Add CourtAI to Claude
+            </a>
+            . In <strong>Add custom connector</strong>, check the address below and select{' '}
+            <strong>Continue</strong>.
+          </>
+        ),
+        example: ['Add custom connector', 'CourtAI   ·   mcp.courtai.app/mcp', 'Continue'],
+      },
+      {
+        title: 'Review sign-in settings',
+        body: (
+          <>
+            Choose <strong>OAuth</strong> if it isn’t already selected. If Claude asks how to
+            register, choose <strong>Automatic registration (DCR)</strong>. Select{' '}
+            <strong>Add</strong>.
+          </>
+        ),
+        example: ['Sign-in method', 'OAuth   ·   Automatic registration', 'Add'],
+      },
+      {
+        title: 'Sign in to CourtAI',
+        body: (
+          <>
+            Select <strong>Connect</strong> next to CourtAI. Sign in with the Google account you use
+            for CourtAI and review the access request.
+          </>
+        ),
+        example: ['Connectors', 'CourtAI', 'Connect'],
+      },
+      {
+        title: 'Try your first question',
+        body: (
+          <>
+            In a new chat, use <strong>+ → Connectors</strong> to turn on CourtAI, then send this
+            question.
+          </>
+        ),
+        example: ['New chat', '+   Connectors', '✓   CourtAI'],
+      },
+    ];
+  return [
+    {
+      title: 'Open Plugins on the web',
+      body: (
+        <>
+          <a href={setupUrl} onClick={launch} target="_blank" rel="noreferrer">
+            Copy URL and open Plugins
+          </a>
+          . Choose <strong>Plugins → Add → Add custom MCP server</strong>.
+        </>
+      ),
+      example: ['Plugins', '+   Add', 'Add custom MCP server'],
+    },
+    {
+      title: 'Enter the server details',
+      body: (
+        <>
+          Name it CourtAI, paste the address below in <strong>Server URL</strong> and choose{' '}
+          <strong>OAuth</strong>. If asked how to register, select{' '}
+          <strong>Dynamic Client Registration (DCR)</strong>.
+        </>
+      ),
+      example: ['CourtAI', 'Server URL   ·   mcp.courtai.app/mcp', 'OAuth'],
+    },
+    {
+      title: 'Review and sign in',
+      body: (
+        <>
+          Read the notice and, if you agree, check the box. Select{' '}
+          <strong>Create as a plugin</strong>, then <strong>Continue to CourtAI</strong>. Sign in
+          with the Google account you use for CourtAI.
+        </>
+      ),
+      example: ['CourtAI', '☑   I understand and want to continue', 'Create as a plugin'],
+    },
+    {
+      title: 'Try your first question',
+      body: (
+        <>
+          Install CourtAI from <strong>Personal</strong> if asked. Start a chat, type{' '}
+          <strong>@</strong>, choose <strong>CourtAI</strong> and send this question.
+        </>
+      ),
+      example: ['New chat', '@   Choose a plugin', 'CourtAI'],
+    },
+  ];
+}
+
+export default function SetupSteps({ client, orgUrl, copyUrl, handoff, children }) {
+  const app = client.id;
   const navigate = useNavigate();
   const { search } = useLocation();
   const attemptKey = 'courtai:first-question:' + app;
@@ -82,112 +222,12 @@ export default function SetupSteps({
   });
   const [all, setAll] = useState(false);
   const claude = app === 'claude';
-  const steps = claude
-    ? [
-        {
-          title: 'Open the prefilled form',
-          body: (
-            <>
-              <a
-                href={claudeUrl}
-                onClick={() => setStartedAt(Date.now())}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Add CourtAI to Claude
-              </a>
-              . In <strong>Add custom connector</strong>, check the address below and select{' '}
-              <strong>Continue</strong>.
-            </>
-          ),
-          example: ['Add custom connector', 'CourtAI   ·   mcp.courtai.app/mcp', 'Continue'],
-        },
-        {
-          title: 'Review sign-in settings',
-          body: (
-            <>
-              Choose <strong>OAuth</strong> if it isn’t already selected. If Claude asks how to
-              register, choose <strong>Automatic registration (DCR)</strong>. Select{' '}
-              <strong>Add</strong>.
-            </>
-          ),
-          example: ['Sign-in method', 'OAuth   ·   Automatic registration', 'Add'],
-        },
-        {
-          title: 'Sign in to CourtAI',
-          body: (
-            <>
-              Select <strong>Connect</strong> next to CourtAI. Sign in with the Google account you
-              use for CourtAI and review the access request.
-            </>
-          ),
-          example: ['Connectors', 'CourtAI', 'Connect'],
-        },
-        {
-          title: 'Try your first question',
-          body: (
-            <>
-              In a new chat, use <strong>+ → Connectors</strong> to turn on CourtAI, then send this
-              question.
-            </>
-          ),
-          example: ['New chat', '+   Connectors', '✓   CourtAI'],
-        },
-      ]
-    : [
-        {
-          title: 'Open Plugins on the web',
-          body: (
-            <>
-              <a
-                href={pluginsUrl}
-                onClick={() => {
-                  setStartedAt(Date.now());
-                  copyUrl();
-                }}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Copy URL and open Plugins
-              </a>
-              . Choose <strong>Plugins → Add → Add custom MCP server</strong>.
-            </>
-          ),
-          example: ['Plugins', '+   Add', 'Add custom MCP server'],
-        },
-        {
-          title: 'Enter the server details',
-          body: (
-            <>
-              Name it CourtAI, paste the address below in <strong>Server URL</strong> and choose{' '}
-              <strong>OAuth</strong>. If asked how to register, select{' '}
-              <strong>Dynamic Client Registration (DCR)</strong>.
-            </>
-          ),
-          example: ['CourtAI', 'Server URL   ·   mcp.courtai.app/mcp', 'OAuth'],
-        },
-        {
-          title: 'Review and sign in',
-          body: (
-            <>
-              Read the notice and, if you agree, check the box. Select{' '}
-              <strong>Create as a plugin</strong>, then <strong>Continue to CourtAI</strong>. Sign
-              in with the Google account you use for CourtAI.
-            </>
-          ),
-          example: ['CourtAI', '☑   I understand and want to continue', 'Create as a plugin'],
-        },
-        {
-          title: 'Try your first question',
-          body: (
-            <>
-              Install CourtAI from <strong>Personal</strong> if asked. Start a chat, type{' '}
-              <strong>@</strong>, choose <strong>CourtAI</strong> and send this question.
-            </>
-          ),
-          example: ['New chat', '@   Choose a plugin', 'CourtAI'],
-        },
-      ];
+  const gemini = app === 'gemini';
+  function launch() {
+    setStartedAt(Date.now());
+    if (!claude) copyUrl();
+  }
+  const steps = setupSteps(client, launch);
   const requested = Number(new URLSearchParams(search).get('step')) - 1;
   const index = steps[requested] ? requested : 0;
   const final = index === steps.length - 1;
@@ -224,7 +264,7 @@ export default function SetupSteps({
             ))}
           </ol>
           {(all || index < 2) && children}
-          {!all && final && <FirstQuestion claude={claude} startedAt={startedAt} />}
+          {!all && final && <FirstQuestion client={client} startedAt={startedAt} />}
           <div className="demo-actions setup-nav">
             {all ? (
               <button className="connect-copy" type="button" onClick={() => goTo(steps.length - 1)}>
@@ -251,12 +291,22 @@ export default function SetupSteps({
             )}
           </div>
         </div>
-        {!all && (
-          <Illustration app={claude ? 'Claude' : 'ChatGPT'} example={steps[index].example} />
-        )}
+        {!all && <Illustration app={client.name} example={steps[index].example} />}
       </div>
       {(all || index === 0) &&
-        (claude ? (
+        (gemini ? (
+          <p className="connect-note">
+            Missing Custom apps? Google requires a personal US account, age 18+, English and History
+            turned on.{' '}
+            <a
+              href="https://support.google.com/gemini/answer/17209137?hl=en"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Check eligibility
+            </a>
+          </p>
+        ) : claude ? (
           <p className="connect-note">
             On Team or Enterprise, an Owner adds CourtAI with the{' '}
             <a href={orgUrl} target="_blank" rel="noreferrer">

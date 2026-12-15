@@ -271,6 +271,14 @@
   border-radius: 10px;
   gap: 4px;
 }
+.demo-start:has(a:nth-child(3)) {
+  grid-template-columns: 1fr;
+}
+.demo-start:has(a:nth-child(3)) a {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  padding: 14px 16px;
+}
 .demo-start strong {
   font-size: 16px;
 }
@@ -537,6 +545,7 @@
   }
   #connect-setup .connect-tab {
     flex: 1;
+    padding: 0 6px;
   }
   .demo-handoff {
     display: grid;

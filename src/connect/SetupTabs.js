@@ -88,7 +88,7 @@ const SetupTabs = ({ clients, label, idPrefix, selectedId, onSelect, guided = fa
           )}
           <ol
             className="connect-steps"
-            start={step === null ? 1 : step + 1}
+            start={step === null || index !== active ? 1 : step + 1}
             aria-live={guided ? 'polite' : undefined}
           >
             {(step === null || index !== active ? c.steps : [c.steps[step]]).map(

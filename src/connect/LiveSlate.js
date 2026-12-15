@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { formatCalendarDate } from '../calendarDate';
+import { formatCalendarDate, getTodaySlateDate } from '../calendarDate';
 import { fetchSlateEdges } from '../slateEdgesApi';
 import { signedPercent, rankPhrase } from '../home/homeFormat';
 import { formatObservedShare, targetSliceLabel } from '../targets/targetCatalog';
@@ -23,7 +23,12 @@ const Matchup = ({ label, pick }) => {
             {' '}
             {targetSliceLabel(reason.base, reason.sliceKey)} accounts for{' '}
             {formatObservedShare(reason.share)} of his plays. {pick.opponent}{' '}
-            {rankPhrase(reason.opponentRank)} on that play type.
+            {reason.opponentRank === 30
+              ? 'allow the most'
+              : reason.opponentRank === 1
+                ? 'allow the fewest'
+                : rankPhrase(reason.opponentRank)}{' '}
+            points on that play type.
           </>
         )}
       </p>
@@ -65,7 +70,10 @@ export default function LiveSlate() {
   const { best, toughest } = edges.spotlight;
   return (
     <div aria-live="polite" className="demo-live">
-      <strong>{formatCalendarDate(edges.slateDate)} · Eastern</strong>
+      <strong>
+        {edges.slateDate !== getTodaySlateDate() && 'Alternate game day · '}
+        {formatCalendarDate(edges.slateDate)} · Eastern
+      </strong>
       {best || toughest ? (
         <>
           <div className="demo-picks">

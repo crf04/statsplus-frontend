@@ -103,6 +103,12 @@ signedOutTest(
     });
     await app.open('/connect');
 
+    // The phone replay puts the card below the fold. Chromium can defer
+    // ResizeObserver inside offscreen sandboxed frames until they scroll into view.
+    await browser.evaluate(() => {
+      document.querySelector('iframe[title^="CourtAI Matchup card"]')?.scrollIntoView();
+      return null;
+    });
     const frame = browser.frameLocator('iframe[title^="CourtAI Matchup card"]');
     await expect(frame.getByText('Cade Cunningham').first()).toBeVisible();
     await expect(frame.getByText(/Unscheduled Matchup/).first()).toBeVisible();

@@ -428,7 +428,7 @@ for (const guide of [
     details: 'Paste the CourtAI URL',
     consent: 'Review and connect',
     question:
-      'Show Daniss Jenkins’s assists in the 2025-26 season without Cade Cunningham. Include the interactive CourtAI chart link.',
+      'Show Daniss Jenkins’s assists by game without Cade Cunningham in 2025-26. Draw an interactive bar chart right here in chat with a line for his full-season average. Use only CourtAI data and include the CourtAI chart link.',
     chat: 'Open Gemini ↗',
     chatUrl: 'https://gemini.google.com/app',
   },

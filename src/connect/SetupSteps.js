@@ -2,17 +2,18 @@ import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import CopyPrompt from './CopyPrompt';
 import ConnectionCheck from './ConnectionCheck';
+import { GEMINI_CHAT_URL } from './gemini';
 
 const QUESTION = 'Use CourtAI to show Cade Cunningham’s assists matchup against Charlotte.';
 
 const GEMINI_QUESTION =
-  'Show Daniss Jenkins’s assists in the 2025-26 season without Cade Cunningham. Include the interactive CourtAI chart link.';
+  'Show Daniss Jenkins’s assists by game without Cade Cunningham in 2025-26. Draw an interactive bar chart right here in chat with a line for his full-season average. Use only CourtAI data and include the CourtAI chart link.';
 
 function FirstQuestion({ client, startedAt }) {
   const claude = client.id === 'claude';
   const gemini = client.id === 'gemini';
   const question = gemini ? GEMINI_QUESTION : QUESTION;
-  const chatUrl = gemini ? 'https://gemini.google.com/app' : 'https://chatgpt.com/';
+  const chatUrl = gemini ? GEMINI_CHAT_URL : 'https://chatgpt.com/';
   return (
     <div className="first-question">
       <p>{question}</p>
@@ -100,8 +101,8 @@ function setupSteps(client, launch) {
         body: (
           <>
             Type <strong>@</strong> in Gemini, choose <strong>CourtAI</strong> and send this
-            question. Follow the link in the answer to explore the chart in CourtAI. You can now use
-            CourtAI in the Gemini mobile app too.
+            question. Gemini may ask you to preview the chart. If you only get a link, open it to
+            see the chart in CourtAI. You can also use CourtAI in the Gemini mobile app.
           </>
         ),
         example: ['New chat', '@   Choose an app', 'CourtAI'],

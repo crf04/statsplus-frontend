@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import Capabilities from './Capabilities';
 import { CONNECT_CLIP } from './connectClip';
 import CopyPrompt from './CopyPrompt';
+import { GEMINI_CHAT_URL } from './gemini';
 import ClipPlayer from './ClipPlayer';
 import { Anatomy, OutcomeRuns } from './OutcomeRuns';
 import ResearchRun from './ResearchRun';
@@ -28,6 +29,7 @@ const ASKING = [
     rule: 'Give a date when you mean one',
     why: 'Dates default to today in US Eastern time. On a day with no games, the Slate and Matchups use the next game day and say so.',
     prompt: "What's on the slate for April 10, 2026?",
+    chartDetail: 'Compare teams by the number of players listed as out.',
   },
   {
     rule: 'Say the stat',
@@ -59,36 +61,54 @@ export const Lesson = ({ id, children }) => {
   );
 };
 
-const Asking = () => (
+const Asking = ({ gemini }) => (
   <>
-    <p className="guide-p">
-      Turn CourtAI on in a chat and ask in your own words. You don&apos;t need tool names; the chat
-      picks the tool from your question. <strong>Ask Claude</strong> opens a new Claude chat with
-      the prompt filled in. A few habits get you better answers:
-    </p>
+    {gemini ? (
+      <p className="guide-p">
+        Copy a question and open Gemini. Type <strong>@</strong>, choose <strong>CourtAI</strong>
+        and paste the question. Gemini may ask you to preview the chart.
+      </p>
+    ) : (
+      <p className="guide-p">
+        Turn CourtAI on in a chat and ask in your own words. You don&apos;t need tool names; the
+        chat picks the tool from your question. <strong>Ask Claude</strong> opens a new Claude chat
+        with the prompt filled in. A few habits get you better answers:
+      </p>
+    )}
     <ol className="guide-ask">
-      {ASKING.map(({ rule, why, prompt }) => (
-        <li key={rule}>
-          <div>
-            <p className="guide-rule">{rule}</p>
-            <p className="guide-why">{why}</p>
-          </div>
-          <div className="guide-try">
-            <p className="guide-try-prompt">{prompt}</p>
-            <div className="guide-try-actions">
-              <CopyPrompt text={prompt} label="Copy" />
-              <a
-                className="guide-copy"
-                href={claudeChatUrl(prompt)}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Ask Claude
-              </a>
+      {ASKING.map(({ rule, why, prompt, chartDetail }) => {
+        const question = gemini
+          ? [
+              prompt,
+              chartDetail,
+              'Visualize the results with an interactive chart right here in chat using only CourtAI data.',
+            ]
+              .filter(Boolean)
+              .join(' ')
+          : prompt;
+        return (
+          <li key={question}>
+            <div>
+              <p className="guide-rule">{rule}</p>
+              <p className="guide-why">{why}</p>
             </div>
-          </div>
-        </li>
-      ))}
+            <div className="guide-try">
+              <p className="guide-try-prompt">{question}</p>
+              <div className="guide-try-actions">
+                <CopyPrompt text={question} label="Copy" />
+                <a
+                  className="guide-copy"
+                  href={gemini ? GEMINI_CHAT_URL : claudeChatUrl(prompt)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {gemini ? 'Open Gemini' : 'Ask Claude'}
+                </a>
+              </div>
+            </div>
+          </li>
+        );
+      })}
     </ol>
   </>
 );
@@ -103,7 +123,7 @@ const Replay = ({ label, children }) => (
   </details>
 );
 
-const ConnectGuide = () => (
+const ConnectGuide = ({ gemini }) => (
   <div className="guide">
     <nav className="guide-toc" aria-label="In this guide">
       <p className="guide-toc-head">In this guide</p>
@@ -124,12 +144,12 @@ const ConnectGuide = () => (
         {CONNECT_CLIP ? (
           <div className="clip-intro">
             <div>
-              <Asking />
+              <Asking gemini={gemini} />
             </div>
             <ClipPlayer clip={CONNECT_CLIP} />
           </div>
         ) : (
-          <Asking />
+          <Asking gemini={gemini} />
         )}
       </Lesson>
 

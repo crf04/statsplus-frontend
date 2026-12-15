@@ -227,6 +227,35 @@ test('a Copy button puts exactly its prompt on the clipboard', async () => {
   expect(ask.getAllByRole('button', { name: 'Copy' })).toHaveLength(3);
 });
 
+test('Gemini starter examples copy the chart request and switch back with the app', async () => {
+  let copied;
+  installClipboard(async (text) => {
+    copied = text;
+  });
+  await renderConnectRoute('?app=gemini#guide-ask');
+  const ask = within(screen.getByRole('region', { name: 'Ask one question' }));
+  const examples = ask.getAllByRole('listitem');
+  expect(examples).toHaveLength(4);
+  expect(ask.getByText(/Copy a question and open Gemini/)).toBeVisible();
+  expect(ask.getByText(/Compare teams by the number of players listed as out/)).toBeVisible();
+  expect(ask.queryByRole('link', { name: 'Ask Claude' })).toBeNull();
+  for (const example of examples) {
+    const row = within(example);
+    expect(row.getByRole('link', { name: 'Open Gemini' })).toHaveAttribute(
+      'href',
+      'https://gemini.google.com/app',
+    );
+    const question = row.getByText(/interactive chart right here in chat/);
+    fireEvent.click(row.getByRole('button', { name: 'Copy' }));
+    expect(await row.findByRole('button', { name: 'Copied' })).toBeVisible();
+    expect(copied).toBe(question.textContent);
+  }
+  fireEvent.click(screen.getByRole('tab', { name: 'ChatGPT' }));
+  expect(ask.queryByText(/interactive chart right here in chat/)).toBeNull();
+  expect(ask.getAllByRole('button', { name: 'Copy' })).toHaveLength(4);
+  expect(ask.getByText("Show Cade Cunningham's assists matchup against Charlotte.")).toBeVisible();
+});
+
 test('All opens on the first two jobs, and Show all reveals all 25 capabilities', async () => {
   await renderConnectRoute();
 
@@ -498,8 +527,13 @@ test('Gemini recovers from denied copy and keeps its staging address and illustr
     'href',
     'https://gemini.google.com/app',
   );
-  expect(panel.getByText(/Follow the link in the answer/)).toBeVisible();
-  expect(panel.getByRole('button', { name: 'Copy question' })).toBeEnabled();
+  const question =
+    'Show Daniss Jenkins’s assists by game without Cade Cunningham in 2025-26. Draw an interactive bar chart right here in chat with a line for his full-season average. Use only CourtAI data and include the CourtAI chart link.';
+  expect(panel.getByText(/If you only get a link/)).toBeVisible();
+  expect(panel.getByText(question)).toBeVisible();
+  fireEvent.click(panel.getByRole('button', { name: 'Copy question' }));
+  expect(await panel.findByRole('button', { name: 'Copied' })).toBeVisible();
+  expect(copied).toBe(question);
   fireEvent.click(screen.getByRole('tab', { name: 'ChatGPT' }));
   expect(screen.getByText(CONNECTOR_URL)).toBeVisible();
   expect(screen.queryByText('https://mcp-staging.courtai.app/mcp')).toBeNull();

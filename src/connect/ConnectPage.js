@@ -223,7 +223,7 @@ const ConnectPage = () => {
         </div>
       </Lesson>
       <ResearchDemo />
-      <ConnectGuide />
+      <ConnectGuide gemini={app === 'gemini'} />
     </main>
   );
 };

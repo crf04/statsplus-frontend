@@ -150,7 +150,7 @@ export const OUTCOMES = [
       <>
         Daniss Jenkins takes Cade&apos;s job. In the <strong>18 games</strong> Cade missed, Jenkins
         started 16 and played <strong>34.0 minutes</strong> (13.3 otherwise). With Cade off the
-        floor his usage rose to <strong>22.5%</strong> from 16.6%, and in those games he averaged{' '}
+        floor his usage rose to <strong>22.5%</strong> and in those games he averaged{' '}
         <strong>17.3 points and 7.9 assists</strong>, against 9.3 and 3.9 for the season.
       </>
     ),

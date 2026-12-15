@@ -1,0 +1,3086 @@
+{
+  "card": "backtest",
+  "data": {
+    "season": "2025-26",
+    "season_basis": "2025-26 record, as requested",
+    "draft": {
+      "title": "WAS vs Restricted area ≥ 40%",
+      "opponent": "WAS",
+      "qualifiers": [
+        {
+          "base": "Shot zones",
+          "slice": "Restricted area",
+          "rule": "≥ 40%",
+          "league_share": "27.6%"
+        }
+      ],
+      "conditions": []
+    },
+    "columns": ["PTS", "PTS/36"],
+    "graded_by": "PTS",
+    "summary": {
+      "players": 101,
+      "games": 201,
+      "columns": [
+        {
+          "column": "PTS",
+          "change": "raw",
+          "baseline": "his own season PTS a game",
+          "mean_difference": "+1.4",
+          "relative_difference": "+16.9%",
+          "hit_rate": "53%"
+        },
+        {
+          "column": "PTS/36",
+          "change": "per-36",
+          "baseline": "his own season PTS per 36 minutes, weighted by minutes",
+          "mean_difference": "+2.9",
+          "relative_difference": "+18.6%",
+          "hit_rate": "59%"
+        }
+      ]
+    },
+    "games_considered": { "played": 82, "kept": 82 },
+    "players": [
+      {
+        "name": "Yanic Konan Niederhäuser",
+        "team": "LAC",
+        "position": "Big",
+        "games": 1,
+        "minutes": { "total": "22.9", "per_game": "22.9", "season_per_game": "10.3" },
+        "shares": [{ "slice": "Restricted area", "share": "68%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+11.7" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+10.2" }
+        ]
+      },
+      {
+        "name": "Luke Kornet",
+        "team": "SAS",
+        "position": "Big",
+        "games": 2,
+        "minutes": { "total": "51.0", "per_game": "25.5", "season_per_game": "21.0" },
+        "shares": [{ "slice": "Restricted area", "share": "85%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+8.5" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+10.0" }
+        ]
+      },
+      {
+        "name": "Neemias Queta",
+        "team": "BOS",
+        "position": "Big",
+        "games": 3,
+        "minutes": { "total": "76.5", "per_game": "25.5", "season_per_game": "25.3" },
+        "shares": [{ "slice": "Restricted area", "share": "67%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+8.5" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+11.9" }
+        ]
+      },
+      {
+        "name": "Deandre Ayton",
+        "team": "LAL",
+        "position": "Big",
+        "games": 2,
+        "minutes": { "total": "51.4", "per_game": "25.7", "season_per_game": "27.2" },
+        "shares": [{ "slice": "Restricted area", "share": "52%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+7.5" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+11.5" }
+        ]
+      },
+      {
+        "name": "Gary Payton II",
+        "team": "GSW",
+        "position": "Guard",
+        "games": 2,
+        "minutes": { "total": "48.5", "per_game": "24.3", "season_per_game": "15.6" },
+        "shares": [{ "slice": "Restricted area", "share": "54%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+7.5" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+5.0" }
+        ]
+      },
+      {
+        "name": "Kel'el Ware",
+        "team": "MIA",
+        "position": "Big",
+        "games": 3,
+        "minutes": { "total": "87.2", "per_game": "29.1", "season_per_game": "22.1" },
+        "shares": [{ "slice": "Restricted area", "share": "48%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+7.3" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+4.7" }
+        ]
+      },
+      {
+        "name": "Jonas Valančiūnas",
+        "team": "DEN",
+        "position": "Big",
+        "games": 1,
+        "minutes": { "total": "21.9", "per_game": "21.9", "season_per_game": "13.4" },
+        "shares": [{ "slice": "Restricted area", "share": "42%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+7.3" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+2.8" }
+        ]
+      },
+      {
+        "name": "Leonard Miller",
+        "team": "CHI",
+        "position": "Wing",
+        "games": 3,
+        "minutes": { "total": "74.3", "per_game": "24.8", "season_per_game": "15.6" },
+        "shares": [{ "slice": "Restricted area", "share": "52%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+7.2" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+3.7" }
+        ]
+      },
+      {
+        "name": "Jaxson Hayes",
+        "team": "LAL",
+        "position": "Big",
+        "games": 2,
+        "minutes": { "total": "33.3", "per_game": "16.7", "season_per_game": "18.3" },
+        "shares": [{ "slice": "Restricted area", "share": "80%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+7.0" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+16.5" }
+        ]
+      },
+      {
+        "name": "Anthony Davis",
+        "team": "DAL",
+        "position": "Big",
+        "games": 1,
+        "minutes": { "total": "37.6", "per_game": "37.6", "season_per_game": "31.3" },
+        "shares": [{ "slice": "Restricted area", "share": "42%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+6.6" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+2.4" }
+        ]
+      },
+      {
+        "name": "Tre Jones",
+        "team": "CHI",
+        "position": "Guard",
+        "games": 3,
+        "minutes": { "total": "82.9", "per_game": "27.6", "season_per_game": "27.0" },
+        "shares": [{ "slice": "Restricted area", "share": "53%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+6.3" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+7.7" }
+        ]
+      },
+      {
+        "name": "Karl-Anthony Towns",
+        "team": "NYK",
+        "position": "Big",
+        "games": 3,
+        "minutes": { "total": "82.5", "per_game": "27.5", "season_per_game": "31.0" },
+        "shares": [{ "slice": "Restricted area", "share": "48%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+5.9" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+10.7" }
+        ]
+      },
+      {
+        "name": "Zion Williamson",
+        "team": "NOP",
+        "position": "Wing",
+        "games": 2,
+        "minutes": { "total": "52.6", "per_game": "26.3", "season_per_game": "29.7" },
+        "shares": [{ "slice": "Restricted area", "share": "68%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+4.5" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+9.4" }
+        ]
+      },
+      {
+        "name": "Giannis Antetokounmpo",
+        "team": "MIL",
+        "position": "Wing",
+        "games": 3,
+        "minutes": { "total": "86.8", "per_game": "28.9", "season_per_game": "28.9" },
+        "shares": [{ "slice": "Restricted area", "share": "67%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+4.4" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+5.4" }
+        ]
+      },
+      {
+        "name": "Tristan Enaruna",
+        "team": "CLE",
+        "position": "Wing",
+        "games": 2,
+        "minutes": { "total": "32.7", "per_game": "16.4", "season_per_game": "9.5" },
+        "shares": [{ "slice": "Restricted area", "share": "54%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+4.4" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+3.1" }
+        ]
+      },
+      {
+        "name": "Mitchell Robinson",
+        "team": "NYK",
+        "position": "Big",
+        "games": 1,
+        "minutes": { "total": "16.8", "per_game": "16.8", "season_per_game": "19.6" },
+        "shares": [{ "slice": "Restricted area", "share": "99%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+4.3" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+11.1" }
+        ]
+      },
+      {
+        "name": "Day'Ron Sharpe",
+        "team": "BKN",
+        "position": "Big",
+        "games": 3,
+        "minutes": { "total": "65.0", "per_game": "21.7", "season_per_game": "18.7" },
+        "shares": [{ "slice": "Restricted area", "share": "67%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+4.3" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+4.8" }
+        ]
+      },
+      {
+        "name": "Nae'Qwan Tomlin",
+        "team": "CLE",
+        "position": "Wing",
+        "games": 4,
+        "minutes": { "total": "68.4", "per_game": "17.1", "season_per_game": "15.7" },
+        "shares": [{ "slice": "Restricted area", "share": "53%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+4.2" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+7.6" }
+        ]
+      },
+      {
+        "name": "Isaiah Hartenstein",
+        "team": "OKC",
+        "position": "Big",
+        "games": 2,
+        "minutes": { "total": "50.8", "per_game": "25.4", "season_per_game": "24.2" },
+        "shares": [{ "slice": "Restricted area", "share": "60%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+3.8" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+4.8" }
+        ]
+      },
+      {
+        "name": "Moussa Diabaté",
+        "team": "CHA",
+        "position": "Wing",
+        "games": 3,
+        "minutes": { "total": "90.8", "per_game": "30.3", "season_per_game": "26.0" },
+        "shares": [{ "slice": "Restricted area", "share": "75%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+3.8" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+3.0" }
+        ]
+      },
+      {
+        "name": "Isaiah Jackson",
+        "team": "IND",
+        "position": "Wing",
+        "games": 2,
+        "minutes": { "total": "41.6", "per_game": "20.8", "season_per_game": "16.5" },
+        "shares": [{ "slice": "Restricted area", "share": "76%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+3.8" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+3.5" }
+        ]
+      },
+      {
+        "name": "Dereck Lively II",
+        "team": "DAL",
+        "position": "Big",
+        "games": 1,
+        "minutes": { "total": "19.3", "per_game": "19.3", "season_per_game": "16.5" },
+        "shares": [{ "slice": "Restricted area", "share": "89%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+3.7" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+5.6" }
+        ]
+      },
+      {
+        "name": "Kris Murray",
+        "team": "POR",
+        "position": "Wing",
+        "games": 1,
+        "minutes": { "total": "31.0", "per_game": "31.0", "season_per_game": "23.4" },
+        "shares": [{ "slice": "Restricted area", "share": "49%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+3.2" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+1.5" }
+        ]
+      },
+      {
+        "name": "Jarrett Allen",
+        "team": "CLE",
+        "position": "Big",
+        "games": 2,
+        "minutes": { "total": "52.6", "per_game": "26.3", "season_per_game": "27.1" },
+        "shares": [{ "slice": "Restricted area", "share": "54%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+3.1" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+4.9" }
+        ]
+      },
+      {
+        "name": "Jayson Kent",
+        "team": "POR",
+        "position": "Wing",
+        "games": 1,
+        "minutes": { "total": "12.5", "per_game": "12.5", "season_per_game": "4.5" },
+        "shares": [{ "slice": "Restricted area", "share": "43%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+3.0" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "-1.6" }
+        ]
+      },
+      {
+        "name": "Ochai Agbaji",
+        "team": "BKN",
+        "position": "Guard",
+        "games": 3,
+        "minutes": { "total": "59.9", "per_game": "20.0", "season_per_game": "15.7" },
+        "shares": [{ "slice": "Restricted area", "share": "41%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+2.9" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+2.8" }
+        ]
+      },
+      {
+        "name": "Bez Mbeng",
+        "team": "UTA",
+        "position": "Guard",
+        "games": 1,
+        "minutes": { "total": "43.9", "per_game": "43.9", "season_per_game": "32.8" },
+        "shares": [{ "slice": "Restricted area", "share": "43%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+2.9" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+0.1" }
+        ]
+      },
+      {
+        "name": "Paul Reed",
+        "team": "DET",
+        "position": "Wing",
+        "games": 4,
+        "minutes": { "total": "60.9", "per_game": "15.2", "season_per_game": "13.9" },
+        "shares": [{ "slice": "Restricted area", "share": "55%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+2.7" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+4.7" }
+        ]
+      },
+      {
+        "name": "Goga Bitadze",
+        "team": "ORL",
+        "position": "Big",
+        "games": 4,
+        "minutes": { "total": "65.8", "per_game": "16.4", "season_per_game": "15.2" },
+        "shares": [{ "slice": "Restricted area", "share": "82%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+2.6" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+4.7" }
+        ]
+      },
+      {
+        "name": "Rudy Gobert",
+        "team": "MIN",
+        "position": "Big",
+        "games": 2,
+        "minutes": { "total": "65.4", "per_game": "32.7", "season_per_game": "31.3" },
+        "shares": [{ "slice": "Restricted area", "share": "86%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+2.6" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+2.3" }
+        ]
+      },
+      {
+        "name": "Ben Saraf",
+        "team": "BKN",
+        "position": "Guard",
+        "games": 1,
+        "minutes": { "total": "24.4", "per_game": "24.4", "season_per_game": "20.8" },
+        "shares": [{ "slice": "Restricted area", "share": "43%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+2.5" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+1.7" }
+        ]
+      },
+      {
+        "name": "Andre Drummond",
+        "team": "PHI",
+        "position": "Big",
+        "games": 4,
+        "minutes": { "total": "64.8", "per_game": "16.2", "season_per_game": "19.5" },
+        "shares": [{ "slice": "Restricted area", "share": "58%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+2.4" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+7.6" }
+        ]
+      },
+      {
+        "name": "Evan Mobley",
+        "team": "CLE",
+        "position": "Big",
+        "games": 2,
+        "minutes": { "total": "64.1", "per_game": "32.0", "season_per_game": "31.9" },
+        "shares": [{ "slice": "Restricted area", "share": "46%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+2.3" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+2.6" }
+        ]
+      },
+      {
+        "name": "Wendell Moore Jr.",
+        "team": "DET",
+        "position": "Guard",
+        "games": 1,
+        "minutes": { "total": "5.7", "per_game": "5.7", "season_per_game": "9.9" },
+        "shares": [{ "slice": "Restricted area", "share": "71%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+2.3" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+19.3" }
+        ]
+      },
+      {
+        "name": "Nic Claxton",
+        "team": "BKN",
+        "position": "Big",
+        "games": 2,
+        "minutes": { "total": "58.5", "per_game": "29.3", "season_per_game": "27.8" },
+        "shares": [{ "slice": "Restricted area", "share": "60%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+2.3" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+2.0" }
+        ]
+      },
+      {
+        "name": "Blake Wesley",
+        "team": "POR",
+        "position": "Guard",
+        "games": 1,
+        "minutes": { "total": "10.8", "per_game": "10.8", "season_per_game": "11.6" },
+        "shares": [{ "slice": "Restricted area", "share": "44%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+2.2" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+8.7" }
+        ]
+      },
+      {
+        "name": "Lachlan Olbrich",
+        "team": "CHI",
+        "position": "Big",
+        "games": 2,
+        "minutes": { "total": "38.4", "per_game": "19.2", "season_per_game": "9.3" },
+        "shares": [{ "slice": "Restricted area", "share": "56%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+2.1" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "-0.9" }
+        ]
+      },
+      {
+        "name": "Dominick Barlow",
+        "team": "PHI",
+        "position": "Wing",
+        "games": 3,
+        "minutes": { "total": "65.1", "per_game": "21.7", "season_per_game": "23.8" },
+        "shares": [{ "slice": "Restricted area", "share": "57%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+2.0" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+4.4" }
+        ]
+      },
+      {
+        "name": "Quenton Jackson",
+        "team": "IND",
+        "position": "Guard",
+        "games": 2,
+        "minutes": { "total": "31.4", "per_game": "15.7", "season_per_game": "18.3" },
+        "shares": [{ "slice": "Restricted area", "share": "41%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+1.9" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+7.3" }
+        ]
+      },
+      {
+        "name": "Ariel Hukporti",
+        "team": "NYK",
+        "position": "Big",
+        "games": 3,
+        "minutes": { "total": "28.7", "per_game": "9.6", "season_per_game": "9.2" },
+        "shares": [{ "slice": "Restricted area", "share": "61%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+1.8" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+6.6" }
+        ]
+      },
+      {
+        "name": "Derik Queen",
+        "team": "NOP",
+        "position": "Big",
+        "games": 2,
+        "minutes": { "total": "59.2", "per_game": "29.6", "season_per_game": "25.0" },
+        "shares": [{ "slice": "Restricted area", "share": "50%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+1.8" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "-0.4" }
+        ]
+      },
+      {
+        "name": "Keshad Johnson",
+        "team": "MIA",
+        "position": "Wing",
+        "games": 3,
+        "minutes": { "total": "49.1", "per_game": "16.4", "season_per_game": "8.7" },
+        "shares": [{ "slice": "Restricted area", "share": "44%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+1.8" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "-4.3" }
+        ]
+      },
+      {
+        "name": "Amen Thompson",
+        "team": "HOU",
+        "position": "Wing",
+        "games": 2,
+        "minutes": { "total": "65.8", "per_game": "32.9", "season_per_game": "37.4" },
+        "shares": [{ "slice": "Restricted area", "share": "49%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+1.7" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+4.3" }
+        ]
+      },
+      {
+        "name": "Isaac Okoro",
+        "team": "CHI",
+        "position": "Wing",
+        "games": 1,
+        "minutes": { "total": "16.3", "per_game": "16.3", "season_per_game": "26.9" },
+        "shares": [{ "slice": "Restricted area", "share": "44%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+1.7" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+11.9" }
+        ]
+      },
+      {
+        "name": "Jonathan Isaac",
+        "team": "ORL",
+        "position": "Wing",
+        "games": 4,
+        "minutes": { "total": "33.4", "per_game": "8.3", "season_per_game": "10.0" },
+        "shares": [{ "slice": "Restricted area", "share": "47%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+1.7" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+9.1" }
+        ]
+      },
+      {
+        "name": "Luke Travers",
+        "team": "CLE",
+        "position": null,
+        "games": 1,
+        "minutes": { "total": "8.5", "per_game": "8.5", "season_per_game": "8.6" },
+        "shares": [{ "slice": "Restricted area", "share": "42%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+1.7" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+7.1" }
+        ]
+      },
+      {
+        "name": "Jarred Vanderbilt",
+        "team": "LAL",
+        "position": "Wing",
+        "games": 2,
+        "minutes": { "total": "39.3", "per_game": "19.7", "season_per_game": "17.3" },
+        "shares": [{ "slice": "Restricted area", "share": "50%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+1.6" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+1.8" }
+        ]
+      },
+      {
+        "name": "Oso Ighodaro",
+        "team": "PHX",
+        "position": "Wing",
+        "games": 2,
+        "minutes": { "total": "49.9", "per_game": "25.0", "season_per_game": "22.1" },
+        "shares": [{ "slice": "Restricted area", "share": "61%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+1.5" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+1.0" }
+        ]
+      },
+      {
+        "name": "Christian Koloko",
+        "team": "ATL",
+        "position": "Big",
+        "games": 2,
+        "minutes": { "total": "28.4", "per_game": "14.2", "season_per_game": "13.2" },
+        "shares": [{ "slice": "Restricted area", "share": "57%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+1.3" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+2.8" }
+        ]
+      },
+      {
+        "name": "Jalen Duren",
+        "team": "DET",
+        "position": "Big",
+        "games": 4,
+        "minutes": { "total": "108.2", "per_game": "27.0", "season_per_game": "28.2" },
+        "shares": [{ "slice": "Restricted area", "share": "68%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+1.3" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+2.7" }
+        ]
+      },
+      {
+        "name": "Dylan Cardwell",
+        "team": "SAC",
+        "position": "Big",
+        "games": 2,
+        "minutes": { "total": "38.8", "per_game": "19.4", "season_per_game": "20.6" },
+        "shares": [{ "slice": "Restricted area", "share": "53%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+1.1" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+2.6" }
+        ]
+      },
+      {
+        "name": "Tony Bradley",
+        "team": "IND",
+        "position": "Big",
+        "games": 1,
+        "minutes": { "total": "7.8", "per_game": "7.8", "season_per_game": "11.3" },
+        "shares": [{ "slice": "Restricted area", "share": "59%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+1.0" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+10.2" }
+        ]
+      },
+      {
+        "name": "Chaney Johnson",
+        "team": "BKN",
+        "position": "Wing",
+        "games": 1,
+        "minutes": { "total": "21.3", "per_game": "21.3", "season_per_game": "20.4" },
+        "shares": [{ "slice": "Restricted area", "share": "47%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+0.8" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+0.8" }
+        ]
+      },
+      {
+        "name": "Dylan Harper",
+        "team": "SAS",
+        "position": "Guard",
+        "games": 2,
+        "minutes": { "total": "40.3", "per_game": "20.2", "season_per_game": "22.6" },
+        "shares": [{ "slice": "Restricted area", "share": "46%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+0.7" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+3.5" }
+        ]
+      },
+      {
+        "name": "Malevy Leons",
+        "team": "GSW",
+        "position": "Wing",
+        "games": 2,
+        "minutes": { "total": "18.6", "per_game": "9.3", "season_per_game": "11.1" },
+        "shares": [{ "slice": "Restricted area", "share": "46%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+0.7" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+4.7" }
+        ]
+      },
+      {
+        "name": "Precious Achiuwa",
+        "team": "SAC",
+        "position": "Wing",
+        "games": 2,
+        "minutes": { "total": "36.8", "per_game": "18.4", "season_per_game": "23.9" },
+        "shares": [{ "slice": "Restricted area", "share": "47%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+0.4" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+5.4" }
+        ]
+      },
+      {
+        "name": "Adem Bona",
+        "team": "PHI",
+        "position": "Wing",
+        "games": 4,
+        "minutes": { "total": "70.6", "per_game": "17.7", "season_per_game": "17.4" },
+        "shares": [{ "slice": "Restricted area", "share": "84%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+0.4" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+0.7" }
+        ]
+      },
+      {
+        "name": "Jacob Toppin",
+        "team": "ATL",
+        "position": null,
+        "games": 1,
+        "minutes": { "total": "6.7", "per_game": "6.7", "season_per_game": "3.4" },
+        "shares": [{ "slice": "Restricted area", "share": "50%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+0.4" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "-6.2" }
+        ]
+      },
+      {
+        "name": "Jeremy Sochan",
+        "team": "NYK",
+        "position": "Wing",
+        "games": 2,
+        "minutes": { "total": "23.9", "per_game": "11.9", "season_per_game": "10.6" },
+        "shares": [{ "slice": "Restricted area", "share": "49%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+0.4" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "-0.2" }
+        ]
+      },
+      {
+        "name": "Zeke Nnaji",
+        "team": "DEN",
+        "position": "Big",
+        "games": 2,
+        "minutes": { "total": "26.1", "per_game": "13.0", "season_per_game": "12.0" },
+        "shares": [{ "slice": "Restricted area", "share": "50%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+0.3" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+0.1" }
+        ]
+      },
+      {
+        "name": "Jabari Walker",
+        "team": "PHI",
+        "position": "Wing",
+        "games": 4,
+        "minutes": { "total": "37.3", "per_game": "9.3", "season_per_game": "11.9" },
+        "shares": [{ "slice": "Restricted area", "share": "46%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "+0.2" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+4.3" }
+        ]
+      },
+      {
+        "name": "Ivica Zubac",
+        "team": "LAC",
+        "position": "Big",
+        "games": 1,
+        "minutes": { "total": "30.3", "per_game": "30.3", "season_per_game": "30.1" },
+        "shares": [{ "slice": "Restricted area", "share": "55%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-0.1" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "-0.2" }
+        ]
+      },
+      {
+        "name": "Johnny Furphy",
+        "team": "IND",
+        "position": "Guard",
+        "games": 1,
+        "minutes": { "total": "13.5", "per_game": "13.5", "season_per_game": "18.4" },
+        "shares": [{ "slice": "Restricted area", "share": "42%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-0.1" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+3.3" }
+        ]
+      },
+      {
+        "name": "Ausar Thompson",
+        "team": "DET",
+        "position": "Wing",
+        "games": 3,
+        "minutes": { "total": "84.2", "per_game": "28.1", "season_per_game": "26.0" },
+        "shares": [{ "slice": "Restricted area", "share": "55%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-0.2" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "-1.3" }
+        ]
+      },
+      {
+        "name": "Jakob Poeltl",
+        "team": "TOR",
+        "position": "Big",
+        "games": 2,
+        "minutes": { "total": "45.4", "per_game": "22.7", "season_per_game": "25.0" },
+        "shares": [{ "slice": "Restricted area", "share": "66%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-0.2" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+1.2" }
+        ]
+      },
+      {
+        "name": "Mark Williams",
+        "team": "PHX",
+        "position": "Big",
+        "games": 1,
+        "minutes": { "total": "22.1", "per_game": "22.1", "season_per_game": "23.6" },
+        "shares": [{ "slice": "Restricted area", "share": "71%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-0.7" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+0.1" }
+        ]
+      },
+      {
+        "name": "Luka Garza",
+        "team": "BOS",
+        "position": "Big",
+        "games": 3,
+        "minutes": { "total": "30.6", "per_game": "10.2", "season_per_game": "16.2" },
+        "shares": [{ "slice": "Restricted area", "share": "42%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-0.7" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+8.0" }
+        ]
+      },
+      {
+        "name": "Clint Capela",
+        "team": "HOU",
+        "position": "Big",
+        "games": 2,
+        "minutes": { "total": "21.2", "per_game": "10.6", "season_per_game": "12.3" },
+        "shares": [{ "slice": "Restricted area", "share": "74%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-0.8" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "-0.8" }
+        ]
+      },
+      {
+        "name": "Oscar Tshiebwe",
+        "team": "UTA",
+        "position": "Big",
+        "games": 1,
+        "minutes": { "total": "16.9", "per_game": "16.9", "season_per_game": "16.6" },
+        "shares": [{ "slice": "Restricted area", "share": "65%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-0.8" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "-2.0" }
+        ]
+      },
+      {
+        "name": "Asa Newell",
+        "team": "ATL",
+        "position": "Wing",
+        "games": 3,
+        "minutes": { "total": "21.9", "per_game": "7.3", "season_per_game": "11.4" },
+        "shares": [{ "slice": "Restricted area", "share": "44%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-0.8" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+5.0" }
+        ]
+      },
+      {
+        "name": "Steven Adams",
+        "team": "HOU",
+        "position": "Big",
+        "games": 1,
+        "minutes": { "total": "16.9", "per_game": "16.9", "season_per_game": "22.8" },
+        "shares": [{ "slice": "Restricted area", "share": "77%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-0.8" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+1.4" }
+        ]
+      },
+      {
+        "name": "Johni Broome",
+        "team": "PHI",
+        "position": "Wing",
+        "games": 1,
+        "minutes": { "total": "7.8", "per_game": "7.8", "season_per_game": "5.0" },
+        "shares": [{ "slice": "Restricted area", "share": "42%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-0.9" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "-6.6" }
+        ]
+      },
+      {
+        "name": "Dyson Daniels",
+        "team": "ATL",
+        "position": "Guard",
+        "games": 4,
+        "minutes": { "total": "125.4", "per_game": "31.3", "season_per_game": "33.1" },
+        "shares": [{ "slice": "Restricted area", "share": "48%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-1.4" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "-0.8" }
+        ]
+      },
+      {
+        "name": "Jericho Sims",
+        "team": "MIL",
+        "position": "Big",
+        "games": 2,
+        "minutes": { "total": "19.8", "per_game": "9.9", "season_per_game": "19.7" },
+        "shares": [{ "slice": "Restricted area", "share": "88%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-1.5" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+3.6" }
+        ]
+      },
+      {
+        "name": "Jonathan Mogbo",
+        "team": "TOR",
+        "position": "Wing",
+        "games": 1,
+        "minutes": { "total": "10.8", "per_game": "10.8", "season_per_game": "6.2" },
+        "shares": [{ "slice": "Restricted area", "share": "68%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-1.5" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "-8.8" }
+        ]
+      },
+      {
+        "name": "Daniel Gafford",
+        "team": "DAL",
+        "position": "Big",
+        "games": 1,
+        "minutes": { "total": "18.6", "per_game": "18.6", "season_per_game": "21.7" },
+        "shares": [{ "slice": "Restricted area", "share": "80%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-1.5" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "-0.3" }
+        ]
+      },
+      {
+        "name": "Ryan Kalkbrenner",
+        "team": "CHA",
+        "position": "Big",
+        "games": 3,
+        "minutes": { "total": "53.3", "per_game": "17.8", "season_per_game": "21.4" },
+        "shares": [{ "slice": "Restricted area", "share": "84%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-1.6" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "-0.5" }
+        ]
+      },
+      {
+        "name": "Jeremiah Robinson-Earl",
+        "team": "IND",
+        "position": null,
+        "games": 1,
+        "minutes": { "total": "26.4", "per_game": "26.4", "season_per_game": "16.4" },
+        "shares": [{ "slice": "Restricted area", "share": "44%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-1.6" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "-6.0" }
+        ]
+      },
+      {
+        "name": "Tolu Smith",
+        "team": "DET",
+        "position": "Wing",
+        "games": 1,
+        "minutes": { "total": "2.5", "per_game": "2.5", "season_per_game": "9.2" },
+        "shares": [{ "slice": "Restricted area", "share": "75%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-1.7" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+14.1" }
+        ]
+      },
+      {
+        "name": "Moussa Cisse",
+        "team": "DAL",
+        "position": "Big",
+        "games": 2,
+        "minutes": { "total": "19.3", "per_game": "9.6", "season_per_game": "13.9" },
+        "shares": [{ "slice": "Restricted area", "share": "89%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-2.0" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "-2.2" }
+        ]
+      },
+      {
+        "name": "Donovan Clingan",
+        "team": "POR",
+        "position": "Big",
+        "games": 2,
+        "minutes": { "total": "50.6", "per_game": "25.3", "season_per_game": "27.2" },
+        "shares": [{ "slice": "Restricted area", "share": "54%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-2.1" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "-1.8" }
+        ]
+      },
+      {
+        "name": "Karlo Matković",
+        "team": "NOP",
+        "position": "Big",
+        "games": 2,
+        "minutes": { "total": "9.5", "per_game": "4.8", "season_per_game": "14.7" },
+        "shares": [{ "slice": "Restricted area", "share": "49%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-2.2" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+12.5" }
+        ]
+      },
+      {
+        "name": "Dwight Powell",
+        "team": "DAL",
+        "position": "Big",
+        "games": 2,
+        "minutes": { "total": "5.8", "per_game": "2.9", "season_per_game": "14.4" },
+        "shares": [{ "slice": "Restricted area", "share": "84%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-2.3" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+3.9" }
+        ]
+      },
+      {
+        "name": "DeAndre Jordan",
+        "team": "NOP",
+        "position": "Big",
+        "games": 1,
+        "minutes": { "total": "19.4", "per_game": "19.4", "season_per_game": "16.6" },
+        "shares": [{ "slice": "Restricted area", "share": "88%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-2.4" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "-5.9" }
+        ]
+      },
+      {
+        "name": "PJ Hall",
+        "team": "CHA",
+        "position": "Big",
+        "games": 1,
+        "minutes": { "total": "16.8", "per_game": "16.8", "season_per_game": "11.2" },
+        "shares": [{ "slice": "Restricted area", "share": "71%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-2.5" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "-10.2" }
+        ]
+      },
+      {
+        "name": "Keldon Johnson",
+        "team": "SAS",
+        "position": "Wing",
+        "games": 2,
+        "minutes": { "total": "44.8", "per_game": "22.4", "season_per_game": "23.3" },
+        "shares": [{ "slice": "Restricted area", "share": "41%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-2.7" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "-3.5" }
+        ]
+      },
+      {
+        "name": "Robert Williams III",
+        "team": "POR",
+        "position": "Big",
+        "games": 1,
+        "minutes": { "total": "14.9", "per_game": "14.9", "season_per_game": "17.1" },
+        "shares": [{ "slice": "Restricted area", "share": "76%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-2.7" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "-4.5" }
+        ]
+      },
+      {
+        "name": "Branden Carlson",
+        "team": "OKC",
+        "position": "Big",
+        "games": 1,
+        "minutes": { "total": "3.7", "per_game": "3.7", "season_per_game": "11.6" },
+        "shares": [{ "slice": "Restricted area", "share": "42%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-2.8" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+11.6" }
+        ]
+      },
+      {
+        "name": "Omer Yurtseven",
+        "team": "GSW",
+        "position": null,
+        "games": 2,
+        "minutes": { "total": "10.1", "per_game": "5.0", "season_per_game": "11.5" },
+        "shares": [{ "slice": "Restricted area", "share": "46%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-2.8" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "-4.6" }
+        ]
+      },
+      {
+        "name": "Domantas Sabonis",
+        "team": "SAC",
+        "position": "Big",
+        "games": 1,
+        "minutes": { "total": "21.2", "per_game": "21.2", "season_per_game": "29.7" },
+        "shares": [{ "slice": "Restricted area", "share": "57%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-2.8" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+2.8" }
+        ]
+      },
+      {
+        "name": "Bruce Brown",
+        "team": "DEN",
+        "position": "Wing",
+        "games": 2,
+        "minutes": { "total": "42.8", "per_game": "21.4", "season_per_game": "24.4" },
+        "shares": [{ "slice": "Restricted area", "share": "41%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-2.9" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "-3.3" }
+        ]
+      },
+      {
+        "name": "Khaman Maluach",
+        "team": "PHX",
+        "position": "Big",
+        "games": 2,
+        "minutes": { "total": "6.4", "per_game": "3.2", "season_per_game": "8.9" },
+        "shares": [{ "slice": "Restricted area", "share": "68%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-3.0" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "-12.2" }
+        ]
+      },
+      {
+        "name": "Yves Missi",
+        "team": "NOP",
+        "position": "Big",
+        "games": 2,
+        "minutes": { "total": "27.4", "per_game": "13.7", "season_per_game": "19.6" },
+        "shares": [{ "slice": "Restricted area", "share": "75%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-3.2" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "-3.9" }
+        ]
+      },
+      {
+        "name": "Drew Eubanks",
+        "team": "SAC",
+        "position": "Big",
+        "games": 1,
+        "minutes": { "total": "4.0", "per_game": "4.0", "season_per_game": "13.1" },
+        "shares": [{ "slice": "Restricted area", "share": "40%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-3.2" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "+3.8" }
+        ]
+      },
+      {
+        "name": "Trayce Jackson-Davis",
+        "team": "TOR",
+        "position": "Wing",
+        "games": 1,
+        "minutes": { "total": "2.6", "per_game": "2.6", "season_per_game": "9.4" },
+        "shares": [{ "slice": "Restricted area", "share": "86%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-3.4" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "-13.1" }
+        ]
+      },
+      {
+        "name": "Nick Richards",
+        "team": "PHX",
+        "position": "Big",
+        "games": 1,
+        "minutes": { "total": "17.1", "per_game": "17.1", "season_per_game": "14.6" },
+        "shares": [{ "slice": "Restricted area", "share": "61%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-3.8" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "-10.0" }
+        ]
+      },
+      {
+        "name": "Olivier-Maxence Prosper",
+        "team": "MEM",
+        "position": "Wing",
+        "games": 2,
+        "minutes": { "total": "24.3", "per_game": "12.1", "season_per_game": "18.6" },
+        "shares": [{ "slice": "Restricted area", "share": "43%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-4.5" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "-3.1" }
+        ]
+      },
+      {
+        "name": "Trendon Watford",
+        "team": "PHI",
+        "position": "Wing",
+        "games": 3,
+        "minutes": { "total": "26.1", "per_game": "8.7", "season_per_game": "16.3" },
+        "shares": [{ "slice": "Restricted area", "share": "43%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-5.2" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "-8.9" }
+        ]
+      },
+      {
+        "name": "Brandon Williams",
+        "team": "DAL",
+        "position": "Guard",
+        "games": 2,
+        "minutes": { "total": "32.6", "per_game": "16.3", "season_per_game": "22.2" },
+        "shares": [{ "slice": "Restricted area", "share": "41%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-6.0" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "-5.7" }
+        ]
+      },
+      {
+        "name": "Isaiah Stewart",
+        "team": "DET",
+        "position": "Big",
+        "games": 1,
+        "minutes": { "total": "28.8", "per_game": "28.8", "season_per_game": "22.7" },
+        "shares": [{ "slice": "Restricted area", "share": "46%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-6.0" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "-10.9" }
+        ]
+      },
+      {
+        "name": "Ayo Dosunmu",
+        "team": "CHI",
+        "position": "Guard",
+        "games": 1,
+        "minutes": { "total": "29.0", "per_game": "29.0", "season_per_game": "27.3" },
+        "shares": [{ "slice": "Restricted area", "share": "42%", "league_average": "28%" }],
+        "vs_own_average": [
+          { "column": "PTS", "change": "raw", "mean_difference": "-6.8" },
+          { "column": "PTS/36", "change": "per-36", "mean_difference": "-9.6" }
+        ]
+      }
+    ],
+    "today": null,
+    "today_missing": "CourtAI sent no fit count (WAS may have no game on the current Slate)",
+    "proxy": "Outcomes are box-score proxies for the Qualifier slices, not slice-level results. Base columns are whole-game box-score stats, and /36 columns are derived from minutes. A Corner 3 Qualifier therefore reads as points and three-point attempts rather than as corner threes.",
+    "limits": [
+      "Players fit on their season Diet shares; players whose Diet is thin are left out, as in the Lab."
+    ]
+  },
+  "meta": {
+    "courtai/record": {
+      "columns": ["PTS", "PTS/36"],
+      "players": [
+        {
+          "name": "Giannis Antetokounmpo",
+          "team": "MIL",
+          "position": "Wing",
+          "season": { "PTS": 27.583333333333332, "PTS/36": 34.40008982515119 }
+        },
+        {
+          "name": "Jericho Sims",
+          "team": "MIL",
+          "position": "Big",
+          "season": { "PTS": 4.985074626865671, "PTS/36": 9.12487509729586 }
+        },
+        {
+          "name": "Anthony Davis",
+          "team": "DAL",
+          "position": "Big",
+          "season": { "PTS": 20.35, "PTS/36": 23.42071611253197 }
+        },
+        {
+          "name": "Brandon Williams",
+          "team": "DAL",
+          "position": "Guard",
+          "season": { "PTS": 13.015151515151516, "PTS/36": 21.145820269839692 }
+        },
+        {
+          "name": "Moussa Cisse",
+          "team": "DAL",
+          "position": "Big",
+          "season": { "PTS": 4.473684210526316, "PTS/36": 11.5569823434992 }
+        },
+        {
+          "name": "Dereck Lively II",
+          "team": "DAL",
+          "position": "Big",
+          "season": { "PTS": 4.285714285714286, "PTS/36": 9.372288138190015 }
+        },
+        {
+          "name": "Dwight Powell",
+          "team": "DAL",
+          "position": "Big",
+          "season": { "PTS": 3.3333333333333335, "PTS/36": 8.36051976776334 }
+        },
+        {
+          "name": "Moussa Diabaté",
+          "team": "CHA",
+          "position": "Wing",
+          "season": { "PTS": 7.876712328767123, "PTS/36": 10.902770462446012 }
+        },
+        {
+          "name": "Ryan Kalkbrenner",
+          "team": "CHA",
+          "position": "Big",
+          "season": { "PTS": 7.550724637681159, "PTS/36": 12.68339964445623 }
+        },
+        {
+          "name": "Trendon Watford",
+          "team": "PHI",
+          "position": "Wing",
+          "season": { "PTS": 6.528301886792453, "PTS/36": 14.422230793353059 }
+        },
+        {
+          "name": "Andre Drummond",
+          "team": "PHI",
+          "position": "Big",
+          "season": { "PTS": 6.396825396825397, "PTS/36": 11.789051710985957 }
+        },
+        {
+          "name": "Adem Bona",
+          "team": "PHI",
+          "position": "Wing",
+          "season": { "PTS": 4.845070422535211, "PTS/36": 10.03592749397987 }
+        },
+        {
+          "name": "Jabari Walker",
+          "team": "PHI",
+          "position": "Wing",
+          "season": { "PTS": 4.3125, "PTS/36": 13.046218487394958 }
+        },
+        {
+          "name": "Isaiah Hartenstein",
+          "team": "OKC",
+          "position": "Big",
+          "season": { "PTS": 9.191489361702128, "PTS/36": 13.675093427126841 }
+        },
+        {
+          "name": "Branden Carlson",
+          "team": "OKC",
+          "position": "Big",
+          "season": { "PTS": 5.761904761904762, "PTS/36": 17.8494109734331 }
+        },
+        {
+          "name": "Goga Bitadze",
+          "team": "ORL",
+          "position": "Big",
+          "season": { "PTS": 5.859375, "PTS/36": 13.89007973458284 }
+        },
+        {
+          "name": "Jonathan Isaac",
+          "team": "ORL",
+          "position": "Wing",
+          "season": { "PTS": 2.576923076923077, "PTS/36": 9.264748253426426 }
+        },
+        {
+          "name": "Karl-Anthony Towns",
+          "team": "NYK",
+          "position": "Big",
+          "season": { "PTS": 20.053333333333335, "PTS/36": 23.323186487949688 }
+        },
+        {
+          "name": "Ariel Hukporti",
+          "team": "NYK",
+          "position": "Big",
+          "season": { "PTS": 2.1666666666666665, "PTS/36": 8.461229409401366 }
+        },
+        {
+          "name": "Neemias Queta",
+          "team": "BOS",
+          "position": "Big",
+          "season": { "PTS": 10.210526315789474, "PTS/36": 14.505174982606732 }
+        },
+        {
+          "name": "Luka Garza",
+          "team": "BOS",
+          "position": "Big",
+          "season": { "PTS": 8.072463768115941, "PTS/36": 17.939343328082977 }
+        },
+        {
+          "name": "Evan Mobley",
+          "team": "CLE",
+          "position": "Big",
+          "season": { "PTS": 18.153846153846153, "PTS/36": 20.48133714017941 }
+        },
+        {
+          "name": "Jarrett Allen",
+          "team": "CLE",
+          "position": "Big",
+          "season": { "PTS": 15.357142857142858, "PTS/36": 20.3822774209699 }
+        },
+        {
+          "name": "Nae'Qwan Tomlin",
+          "team": "CLE",
+          "position": "Wing",
+          "season": { "PTS": 5.84375, "PTS/36": 13.416371879826617 }
+        },
+        {
+          "name": "Luke Travers",
+          "team": "CLE",
+          "position": null,
+          "season": { "PTS": 2.3333333333333335, "PTS/36": 9.780077588033384 }
+        },
+        {
+          "name": "Daniel Gafford",
+          "team": "DAL",
+          "position": "Big",
+          "season": { "PTS": 9.527272727272727, "PTS/36": 15.795687670085828 }
+        },
+        {
+          "name": "Jalen Duren",
+          "team": "DET",
+          "position": "Big",
+          "season": { "PTS": 19.5, "PTS/36": 24.871567759078832 }
+        },
+        {
+          "name": "Paul Reed",
+          "team": "DET",
+          "position": "Wing",
+          "season": { "PTS": 7.753846153846154, "PTS/36": 20.148060416104556 }
+        },
+        {
+          "name": "Amen Thompson",
+          "team": "HOU",
+          "position": "Wing",
+          "season": { "PTS": 18.265822784810126, "PTS/36": 17.592296796644217 }
+        },
+        {
+          "name": "Steven Adams",
+          "team": "HOU",
+          "position": "Big",
+          "season": { "PTS": 5.84375, "PTS/36": 9.218971109334445 }
+        },
+        {
+          "name": "Clint Capela",
+          "team": "HOU",
+          "position": "Big",
+          "season": { "PTS": 3.76, "PTS/36": 10.970983952018155 }
+        },
+        {
+          "name": "Nic Claxton",
+          "team": "BKN",
+          "position": "Big",
+          "season": { "PTS": 11.73913043478261, "PTS/36": 15.184995527615238 }
+        },
+        {
+          "name": "Day'Ron Sharpe",
+          "team": "BKN",
+          "position": "Big",
+          "season": { "PTS": 8.709677419354838, "PTS/36": 16.761510605276772 }
+        },
+        {
+          "name": "Rudy Gobert",
+          "team": "MIN",
+          "position": "Big",
+          "season": { "PTS": 10.907894736842104, "PTS/36": 12.540725279433456 }
+        },
+        {
+          "name": "Jakob Poeltl",
+          "team": "TOR",
+          "position": "Big",
+          "season": { "PTS": 10.717391304347826, "PTS/36": 15.447371479472952 }
+        },
+        {
+          "name": "Ochai Agbaji",
+          "team": "BKN",
+          "position": "Guard",
+          "season": { "PTS": 5.064516129032258, "PTS/36": 11.616881333373225 }
+        },
+        {
+          "name": "Ayo Dosunmu",
+          "team": "CHI",
+          "position": "Guard",
+          "season": { "PTS": 14.81159420289855, "PTS/36": 19.56067519922721 }
+        },
+        {
+          "name": "Tre Jones",
+          "team": "CHI",
+          "position": "Guard",
+          "season": { "PTS": 14.061538461538461, "PTS/36": 18.777785179104935 }
+        },
+        {
+          "name": "Dyson Daniels",
+          "team": "ATL",
+          "position": "Guard",
+          "season": { "PTS": 11.855263157894736, "PTS/36": 12.875004961695709 }
+        },
+        {
+          "name": "Asa Newell",
+          "team": "ATL",
+          "position": "Wing",
+          "season": { "PTS": 5.159090909090909, "PTS/36": 16.34890467140142 }
+        },
+        {
+          "name": "Jacob Toppin",
+          "team": "ATL",
+          "position": null,
+          "season": { "PTS": 1.6, "PTS/36": 17.07509847677671 }
+        },
+        {
+          "name": "Isaiah Jackson",
+          "team": "IND",
+          "position": "Wing",
+          "season": { "PTS": 6.7272727272727275, "PTS/36": 14.666642203177275 }
+        },
+        {
+          "name": "Jeremiah Robinson-Earl",
+          "team": "IND",
+          "position": null,
+          "season": { "PTS": 4.590909090909091, "PTS/36": 10.085059180921837 }
+        },
+        {
+          "name": "Tony Bradley",
+          "team": "IND",
+          "position": "Big",
+          "season": { "PTS": 4.05, "PTS/36": 12.942264294897907 }
+        },
+        {
+          "name": "Dominick Barlow",
+          "team": "PHI",
+          "position": "Wing",
+          "season": { "PTS": 7.676056338028169, "PTS/36": 11.620583795469155 }
+        },
+        {
+          "name": "Johni Broome",
+          "team": "PHI",
+          "position": "Wing",
+          "season": { "PTS": 0.9090909090909091, "PTS/36": 6.577344741640346 }
+        },
+        {
+          "name": "Quenton Jackson",
+          "team": "IND",
+          "position": "Guard",
+          "season": { "PTS": 9.142857142857142, "PTS/36": 17.97358791286109 }
+        },
+        {
+          "name": "Johnny Furphy",
+          "team": "IND",
+          "position": "Guard",
+          "season": { "PTS": 5.142857142857143, "PTS/36": 10.078544210280738 }
+        },
+        {
+          "name": "Keldon Johnson",
+          "team": "SAS",
+          "position": "Wing",
+          "season": { "PTS": 13.182926829268293, "PTS/36": 20.36030065391948 }
+        },
+        {
+          "name": "Dylan Harper",
+          "team": "SAS",
+          "position": "Guard",
+          "season": { "PTS": 11.782608695652174, "PTS/36": 18.78783339528874 }
+        },
+        {
+          "name": "Luke Kornet",
+          "team": "SAS",
+          "position": "Big",
+          "season": { "PTS": 6.529411764705882, "PTS/36": 11.178925285273092 }
+        },
+        {
+          "name": "Jeremy Sochan",
+          "team": "NYK",
+          "position": "Wing",
+          "season": { "PTS": 3.6363636363636362, "PTS/36": 12.296744342788298 }
+        },
+        {
+          "name": "Olivier-Maxence Prosper",
+          "team": "MEM",
+          "position": "Wing",
+          "season": { "PTS": 10.0, "PTS/36": 19.4007592125133 }
+        },
+        {
+          "name": "Jonathan Mogbo",
+          "team": "TOR",
+          "position": "Wing",
+          "season": { "PTS": 1.525, "PTS/36": 8.825775324769541 }
+        },
+        {
+          "name": "Christian Koloko",
+          "team": "ATL",
+          "position": "Big",
+          "season": { "PTS": 2.7037037037037037, "PTS/36": 7.369257365640737 }
+        },
+        {
+          "name": "Oso Ighodaro",
+          "team": "PHX",
+          "position": "Wing",
+          "season": { "PTS": 6.475609756097561, "PTS/36": 10.572229188587167 }
+        },
+        {
+          "name": "Nick Richards",
+          "team": "PHX",
+          "position": "Big",
+          "season": { "PTS": 5.75, "PTS/36": 14.181117533718691 }
+        },
+        {
+          "name": "Khaman Maluach",
+          "team": "PHX",
+          "position": "Big",
+          "season": { "PTS": 3.0217391304347827, "PTS/36": 12.175676233566387 }
+        },
+        {
+          "name": "Leonard Miller",
+          "team": "CHI",
+          "position": "Wing",
+          "season": { "PTS": 7.8478260869565215, "PTS/36": 18.085585071592522 }
+        },
+        {
+          "name": "Zion Williamson",
+          "team": "NOP",
+          "position": "Wing",
+          "season": { "PTS": 21.0, "PTS/36": 25.46053703209174 }
+        },
+        {
+          "name": "Derik Queen",
+          "team": "NOP",
+          "position": "Big",
+          "season": { "PTS": 11.703703703703704, "PTS/36": 16.868049494516708 }
+        },
+        {
+          "name": "Yves Missi",
+          "team": "NOP",
+          "position": "Big",
+          "season": { "PTS": 5.712121212121212, "PTS/36": 10.465358368354089 }
+        },
+        {
+          "name": "Karlo Matković",
+          "team": "NOP",
+          "position": "Big",
+          "season": { "PTS": 5.67741935483871, "PTS/36": 13.899308983218162 }
+        },
+        {
+          "name": "Mark Williams",
+          "team": "PHX",
+          "position": "Big",
+          "season": { "PTS": 11.666666666666666, "PTS/36": 17.79828608677882 }
+        },
+        {
+          "name": "Yanic Konan Niederhäuser",
+          "team": "LAC",
+          "position": "Big",
+          "season": { "PTS": 4.2926829268292686, "PTS/36": 14.955153410735521 }
+        },
+        {
+          "name": "Domantas Sabonis",
+          "team": "SAC",
+          "position": "Big",
+          "season": { "PTS": 15.842105263157896, "PTS/36": 19.226970290833634 }
+        },
+        {
+          "name": "Precious Achiuwa",
+          "team": "SAC",
+          "position": "Wing",
+          "season": { "PTS": 10.082191780821917, "PTS/36": 15.183519096874015 }
+        },
+        {
+          "name": "Dylan Cardwell",
+          "team": "SAC",
+          "position": "Big",
+          "season": { "PTS": 5.409090909090909, "PTS/36": 9.45225881184842 }
+        },
+        {
+          "name": "Bruce Brown",
+          "team": "DEN",
+          "position": "Wing",
+          "season": { "PTS": 7.914634146341464, "PTS/36": 11.696230411718219 }
+        },
+        {
+          "name": "Zeke Nnaji",
+          "team": "DEN",
+          "position": "Big",
+          "season": { "PTS": 3.6538461538461537, "PTS/36": 10.929136374530637 }
+        },
+        {
+          "name": "Ivica Zubac",
+          "team": "LAC",
+          "position": "Big",
+          "season": { "PTS": 14.104166666666666, "PTS/36": 16.84875159478546 }
+        },
+        {
+          "name": "Jonas Valančiūnas",
+          "team": "DEN",
+          "position": "Big",
+          "season": { "PTS": 8.723076923076922, "PTS/36": 23.43558048314571 }
+        },
+        {
+          "name": "Donovan Clingan",
+          "team": "POR",
+          "position": "Big",
+          "season": { "PTS": 12.12987012987013, "PTS/36": 16.062292497671198 }
+        },
+        {
+          "name": "Deandre Ayton",
+          "team": "LAL",
+          "position": "Big",
+          "season": { "PTS": 12.458333333333334, "PTS/36": 16.490233626962848 }
+        },
+        {
+          "name": "Jaxson Hayes",
+          "team": "LAL",
+          "position": "Big",
+          "season": { "PTS": 7.53030303030303, "PTS/36": 14.830082329991136 }
+        },
+        {
+          "name": "Jarred Vanderbilt",
+          "team": "LAL",
+          "position": "Wing",
+          "season": { "PTS": 4.430769230769231, "PTS/36": 9.194478113214839 }
+        },
+        {
+          "name": "Drew Eubanks",
+          "team": "SAC",
+          "position": "Big",
+          "season": { "PTS": 5.214285714285714, "PTS/36": 14.27743571169866 }
+        },
+        {
+          "name": "Isaiah Stewart",
+          "team": "DET",
+          "position": "Big",
+          "season": { "PTS": 10.017241379310345, "PTS/36": 15.881548974943053 }
+        },
+        {
+          "name": "Ausar Thompson",
+          "team": "DET",
+          "position": "Wing",
+          "season": { "PTS": 9.876712328767123, "PTS/36": 13.69480913238864 }
+        },
+        {
+          "name": "Wendell Moore Jr.",
+          "team": "DET",
+          "position": "Guard",
+          "season": { "PTS": 1.6666666666666667, "PTS/36": 6.047032508661996 }
+        },
+        {
+          "name": "Ben Saraf",
+          "team": "BKN",
+          "position": "Guard",
+          "season": { "PTS": 7.545454545454546, "PTS/36": 13.044000223018354 }
+        },
+        {
+          "name": "Kel'el Ware",
+          "team": "MIA",
+          "position": "Big",
+          "season": { "PTS": 11.051948051948052, "PTS/36": 17.98256684178088 }
+        },
+        {
+          "name": "Tristan Enaruna",
+          "team": "CLE",
+          "position": "Wing",
+          "season": { "PTS": 4.111111111111111, "PTS/36": 15.646045480211614 }
+        },
+        {
+          "name": "PJ Hall",
+          "team": "CHA",
+          "position": "Big",
+          "season": { "PTS": 4.526315789473684, "PTS/36": 14.51250002267578 }
+        },
+        {
+          "name": "Trayce Jackson-Davis",
+          "team": "TOR",
+          "position": "Wing",
+          "season": { "PTS": 3.4150943396226414, "PTS/36": 13.138421211815707 }
+        },
+        {
+          "name": "DeAndre Jordan",
+          "team": "NOP",
+          "position": "Big",
+          "season": { "PTS": 4.416666666666667, "PTS/36": 9.597585513078469 }
+        },
+        {
+          "name": "Keshad Johnson",
+          "team": "MIA",
+          "position": "Wing",
+          "season": { "PTS": 4.25, "PTS/36": 17.51803925996546 }
+        },
+        {
+          "name": "Gary Payton II",
+          "team": "GSW",
+          "position": "Guard",
+          "season": { "PTS": 7.493150684931507, "PTS/36": 17.244690938555152 }
+        },
+        {
+          "name": "Omer Yurtseven",
+          "team": "GSW",
+          "position": null,
+          "season": { "PTS": 3.7777777777777777, "PTS/36": 11.776780024941564 }
+        },
+        {
+          "name": "Malevy Leons",
+          "team": "GSW",
+          "position": "Wing",
+          "season": { "PTS": 3.32, "PTS/36": 10.810419681620841 }
+        },
+        {
+          "name": "Tolu Smith",
+          "team": "DET",
+          "position": "Wing",
+          "season": { "PTS": 3.7333333333333334, "PTS/36": 14.670709485334847 }
+        },
+        {
+          "name": "Mitchell Robinson",
+          "team": "NYK",
+          "position": "Big",
+          "season": { "PTS": 5.666666666666667, "PTS/36": 10.423674685969768 }
+        },
+        {
+          "name": "Bez Mbeng",
+          "team": "UTA",
+          "position": "Guard",
+          "season": { "PTS": 8.133333333333333, "PTS/36": 8.923504120364028 }
+        },
+        {
+          "name": "Oscar Tshiebwe",
+          "team": "UTA",
+          "position": "Big",
+          "season": { "PTS": 7.814814814814815, "PTS/36": 16.939602291812225 }
+        },
+        {
+          "name": "Robert Williams III",
+          "team": "POR",
+          "position": "Big",
+          "season": { "PTS": 6.728813559322034, "PTS/36": 14.177633749693262 }
+        },
+        {
+          "name": "Kris Murray",
+          "team": "POR",
+          "position": "Wing",
+          "season": { "PTS": 5.807017543859649, "PTS/36": 8.939123039487097 }
+        },
+        {
+          "name": "Blake Wesley",
+          "team": "POR",
+          "position": "Guard",
+          "season": { "PTS": 4.774193548387097, "PTS/36": 14.769230769230768 }
+        },
+        {
+          "name": "Jayson Kent",
+          "team": "POR",
+          "position": "Wing",
+          "season": { "PTS": 2.0, "PTS/36": 16.02373863466263 }
+        },
+        {
+          "name": "Chaney Johnson",
+          "team": "BKN",
+          "position": "Wing",
+          "season": { "PTS": 8.176470588235293, "PTS/36": 14.397237926155904 }
+        },
+        {
+          "name": "Isaac Okoro",
+          "team": "CHI",
+          "position": "Wing",
+          "season": { "PTS": 9.26984126984127, "PTS/36": 12.405857537279502 }
+        },
+        {
+          "name": "Lachlan Olbrich",
+          "team": "CHI",
+          "position": "Big",
+          "season": { "PTS": 2.4054054054054053, "PTS/36": 9.308992309630518 }
+        }
+      ],
+      "games": [
+        {
+          "date": "2025-10-22",
+          "player": 0,
+          "values": { "PTS": 37.0, "PTS/36": 49.794392523364486 },
+          "margins": { "PTS": 9.416666666666668, "PTS/36": 15.394302698213295 }
+        },
+        {
+          "date": "2025-10-22",
+          "player": 1,
+          "values": { "PTS": 2.0, "PTS/36": 42.35294117647059 },
+          "margins": { "PTS": -2.9850746268656714, "PTS/36": 33.228066079174724 }
+        },
+        {
+          "date": "2025-10-24",
+          "player": 2,
+          "values": { "PTS": 27.0, "PTS/36": 25.816733067729086 },
+          "margins": { "PTS": 6.649999999999999, "PTS/36": 2.3960169551971155 }
+        },
+        {
+          "date": "2025-10-24",
+          "player": 3,
+          "values": { "PTS": 0.0, "PTS/36": 0.0 },
+          "margins": { "PTS": -13.015151515151516, "PTS/36": -21.145820269839692 }
+        },
+        {
+          "date": "2025-10-24",
+          "player": 4,
+          "values": { "PTS": 0.0, "PTS/36": 0.0 },
+          "margins": { "PTS": -4.473684210526316, "PTS/36": -11.5569823434992 }
+        },
+        {
+          "date": "2025-10-24",
+          "player": 5,
+          "values": { "PTS": 8.0, "PTS/36": 14.935177440538936 },
+          "margins": { "PTS": 3.7142857142857144, "PTS/36": 5.562889302348921 }
+        },
+        {
+          "date": "2025-10-24",
+          "player": 6,
+          "values": { "PTS": 0.0, "PTS/36": 0.0 },
+          "margins": { "PTS": -3.3333333333333335, "PTS/36": -8.36051976776334 }
+        },
+        {
+          "date": "2025-10-26",
+          "player": 7,
+          "values": { "PTS": 12.0, "PTS/36": 18.809869102904656 },
+          "margins": { "PTS": 4.123287671232877, "PTS/36": 7.907098640458644 }
+        },
+        {
+          "date": "2025-10-26",
+          "player": 8,
+          "values": { "PTS": 4.0, "PTS/36": 6.515837104072398 },
+          "margins": { "PTS": -3.550724637681159, "PTS/36": -6.167562540383832 }
+        },
+        {
+          "date": "2025-10-28",
+          "player": 9,
+          "values": { "PTS": 2.0, "PTS/36": 3.9272727986776874 },
+          "margins": { "PTS": -4.528301886792453, "PTS/36": -10.49495799467537 }
+        },
+        {
+          "date": "2025-10-28",
+          "player": 10,
+          "values": { "PTS": 6.0, "PTS/36": 18.755426374662044 },
+          "margins": { "PTS": -0.3968253968253972, "PTS/36": 6.966374663676087 }
+        },
+        {
+          "date": "2025-10-28",
+          "player": 11,
+          "values": { "PTS": 2.0, "PTS/36": 4.114285714285714 },
+          "margins": { "PTS": -2.845070422535211, "PTS/36": -5.921641779694156 }
+        },
+        {
+          "date": "2025-10-28",
+          "player": 12,
+          "values": { "PTS": 8.0, "PTS/36": 49.09090630165305 },
+          "margins": { "PTS": 3.6875, "PTS/36": 36.04468781425809 }
+        },
+        {
+          "date": "2025-10-30",
+          "player": 13,
+          "values": { "PTS": 17.0, "PTS/36": 23.797796191862655 },
+          "margins": { "PTS": 7.8085106382978715, "PTS/36": 10.122702764735815 }
+        },
+        {
+          "date": "2025-10-30",
+          "player": 14,
+          "values": { "PTS": 3.0, "PTS/36": 29.454542776859746 },
+          "margins": { "PTS": -2.761904761904762, "PTS/36": 11.605131803426648 }
+        },
+        {
+          "date": "2025-11-01",
+          "player": 15,
+          "values": { "PTS": 15.0, "PTS/36": 27.04507467370493 },
+          "margins": { "PTS": 9.140625, "PTS/36": 13.15499493912209 }
+        },
+        {
+          "date": "2025-11-01",
+          "player": 16,
+          "values": { "PTS": 8.0, "PTS/36": 18.15126012287269 },
+          "margins": { "PTS": 5.423076923076923, "PTS/36": 8.886511869446263 }
+        },
+        {
+          "date": "2025-11-03",
+          "player": 17,
+          "values": { "PTS": 33.0, "PTS/36": 38.972116336491155 },
+          "margins": { "PTS": 12.946666666666665, "PTS/36": 15.648929848541467 }
+        },
+        {
+          "date": "2025-11-03",
+          "player": 18,
+          "values": { "PTS": 0.0, "PTS/36": 0.0 },
+          "margins": { "PTS": -2.1666666666666665, "PTS/36": -8.461229409401366 }
+        },
+        {
+          "date": "2025-11-05",
+          "player": 19,
+          "values": { "PTS": 15.0, "PTS/36": 22.298692053700037 },
+          "margins": { "PTS": 4.789473684210526, "PTS/36": 7.793517071093305 }
+        },
+        {
+          "date": "2025-11-05",
+          "player": 20,
+          "values": { "PTS": 2.0, "PTS/36": 10.140845070422536 },
+          "margins": { "PTS": -6.0724637681159415, "PTS/36": -7.798498257660441 }
+        },
+        {
+          "date": "2025-11-07",
+          "player": 21,
+          "values": { "PTS": 18.0, "PTS/36": 23.26750448833034 },
+          "margins": { "PTS": -0.1538461538461533, "PTS/36": 2.7861673481509293 }
+        },
+        {
+          "date": "2025-11-07",
+          "player": 22,
+          "values": { "PTS": 16.0, "PTS/36": 22.153846153846153 },
+          "margins": { "PTS": 0.6428571428571423, "PTS/36": 1.7715687328762542 }
+        },
+        {
+          "date": "2025-11-07",
+          "player": 23,
+          "values": { "PTS": 6.0, "PTS/36": 36.81817972623979 },
+          "margins": { "PTS": 0.15625, "PTS/36": 23.401807846413174 }
+        },
+        {
+          "date": "2025-11-07",
+          "player": 24,
+          "values": { "PTS": 4.0, "PTS/36": 16.908022821603804 },
+          "margins": { "PTS": 1.6666666666666665, "PTS/36": 7.12794523357042 }
+        },
+        {
+          "date": "2025-11-08",
+          "player": 3,
+          "values": { "PTS": 14.0, "PTS/36": 19.649122807017548 },
+          "margins": { "PTS": 0.9848484848484844, "PTS/36": -1.4966974628221443 }
+        },
+        {
+          "date": "2025-11-08",
+          "player": 25,
+          "values": { "PTS": 8.0, "PTS/36": 15.497758125520324 },
+          "margins": { "PTS": -1.5272727272727273, "PTS/36": -0.2979295445655037 }
+        },
+        {
+          "date": "2025-11-08",
+          "player": 4,
+          "values": { "PTS": 5.0, "PTS/36": 9.457092985238056 },
+          "margins": { "PTS": 0.5263157894736841, "PTS/36": -2.0998893582611444 }
+        },
+        {
+          "date": "2025-11-08",
+          "player": 6,
+          "values": { "PTS": 2.0, "PTS/36": 12.895523157941682 },
+          "margins": { "PTS": -1.3333333333333335, "PTS/36": 4.535003390178343 }
+        },
+        {
+          "date": "2025-11-10",
+          "player": 26,
+          "values": { "PTS": 19.0, "PTS/36": 17.17873572893482 },
+          "margins": { "PTS": -0.5, "PTS/36": -7.692832030144011 }
+        },
+        {
+          "date": "2025-11-10",
+          "player": 27,
+          "values": { "PTS": 8.0, "PTS/36": 21.386138084501532 },
+          "margins": { "PTS": 0.24615384615384617, "PTS/36": 1.2380776683969756 }
+        },
+        {
+          "date": "2025-11-12",
+          "player": 28,
+          "values": { "PTS": 18.0, "PTS/36": 18.549618497610865 },
+          "margins": { "PTS": -0.2658227848101262, "PTS/36": 0.9573217009666486 }
+        },
+        {
+          "date": "2025-11-12",
+          "player": 29,
+          "values": { "PTS": 5.0, "PTS/36": 10.661401987391944 },
+          "margins": { "PTS": -0.84375, "PTS/36": 1.4424308780574986 }
+        },
+        {
+          "date": "2025-11-12",
+          "player": 30,
+          "values": { "PTS": 2.0, "PTS/36": 7.260503957630119 },
+          "margins": { "PTS": -1.7599999999999998, "PTS/36": -3.710479994388036 }
+        },
+        {
+          "date": "2025-11-16",
+          "player": 31,
+          "values": { "PTS": 17.0, "PTS/36": 20.276090781624415 },
+          "margins": { "PTS": 5.260869565217391, "PTS/36": 5.091095254009177 }
+        },
+        {
+          "date": "2025-11-16",
+          "player": 32,
+          "values": { "PTS": 6.0, "PTS/36": 13.890675241157556 },
+          "margins": { "PTS": -2.709677419354838, "PTS/36": -2.870835364119216 }
+        },
+        {
+          "date": "2025-11-19",
+          "player": 33,
+          "values": { "PTS": 9.0, "PTS/36": 8.979214863549329 },
+          "margins": { "PTS": -1.9078947368421044, "PTS/36": -3.5615104158841273 }
+        },
+        {
+          "date": "2025-11-21",
+          "player": 34,
+          "values": { "PTS": 3.0, "PTS/36": 5.629887152561027 },
+          "margins": { "PTS": -7.717391304347826, "PTS/36": -9.817484326911925 }
+        },
+        {
+          "date": "2025-11-21",
+          "player": 35,
+          "values": { "PTS": 4.0, "PTS/36": 9.018788955766409 },
+          "margins": { "PTS": -1.064516129032258, "PTS/36": -2.5980923776068163 }
+        },
+        {
+          "date": "2025-11-22",
+          "player": 36,
+          "values": { "PTS": 8.0, "PTS/36": 9.936745370175336 },
+          "margins": { "PTS": -6.811594202898551, "PTS/36": -9.623929829051873 }
+        },
+        {
+          "date": "2025-11-22",
+          "player": 37,
+          "values": { "PTS": 10.0, "PTS/36": 13.775510379789672 },
+          "margins": { "PTS": -4.061538461538461, "PTS/36": -5.002274799315263 }
+        },
+        {
+          "date": "2025-11-25",
+          "player": 38,
+          "values": { "PTS": 11.0, "PTS/36": 12.375 },
+          "margins": { "PTS": -0.8552631578947363, "PTS/36": -0.5000049616957085 }
+        },
+        {
+          "date": "2025-11-25",
+          "player": 39,
+          "values": { "PTS": 0.0, "PTS/36": 0.0 },
+          "margins": { "PTS": -5.159090909090909, "PTS/36": -16.34890467140142 }
+        },
+        {
+          "date": "2025-11-25",
+          "player": 40,
+          "values": { "PTS": 2.0, "PTS/36": 10.827067669172932 },
+          "margins": { "PTS": 0.3999999999999999, "PTS/36": -6.248030807603778 }
+        },
+        {
+          "date": "2025-11-28",
+          "player": 41,
+          "values": { "PTS": 10.0, "PTS/36": 19.52983760451786 },
+          "margins": { "PTS": 3.2727272727272725, "PTS/36": 4.863195401340583 }
+        },
+        {
+          "date": "2025-11-28",
+          "player": 42,
+          "values": { "PTS": 3.0, "PTS/36": 4.096080858456626 },
+          "margins": { "PTS": -1.5909090909090908, "PTS/36": -5.9889783224652104 }
+        },
+        {
+          "date": "2025-11-28",
+          "player": 43,
+          "values": { "PTS": 5.0, "PTS/36": 23.12633932018584 },
+          "margins": { "PTS": 0.9500000000000002, "PTS/36": 10.184075025287932 }
+        },
+        {
+          "date": "2025-12-01",
+          "player": 0,
+          "values": { "PTS": 26.0, "PTS/36": 29.635884217792974 },
+          "margins": { "PTS": -1.5833333333333321, "PTS/36": -4.7642056073582175 }
+        },
+        {
+          "date": "2025-12-01",
+          "player": 1,
+          "values": { "PTS": 5.0, "PTS/36": 9.944751381215468 },
+          "margins": { "PTS": 0.014925373134328623, "PTS/36": 0.8198762839196085 }
+        },
+        {
+          "date": "2025-12-02",
+          "player": 44,
+          "values": { "PTS": 12.0, "PTS/36": 21.636059738963944 },
+          "margins": { "PTS": 4.323943661971831, "PTS/36": 10.015475943494788 }
+        },
+        {
+          "date": "2025-12-02",
+          "player": 10,
+          "values": { "PTS": 12.0, "PTS/36": 25.140640642883422 },
+          "margins": { "PTS": 5.603174603174603, "PTS/36": 13.351588931897465 }
+        },
+        {
+          "date": "2025-12-02",
+          "player": 11,
+          "values": { "PTS": 4.0, "PTS/36": 6.641045451822374 },
+          "margins": { "PTS": -0.845070422535211, "PTS/36": -3.3948820421574952 }
+        },
+        {
+          "date": "2025-12-02",
+          "player": 12,
+          "values": { "PTS": 10.0, "PTS/36": 14.8351646313851 },
+          "margins": { "PTS": 5.6875, "PTS/36": 1.7889461439901417 }
+        },
+        {
+          "date": "2025-12-02",
+          "player": 45,
+          "values": { "PTS": 0.0, "PTS/36": 0.0 },
+          "margins": { "PTS": -0.9090909090909091, "PTS/36": -6.577344741640346 }
+        },
+        {
+          "date": "2025-12-04",
+          "player": 19,
+          "values": { "PTS": 17.0, "PTS/36": 29.073634204275535 },
+          "margins": { "PTS": 6.789473684210526, "PTS/36": 14.568459221668803 }
+        },
+        {
+          "date": "2025-12-04",
+          "player": 20,
+          "values": { "PTS": 5.0, "PTS/36": 21.862349063253 },
+          "margins": { "PTS": -3.0724637681159415, "PTS/36": 3.9230057351700225 }
+        },
+        {
+          "date": "2025-12-06",
+          "player": 38,
+          "values": { "PTS": 12.0, "PTS/36": 12.03342618384401 },
+          "margins": { "PTS": 0.14473684210526372, "PTS/36": -0.8415787778516979 }
+        },
+        {
+          "date": "2025-12-06",
+          "player": 39,
+          "values": { "PTS": 11.0, "PTS/36": 32.2826078184074 },
+          "margins": { "PTS": 5.840909090909091, "PTS/36": 15.933703147005978 }
+        },
+        {
+          "date": "2025-12-12",
+          "player": 21,
+          "values": { "PTS": 23.0, "PTS/36": 22.85188613479196 },
+          "margins": { "PTS": 4.846153846153847, "PTS/36": 2.3705489946125518 }
+        },
+        {
+          "date": "2025-12-12",
+          "player": 23,
+          "values": { "PTS": 0.0, "PTS/36": 0.0 },
+          "margins": { "PTS": -5.84375, "PTS/36": -13.416371879826617 }
+        },
+        {
+          "date": "2025-12-14",
+          "player": 46,
+          "values": { "PTS": 1.0, "PTS/36": 4.490644303923314 },
+          "margins": { "PTS": -8.142857142857142, "PTS/36": -13.482943608937774 }
+        },
+        {
+          "date": "2025-12-14",
+          "player": 41,
+          "values": { "PTS": 11.0, "PTS/36": 17.10583153347732 },
+          "margins": { "PTS": 4.2727272727272725, "PTS/36": 2.439189330300046 }
+        },
+        {
+          "date": "2025-12-14",
+          "player": 47,
+          "values": { "PTS": 5.0, "PTS/36": 13.349814915941035 },
+          "margins": { "PTS": -0.14285714285714324, "PTS/36": 3.2712707056602977 }
+        },
+        {
+          "date": "2025-12-18",
+          "player": 48,
+          "values": { "PTS": 9.0, "PTS/36": 15.404120687862452 },
+          "margins": { "PTS": -4.182926829268293, "PTS/36": -4.956179966057029 }
+        },
+        {
+          "date": "2025-12-18",
+          "player": 49,
+          "values": { "PTS": 24.0, "PTS/36": 38.23008849557522 },
+          "margins": { "PTS": 12.217391304347826, "PTS/36": 19.442255100286477 }
+        },
+        {
+          "date": "2025-12-18",
+          "player": 50,
+          "values": { "PTS": 10.0, "PTS/36": 15.539568121732833 },
+          "margins": { "PTS": 3.4705882352941178, "PTS/36": 4.360642836459741 }
+        },
+        {
+          "date": "2025-12-18",
+          "player": 51,
+          "values": { "PTS": 0.0, "PTS/36": 0.0 },
+          "margins": { "PTS": -3.6363636363636362, "PTS/36": -12.296744342788298 }
+        },
+        {
+          "date": "2025-12-20",
+          "player": 52,
+          "values": { "PTS": 8.0, "PTS/36": 17.454545454545453 },
+          "margins": { "PTS": -2.0, "PTS/36": -1.946213757967847 }
+        },
+        {
+          "date": "2025-12-21",
+          "player": 48,
+          "values": { "PTS": 12.0, "PTS/36": 18.17671783763369 },
+          "margins": { "PTS": -1.1829268292682933, "PTS/36": -2.183582816285792 }
+        },
+        {
+          "date": "2025-12-21",
+          "player": 49,
+          "values": { "PTS": 1.0, "PTS/36": 2.0300752261292336 },
+          "margins": { "PTS": -10.782608695652174, "PTS/36": -16.757758169159505 }
+        },
+        {
+          "date": "2025-12-21",
+          "player": 50,
+          "values": { "PTS": 20.0, "PTS/36": 25.837320265103823 },
+          "margins": { "PTS": 13.470588235294118, "PTS/36": 14.658394979830732 }
+        },
+        {
+          "date": "2025-12-23",
+          "player": 7,
+          "values": { "PTS": 12.0, "PTS/36": 12.089552351581643 },
+          "margins": { "PTS": 4.123287671232877, "PTS/36": 1.1867818891356308 }
+        },
+        {
+          "date": "2025-12-26",
+          "player": 35,
+          "values": { "PTS": 8.0, "PTS/36": 11.228070175438598 },
+          "margins": { "PTS": 2.935483870967742, "PTS/36": -0.3888111579346276 }
+        },
+        {
+          "date": "2025-12-26",
+          "player": 53,
+          "values": { "PTS": 0.0, "PTS/36": 0.0 },
+          "margins": { "PTS": -1.525, "PTS/36": -8.825775324769541 }
+        },
+        {
+          "date": "2025-12-28",
+          "player": 52,
+          "values": { "PTS": 3.0, "PTS/36": 13.905578802335674 },
+          "margins": { "PTS": -7.0, "PTS/36": -5.4951804101776265 }
+        },
+        {
+          "date": "2025-12-28",
+          "player": 54,
+          "values": { "PTS": 4.0, "PTS/36": 5.650752199486622 },
+          "margins": { "PTS": 1.2962962962962963, "PTS/36": -1.7185051661541157 }
+        },
+        {
+          "date": "2025-12-29",
+          "player": 55,
+          "values": { "PTS": 6.0, "PTS/36": 7.248322147651006 },
+          "margins": { "PTS": -0.47560975609756095, "PTS/36": -3.3239070409361613 }
+        },
+        {
+          "date": "2025-12-29",
+          "player": 56,
+          "values": { "PTS": 2.0, "PTS/36": 4.202334712107679 },
+          "margins": { "PTS": -3.75, "PTS/36": -9.978782821611013 }
+        },
+        {
+          "date": "2025-12-29",
+          "player": 57,
+          "values": { "PTS": 0.0, "PTS/36": 0.0 },
+          "margins": { "PTS": -3.0217391304347827, "PTS/36": -12.175676233566387 }
+        },
+        {
+          "date": "2025-12-31",
+          "player": 0,
+          "values": { "PTS": 33.0, "PTS/36": 41.80645112250497 },
+          "margins": { "PTS": 5.416666666666668, "PTS/36": 7.406361297353776 }
+        },
+        {
+          "date": "2026-01-02",
+          "player": 32,
+          "values": { "PTS": 14.0, "PTS/36": 16.884422110552762 },
+          "margins": { "PTS": 5.290322580645162, "PTS/36": 0.12291150527599015 }
+        },
+        {
+          "date": "2026-01-04",
+          "player": 33,
+          "values": { "PTS": 18.0, "PTS/36": 22.103467628158413 },
+          "margins": { "PTS": 7.092105263157896, "PTS/36": 9.562742348724957 }
+        },
+        {
+          "date": "2026-01-04",
+          "player": 58,
+          "values": { "PTS": 6.0, "PTS/36": 20.506329762858535 },
+          "margins": { "PTS": -1.8478260869565215, "PTS/36": 2.4207446912660124 }
+        },
+        {
+          "date": "2026-01-06",
+          "player": 15,
+          "values": { "PTS": 10.0, "PTS/36": 17.79242203941387 },
+          "margins": { "PTS": 4.140625, "PTS/36": 3.9023423048310306 }
+        },
+        {
+          "date": "2026-01-06",
+          "player": 16,
+          "values": { "PTS": 9.0, "PTS/36": 27.61363714811469 },
+          "margins": { "PTS": 6.423076923076923, "PTS/36": 18.348888894688265 }
+        },
+        {
+          "date": "2026-01-07",
+          "player": 44,
+          "values": { "PTS": 11.0, "PTS/36": 17.06896551724138 },
+          "margins": { "PTS": 3.323943661971831, "PTS/36": 5.4483817217722255 }
+        },
+        {
+          "date": "2026-01-07",
+          "player": 9,
+          "values": { "PTS": 0.0, "PTS/36": 0.0 },
+          "margins": { "PTS": -6.528301886792453, "PTS/36": -14.422230793353059 }
+        },
+        {
+          "date": "2026-01-07",
+          "player": 10,
+          "values": { "PTS": 11.0, "PTS/36": 32.02156247920317 },
+          "margins": { "PTS": 4.603174603174603, "PTS/36": 20.23251076821721 }
+        },
+        {
+          "date": "2026-01-07",
+          "player": 11,
+          "values": { "PTS": 2.0, "PTS/36": 7.035830848072666 },
+          "margins": { "PTS": -2.845070422535211, "PTS/36": -3.0000966459072034 }
+        },
+        {
+          "date": "2026-01-07",
+          "player": 12,
+          "values": { "PTS": 0.0, "PTS/36": 0.0 },
+          "margins": { "PTS": -4.3125, "PTS/36": -13.046218487394958 }
+        },
+        {
+          "date": "2026-01-09",
+          "player": 59,
+          "values": { "PTS": 31.0, "PTS/36": 38.26285670556735 },
+          "margins": { "PTS": 10.0, "PTS/36": 12.802319673475612 }
+        },
+        {
+          "date": "2026-01-09",
+          "player": 60,
+          "values": { "PTS": 14.0, "PTS/36": 14.531475391941138 },
+          "margins": { "PTS": 2.296296296296296, "PTS/36": -2.33657410257557 }
+        },
+        {
+          "date": "2026-01-09",
+          "player": 61,
+          "values": { "PTS": 3.0, "PTS/36": 8.515111918925413 },
+          "margins": { "PTS": -2.712121212121212, "PTS/36": -1.9502464494286755 }
+        },
+        {
+          "date": "2026-01-09",
+          "player": 62,
+          "values": { "PTS": 2.0, "PTS/36": 13.41614823502185 },
+          "margins": { "PTS": -3.67741935483871, "PTS/36": -0.48316074819631183 }
+        },
+        {
+          "date": "2026-01-11",
+          "player": 63,
+          "values": { "PTS": 11.0, "PTS/36": 17.878103837471784 },
+          "margins": { "PTS": -0.6666666666666661, "PTS/36": 0.07981775069296404 }
+        },
+        {
+          "date": "2026-01-11",
+          "player": 55,
+          "values": { "PTS": 10.0, "PTS/36": 17.89560865127409 },
+          "margins": { "PTS": 3.524390243902439, "PTS/36": 7.323379462686924 }
+        },
+        {
+          "date": "2026-01-11",
+          "player": 57,
+          "values": { "PTS": 0.0, "PTS/36": 0.0 },
+          "margins": { "PTS": -3.0217391304347827, "PTS/36": -12.175676233566387 }
+        },
+        {
+          "date": "2026-01-14",
+          "player": 64,
+          "values": { "PTS": 16.0, "PTS/36": 25.189504005983906 },
+          "margins": { "PTS": 11.707317073170731, "PTS/36": 10.234350595248385 }
+        },
+        {
+          "date": "2026-01-16",
+          "player": 65,
+          "values": { "PTS": 13.0, "PTS/36": 22.040816672540295 },
+          "margins": { "PTS": -2.8421052631578956, "PTS/36": 2.813846381706661 }
+        },
+        {
+          "date": "2026-01-16",
+          "player": 66,
+          "values": { "PTS": 16.0, "PTS/36": 20.90744101633394 },
+          "margins": { "PTS": 5.917808219178083, "PTS/36": 5.723921919459926 }
+        },
+        {
+          "date": "2026-01-16",
+          "player": 67,
+          "values": { "PTS": 8.0, "PTS/36": 15.42857115306123 },
+          "margins": { "PTS": 2.590909090909091, "PTS/36": 5.976312341212809 }
+        },
+        {
+          "date": "2026-01-17",
+          "player": 68,
+          "values": { "PTS": 4.0, "PTS/36": 5.822102504341005 },
+          "margins": { "PTS": -3.914634146341464, "PTS/36": -5.874127907377214 }
+        },
+        {
+          "date": "2026-01-17",
+          "player": 69,
+          "values": { "PTS": 4.0, "PTS/36": 9.0 },
+          "margins": { "PTS": 0.34615384615384626, "PTS/36": -1.9291363745306374 }
+        },
+        {
+          "date": "2026-01-19",
+          "player": 70,
+          "values": { "PTS": 14.0, "PTS/36": 16.65198219546275 },
+          "margins": { "PTS": -0.10416666666666607, "PTS/36": -0.19676939932270798 }
+        },
+        {
+          "date": "2026-01-22",
+          "player": 71,
+          "values": { "PTS": 16.0, "PTS/36": 26.241457858769934 },
+          "margins": { "PTS": 7.276923076923078, "PTS/36": 2.805877375624224 }
+        },
+        {
+          "date": "2026-01-22",
+          "player": 68,
+          "values": { "PTS": 6.0, "PTS/36": 11.92272287170703 },
+          "margins": { "PTS": -1.9146341463414638, "PTS/36": 0.22649245998881185 }
+        },
+        {
+          "date": "2026-01-22",
+          "player": 69,
+          "values": { "PTS": 4.0, "PTS/36": 14.304635287925983 },
+          "margins": { "PTS": 0.34615384615384626, "PTS/36": 3.3754989133953455 }
+        },
+        {
+          "date": "2026-01-24",
+          "player": 7,
+          "values": { "PTS": 11.0, "PTS/36": 12.349272220901536 },
+          "margins": { "PTS": 3.1232876712328768, "PTS/36": 1.4465017584555238 }
+        },
+        {
+          "date": "2026-01-24",
+          "player": 8,
+          "values": { "PTS": 8.0, "PTS/36": 18.07531418567603 },
+          "margins": { "PTS": 0.4492753623188408, "PTS/36": 5.391914541219801 }
+        },
+        {
+          "date": "2026-01-27",
+          "player": 72,
+          "values": { "PTS": 14.0, "PTS/36": 16.80933870827503 },
+          "margins": { "PTS": 1.8701298701298708, "PTS/36": 0.7470462106038305 }
+        },
+        {
+          "date": "2026-01-30",
+          "player": 73,
+          "values": { "PTS": 28.0, "PTS/36": 34.818652849740936 },
+          "margins": { "PTS": 15.541666666666666, "PTS/36": 18.328419222778088 }
+        },
+        {
+          "date": "2026-01-30",
+          "player": 74,
+          "values": { "PTS": 10.0, "PTS/36": 26.535625883645555 },
+          "margins": { "PTS": 2.4696969696969697, "PTS/36": 11.705543553654419 }
+        },
+        {
+          "date": "2026-01-30",
+          "player": 75,
+          "values": { "PTS": 8.0, "PTS/36": 17.741273464913213 },
+          "margins": { "PTS": 3.569230769230769, "PTS/36": 8.546795351698375 }
+        },
+        {
+          "date": "2026-02-01",
+          "player": 66,
+          "values": { "PTS": 5.0, "PTS/36": 19.4244597329331 },
+          "margins": { "PTS": -5.082191780821917, "PTS/36": 4.240940636059086 }
+        },
+        {
+          "date": "2026-02-01",
+          "player": 67,
+          "values": { "PTS": 5.0, "PTS/36": 8.940397499013203 },
+          "margins": { "PTS": -0.40909090909090917, "PTS/36": -0.511861312835217 }
+        },
+        {
+          "date": "2026-02-01",
+          "player": 76,
+          "values": { "PTS": 2.0, "PTS/36": 18.07531532011007 },
+          "margins": { "PTS": -3.2142857142857144, "PTS/36": 3.797879608411412 }
+        },
+        {
+          "date": "2026-02-03",
+          "player": 17,
+          "values": { "PTS": 19.0, "PTS/36": 25.941845436891967 },
+          "margins": { "PTS": -1.0533333333333346, "PTS/36": 2.6186589489422794 }
+        },
+        {
+          "date": "2026-02-03",
+          "player": 18,
+          "values": { "PTS": 12.0, "PTS/36": 19.98457949137117 },
+          "margins": { "PTS": 9.833333333333334, "PTS/36": 11.523350081969806 }
+        },
+        {
+          "date": "2026-02-05",
+          "player": 26,
+          "values": { "PTS": 4.0, "PTS/36": 11.383399209486166 },
+          "margins": { "PTS": -15.5, "PTS/36": -13.488168549592666 }
+        },
+        {
+          "date": "2026-02-05",
+          "player": 77,
+          "values": { "PTS": 4.0, "PTS/36": 5.00579368475326 },
+          "margins": { "PTS": -6.017241379310345, "PTS/36": -10.875755290189794 }
+        },
+        {
+          "date": "2026-02-05",
+          "player": 78,
+          "values": { "PTS": 13.0, "PTS/36": 14.282807586136242 },
+          "margins": { "PTS": 3.1232876712328768, "PTS/36": 0.587998453747602 }
+        },
+        {
+          "date": "2026-02-05",
+          "player": 27,
+          "values": { "PTS": 7.0, "PTS/36": 19.0188679245283 },
+          "margins": { "PTS": -0.7538461538461538, "PTS/36": -1.129192491576255 }
+        },
+        {
+          "date": "2026-02-05",
+          "player": 79,
+          "values": { "PTS": 4.0, "PTS/36": 25.337244887814947 },
+          "margins": { "PTS": 2.333333333333333, "PTS/36": 19.29021237915295 }
+        },
+        {
+          "date": "2026-02-07",
+          "player": 31,
+          "values": { "PTS": 11.0, "PTS/36": 13.96004683948241 },
+          "margins": { "PTS": -0.7391304347826093, "PTS/36": -1.2249486881328266 }
+        },
+        {
+          "date": "2026-02-07",
+          "player": 32,
+          "values": { "PTS": 19.0, "PTS/36": 34.83871026890849 },
+          "margins": { "PTS": 10.290322580645162, "PTS/36": 18.07719966363172 }
+        },
+        {
+          "date": "2026-02-07",
+          "player": 80,
+          "values": { "PTS": 10.0, "PTS/36": 14.764183387070176 },
+          "margins": { "PTS": 2.454545454545454, "PTS/36": 1.7201831640518215 }
+        },
+        {
+          "date": "2026-02-08",
+          "player": 81,
+          "values": { "PTS": 19.0, "PTS/36": 22.940189793849193 },
+          "margins": { "PTS": 7.948051948051948, "PTS/36": 4.957622952068313 }
+        },
+        {
+          "date": "2026-02-11",
+          "player": 22,
+          "values": { "PTS": 21.0, "PTS/36": 28.403255749489595 },
+          "margins": { "PTS": 5.642857142857142, "PTS/36": 8.020978328519696 }
+        },
+        {
+          "date": "2026-02-11",
+          "player": 23,
+          "values": { "PTS": 8.0, "PTS/36": 18.018769927398747 },
+          "margins": { "PTS": 2.15625, "PTS/36": 4.60239804757213 }
+        },
+        {
+          "date": "2026-02-11",
+          "player": 82,
+          "values": { "PTS": 2.0, "PTS/36": 14.163935355012155 },
+          "margins": { "PTS": -2.1111111111111107, "PTS/36": -1.4821101251994584 }
+        },
+        {
+          "date": "2026-02-20",
+          "player": 46,
+          "values": { "PTS": 21.0, "PTS/36": 32.35377985229986 },
+          "margins": { "PTS": 11.857142857142858, "PTS/36": 14.38019193943877 }
+        },
+        {
+          "date": "2026-02-22",
+          "player": 8,
+          "values": { "PTS": 6.0, "PTS/36": 14.163934426229508 },
+          "margins": { "PTS": -1.5507246376811592, "PTS/36": 1.4805347817732777 }
+        },
+        {
+          "date": "2026-02-22",
+          "player": 83,
+          "values": { "PTS": 2.0, "PTS/36": 4.28146671394516 },
+          "margins": { "PTS": -2.526315789473684, "PTS/36": -10.23103330873062 }
+        },
+        {
+          "date": "2026-02-24",
+          "player": 38,
+          "values": { "PTS": 6.0, "PTS/36": 8.96265560165975 },
+          "margins": { "PTS": -5.855263157894736, "PTS/36": -3.912349360035959 }
+        },
+        {
+          "date": "2026-02-26",
+          "player": 38,
+          "values": { "PTS": 13.0, "PTS/36": 14.018971682665718 },
+          "margins": { "PTS": 1.1447368421052637, "PTS/36": 1.1439667209700097 }
+        },
+        {
+          "date": "2026-02-26",
+          "player": 39,
+          "values": { "PTS": 2.0, "PTS/36": 24.269660194420204 },
+          "margins": { "PTS": -3.159090909090909, "PTS/36": 7.920755523018784 }
+        },
+        {
+          "date": "2026-02-26",
+          "player": 54,
+          "values": { "PTS": 4.0, "PTS/36": 48.53932038884041 },
+          "margins": { "PTS": 1.2962962962962963, "PTS/36": 41.170063023199674 }
+        },
+        {
+          "date": "2026-02-28",
+          "player": 34,
+          "values": { "PTS": 18.0, "PTS/36": 24.701398026701373 },
+          "margins": { "PTS": 7.282608695652174, "PTS/36": 9.25402654722842 }
+        },
+        {
+          "date": "2026-02-28",
+          "player": 84,
+          "values": { "PTS": 0.0, "PTS/36": 0.0 },
+          "margins": { "PTS": -3.4150943396226414, "PTS/36": -13.138421211815707 }
+        },
+        {
+          "date": "2026-03-02",
+          "player": 28,
+          "values": { "PTS": 22.0, "PTS/36": 25.617250397657678 },
+          "margins": { "PTS": 3.7341772151898738, "PTS/36": 8.024953601013461 }
+        },
+        {
+          "date": "2026-03-02",
+          "player": 30,
+          "values": { "PTS": 4.0, "PTS/36": 12.8 },
+          "margins": { "PTS": 0.2400000000000002, "PTS/36": 1.8290160479818454 }
+        },
+        {
+          "date": "2026-03-03",
+          "player": 15,
+          "values": { "PTS": 9.0, "PTS/36": 15.093167467497398 },
+          "margins": { "PTS": 3.140625, "PTS/36": 1.2030877329145575 }
+        },
+        {
+          "date": "2026-03-03",
+          "player": 16,
+          "values": { "PTS": 0.0, "PTS/36": 0.0 },
+          "margins": { "PTS": -2.576923076923077, "PTS/36": -9.264748253426426 }
+        },
+        {
+          "date": "2026-03-08",
+          "player": 59,
+          "values": { "PTS": 20.0, "PTS/36": 30.660043018595363 },
+          "margins": { "PTS": -1.0, "PTS/36": 5.199505986503624 }
+        },
+        {
+          "date": "2026-03-08",
+          "player": 60,
+          "values": { "PTS": 13.0, "PTS/36": 19.08905480504344 },
+          "margins": { "PTS": 1.2962962962962958, "PTS/36": 2.2210053105267313 }
+        },
+        {
+          "date": "2026-03-08",
+          "player": 61,
+          "values": { "PTS": 2.0, "PTS/36": 4.88135593220339 },
+          "margins": { "PTS": -3.712121212121212, "PTS/36": -5.584002436150699 }
+        },
+        {
+          "date": "2026-03-08",
+          "player": 62,
+          "values": { "PTS": 5.0, "PTS/36": 43.19999654400027 },
+          "margins": { "PTS": -0.67741935483871, "PTS/36": 29.30068756078211 }
+        },
+        {
+          "date": "2026-03-08",
+          "player": 85,
+          "values": { "PTS": 2.0, "PTS/36": 3.7145314482292595 },
+          "margins": { "PTS": -2.416666666666667, "PTS/36": -5.88305406484921 }
+        },
+        {
+          "date": "2026-03-10",
+          "player": 86,
+          "values": { "PTS": 8.0, "PTS/36": 15.238095238095239 },
+          "margins": { "PTS": 3.75, "PTS/36": -2.27994402187022 }
+        },
+        {
+          "date": "2026-03-12",
+          "player": 15,
+          "values": { "PTS": 0.0, "PTS/36": 0.0 },
+          "margins": { "PTS": -5.859375, "PTS/36": -13.89007973458284 }
+        },
+        {
+          "date": "2026-03-12",
+          "player": 16,
+          "values": { "PTS": 0.0, "PTS/36": 0.0 },
+          "margins": { "PTS": -2.576923076923077, "PTS/36": -9.264748253426426 }
+        },
+        {
+          "date": "2026-03-14",
+          "player": 19,
+          "values": { "PTS": 24.0, "PTS/36": 27.67752239532811 },
+          "margins": { "PTS": 13.789473684210526, "PTS/36": 13.172347412721379 }
+        },
+        {
+          "date": "2026-03-14",
+          "player": 20,
+          "values": { "PTS": 15.0, "PTS/36": 35.44857845620522 },
+          "margins": { "PTS": 6.9275362318840585, "PTS/36": 17.509235128122242 }
+        },
+        {
+          "date": "2026-03-16",
+          "player": 87,
+          "values": { "PTS": 15.0, "PTS/36": 22.881355932203387 },
+          "margins": { "PTS": 7.506849315068493, "PTS/36": 5.636664993648235 }
+        },
+        {
+          "date": "2026-03-16",
+          "player": 88,
+          "values": { "PTS": 2.0, "PTS/36": 31.532851318664427 },
+          "margins": { "PTS": -1.7777777777777777, "PTS/36": 19.75607129372286 }
+        },
+        {
+          "date": "2026-03-16",
+          "player": 89,
+          "values": { "PTS": 8.0, "PTS/36": 18.363443535886155 },
+          "margins": { "PTS": 4.68, "PTS/36": 7.553023854265314 }
+        },
+        {
+          "date": "2026-03-17",
+          "player": 26,
+          "values": { "PTS": 36.0, "PTS/36": 41.8965521756094 },
+          "margins": { "PTS": 16.5, "PTS/36": 17.024984416530568 }
+        },
+        {
+          "date": "2026-03-17",
+          "player": 78,
+          "values": { "PTS": 6.0, "PTS/36": 7.892813545763538 },
+          "margins": { "PTS": -3.8767123287671232, "PTS/36": -5.801995586625102 }
+        },
+        {
+          "date": "2026-03-17",
+          "player": 27,
+          "values": { "PTS": 10.0, "PTS/36": 26.732672605626917 },
+          "margins": { "PTS": 2.246153846153846, "PTS/36": 6.58461218952236 }
+        },
+        {
+          "date": "2026-03-19",
+          "player": 26,
+          "values": { "PTS": 24.0, "PTS/36": 34.86213900285325 },
+          "margins": { "PTS": 4.5, "PTS/36": 9.990571243774415 }
+        },
+        {
+          "date": "2026-03-19",
+          "player": 78,
+          "values": { "PTS": 10.0, "PTS/36": 14.968814968814968 },
+          "margins": { "PTS": 0.12328767123287676, "PTS/36": 1.274005836426328 }
+        },
+        {
+          "date": "2026-03-19",
+          "player": 27,
+          "values": { "PTS": 17.0, "PTS/36": 29.5414315439834 },
+          "margins": { "PTS": 9.246153846153845, "PTS/36": 9.393371127878844 }
+        },
+        {
+          "date": "2026-03-19",
+          "player": 90,
+          "values": { "PTS": 2.0, "PTS/36": 28.8 },
+          "margins": { "PTS": -1.7333333333333334, "PTS/36": 14.129290514665154 }
+        },
+        {
+          "date": "2026-03-21",
+          "player": 13,
+          "values": { "PTS": 9.0, "PTS/36": 12.934131736526947 },
+          "margins": { "PTS": -0.1914893617021285, "PTS/36": -0.7409616905998941 }
+        },
+        {
+          "date": "2026-03-22",
+          "player": 17,
+          "values": { "PTS": 26.0, "PTS/36": 36.53871130073245 },
+          "margins": { "PTS": 5.946666666666665, "PTS/36": 13.215524812782764 }
+        },
+        {
+          "date": "2026-03-22",
+          "player": 91,
+          "values": { "PTS": 10.0, "PTS/36": 21.492537313432834 },
+          "margins": { "PTS": 4.333333333333333, "PTS/36": 11.068862627463066 }
+        },
+        {
+          "date": "2026-03-22",
+          "player": 51,
+          "values": { "PTS": 8.0, "PTS/36": 34.90909090909091 },
+          "margins": { "PTS": 4.363636363636363, "PTS/36": 22.61234656630261 }
+        },
+        {
+          "date": "2026-03-22",
+          "player": 18,
+          "values": { "PTS": 0.0, "PTS/36": 0.0 },
+          "margins": { "PTS": -2.1666666666666665, "PTS/36": -8.461229409401366 }
+        },
+        {
+          "date": "2026-03-25",
+          "player": 92,
+          "values": { "PTS": 11.0, "PTS/36": 9.013657124534575 },
+          "margins": { "PTS": 2.866666666666667, "PTS/36": 0.09015300417054739 }
+        },
+        {
+          "date": "2026-03-25",
+          "player": 93,
+          "values": { "PTS": 7.0, "PTS/36": 14.925962782348723 },
+          "margins": { "PTS": -0.8148148148148149, "PTS/36": -2.013639509463502 }
+        },
+        {
+          "date": "2026-03-27",
+          "player": 87,
+          "values": { "PTS": 15.0, "PTS/36": 21.68674698795181 },
+          "margins": { "PTS": 7.506849315068493, "PTS/36": 4.442056049396658 }
+        },
+        {
+          "date": "2026-03-27",
+          "player": 88,
+          "values": { "PTS": 0.0, "PTS/36": 0.0 },
+          "margins": { "PTS": -3.7777777777777777, "PTS/36": -11.776780024941564 }
+        },
+        {
+          "date": "2026-03-27",
+          "player": 89,
+          "values": { "PTS": 0.0, "PTS/36": 0.0 },
+          "margins": { "PTS": -3.32, "PTS/36": -10.810419681620841 }
+        },
+        {
+          "date": "2026-03-29",
+          "player": 72,
+          "values": { "PTS": 6.0, "PTS/36": 10.485436893203882 },
+          "margins": { "PTS": -6.129870129870129, "PTS/36": -5.576855604467315 }
+        },
+        {
+          "date": "2026-03-29",
+          "player": 94,
+          "values": { "PTS": 4.0, "PTS/36": 9.675252176377427 },
+          "margins": { "PTS": -2.7288135593220337, "PTS/36": -4.502381573315835 }
+        },
+        {
+          "date": "2026-03-29",
+          "player": 95,
+          "values": { "PTS": 9.0, "PTS/36": 10.457235185123563 },
+          "margins": { "PTS": 3.192982456140351, "PTS/36": 1.5181121456364668 }
+        },
+        {
+          "date": "2026-03-29",
+          "player": 96,
+          "values": { "PTS": 7.0, "PTS/36": 23.44186046511628 },
+          "margins": { "PTS": 2.225806451612903, "PTS/36": 8.672629695885513 }
+        },
+        {
+          "date": "2026-03-29",
+          "player": 97,
+          "values": { "PTS": 5.0, "PTS/36": 14.380825182934084 },
+          "margins": { "PTS": 3.0, "PTS/36": -1.642913451728548 }
+        },
+        {
+          "date": "2026-03-30",
+          "player": 73,
+          "values": { "PTS": 12.0, "PTS/36": 19.257058235617507 },
+          "margins": { "PTS": -0.4583333333333339, "PTS/36": 2.766824608654659 }
+        },
+        {
+          "date": "2026-03-30",
+          "player": 74,
+          "values": { "PTS": 19.0, "PTS/36": 34.63291139240506 },
+          "margins": { "PTS": 11.469696969696969, "PTS/36": 19.802829062413927 }
+        },
+        {
+          "date": "2026-03-30",
+          "player": 75,
+          "values": { "PTS": 4.0, "PTS/36": 6.233766233766233 },
+          "margins": { "PTS": -0.430769230769231, "PTS/36": -2.9607118794486054 }
+        },
+        {
+          "date": "2026-04-01",
+          "player": 44,
+          "values": { "PTS": 6.0, "PTS/36": 9.863013698630139 },
+          "margins": { "PTS": -1.676056338028169, "PTS/36": -1.7575700968390162 }
+        },
+        {
+          "date": "2026-04-01",
+          "player": 9,
+          "values": { "PTS": 2.0, "PTS/36": 24.134080908835855 },
+          "margins": { "PTS": -4.528301886792453, "PTS/36": 9.711850115482797 }
+        },
+        {
+          "date": "2026-04-01",
+          "player": 10,
+          "values": { "PTS": 6.0, "PTS/36": 9.081990316496011 },
+          "margins": { "PTS": -0.3968253968253972, "PTS/36": -2.707061394489946 }
+        },
+        {
+          "date": "2026-04-01",
+          "player": 11,
+          "values": { "PTS": 13.0, "PTS/36": 22.040816672540295 },
+          "margins": { "PTS": 8.154929577464788, "PTS/36": 12.004889178560425 }
+        },
+        {
+          "date": "2026-04-01",
+          "player": 12,
+          "values": { "PTS": 0.0, "PTS/36": 0.0 },
+          "margins": { "PTS": -4.3125, "PTS/36": -13.046218487394958 }
+        },
+        {
+          "date": "2026-04-04",
+          "player": 81,
+          "values": { "PTS": 24.0, "PTS/36": 24.122847611699882 },
+          "margins": { "PTS": 12.948051948051948, "PTS/36": 6.140280769919002 }
+        },
+        {
+          "date": "2026-04-04",
+          "player": 86,
+          "values": { "PTS": 0.0, "PTS/36": 0.0 },
+          "margins": { "PTS": -4.25, "PTS/36": -17.51803925996546 }
+        },
+        {
+          "date": "2026-04-05",
+          "player": 98,
+          "values": { "PTS": 9.0, "PTS/36": 15.211267605633802 },
+          "margins": { "PTS": 0.8235294117647065, "PTS/36": 0.8140296794778976 }
+        },
+        {
+          "date": "2026-04-05",
+          "player": 35,
+          "values": { "PTS": 12.0, "PTS/36": 23.606557377049178 },
+          "margins": { "PTS": 6.935483870967742, "PTS/36": 11.989676043675953 }
+        },
+        {
+          "date": "2026-04-07",
+          "player": 37,
+          "values": { "PTS": 20.0, "PTS/36": 26.983135877365843 },
+          "margins": { "PTS": 5.938461538461539, "PTS/36": 8.205350698260908 }
+        },
+        {
+          "date": "2026-04-07",
+          "player": 99,
+          "values": { "PTS": 11.0, "PTS/36": 24.29447852760736 },
+          "margins": { "PTS": 1.7301587301587293, "PTS/36": 11.888620990327858 }
+        },
+        {
+          "date": "2026-04-07",
+          "player": 58,
+          "values": { "PTS": 13.0, "PTS/36": 18.65780755691439 },
+          "margins": { "PTS": 5.1521739130434785, "PTS/36": 0.5722224853218663 }
+        },
+        {
+          "date": "2026-04-07",
+          "player": 100,
+          "values": { "PTS": 7.0, "PTS/36": 11.92429040890048 },
+          "margins": { "PTS": 4.594594594594595, "PTS/36": 2.615298099269962 }
+        },
+        {
+          "date": "2026-04-09",
+          "player": 37,
+          "values": { "PTS": 31.0, "PTS/36": 37.138103161397666 },
+          "margins": { "PTS": 16.93846153846154, "PTS/36": 18.36031798229273 }
+        },
+        {
+          "date": "2026-04-09",
+          "player": 58,
+          "values": { "PTS": 26.0, "PTS/36": 24.1964672485693 },
+          "margins": { "PTS": 18.152173913043477, "PTS/36": 6.1108821769767765 }
+        },
+        {
+          "date": "2026-04-09",
+          "player": 100,
+          "values": { "PTS": 2.0, "PTS/36": 4.169884089384476 },
+          "margins": { "PTS": -0.40540540540540526, "PTS/36": -5.139108220246042 }
+        },
+        {
+          "date": "2026-04-10",
+          "player": 81,
+          "values": { "PTS": 12.0, "PTS/36": 20.03091159148514 },
+          "margins": { "PTS": 0.9480519480519476, "PTS/36": 2.0483447497042597 }
+        },
+        {
+          "date": "2026-04-10",
+          "player": 86,
+          "values": { "PTS": 10.0, "PTS/36": 12.162162162162161 },
+          "margins": { "PTS": 5.75, "PTS/36": -5.3558770978032975 }
+        },
+        {
+          "date": "2026-04-12",
+          "player": 23,
+          "values": { "PTS": 26.0, "PTS/36": 25.67901234567901 },
+          "margins": { "PTS": 20.15625, "PTS/36": 12.262640465852392 }
+        },
+        {
+          "date": "2026-04-12",
+          "player": 82,
+          "values": { "PTS": 15.0, "PTS/36": 19.553409540695117 },
+          "margins": { "PTS": 10.88888888888889, "PTS/36": 3.907364060483504 }
+        }
+      ]
+    }
+  }
+}

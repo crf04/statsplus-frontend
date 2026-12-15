@@ -1,0 +1,58 @@
+{
+  "card": "injuries",
+  "data": {
+    "date": "2026-04-10",
+    "team": "DET",
+    "games": 1,
+    "minutes_published_season": "2025-26",
+    "injuries": [
+      {
+        "player": "Kevin Huerter",
+        "team": "DET",
+        "status": "Available",
+        "reason": "Injury/Illness - Illness; Illness",
+        "report_time": "2026-04-10T19:00:00-04:00",
+        "retrieved_at": "2026-10-17T04:58:31.837408+00:00",
+        "stale": false,
+        "average_minutes": 22.4,
+        "games_played": 69,
+        "minutes_season": "2025-26",
+        "prior_average_minutes": null,
+        "prior_games_played": 0,
+        "prior_minutes_season": null
+      },
+      {
+        "player": "Wendell Moore Jr.",
+        "team": "DET",
+        "status": "Out",
+        "reason": "G League - Two-Way",
+        "report_time": "2026-04-10T19:00:00-04:00",
+        "retrieved_at": "2026-10-17T04:58:31.837408+00:00",
+        "stale": false,
+        "average_minutes": 9.9,
+        "games_played": 6,
+        "minutes_season": "2025-26",
+        "prior_average_minutes": null,
+        "prior_games_played": 0,
+        "prior_minutes_season": null
+      },
+      {
+        "player": "Isaac Jones",
+        "team": "DET",
+        "status": "Out",
+        "reason": "G League - Two-Way",
+        "report_time": "2026-04-10T19:00:00-04:00",
+        "retrieved_at": "2026-10-17T04:58:31.837408+00:00",
+        "stale": false,
+        "average_minutes": 5.1,
+        "games_played": 7,
+        "minutes_season": "2025-26",
+        "prior_average_minutes": null,
+        "prior_games_played": 0,
+        "prior_minutes_season": null
+      }
+    ],
+    "limits": ["Statuses are the official NBA report's own words, not a prediction of who plays."],
+    "minutes_season": "2025-26"
+  }
+}

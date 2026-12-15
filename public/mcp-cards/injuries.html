@@ -1,0 +1,321 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<title>CourtAI Injury report card</title>
+<style>
+/* Shared by every StatsPlus card. Inlined into each card at serve time.
+   Host theme variables (MCP Apps hostContext) come first; the fallbacks only
+   apply outside a host. StatsPlus voice carried from the web app's theme.css:
+   monospace numerals, green/red only for vs-average and W/L, one amber accent. */
+:root {
+  --fg: var(--color-text-primary, #1f1e1d);
+  --muted: var(--color-text-secondary, #5e5d59);
+  --faint: var(--color-text-tertiary, #8a887f);
+  --line: var(--color-border-tertiary, rgba(127, 127, 127, 0.2));
+  --line-strong: var(--color-border-secondary, rgba(127, 127, 127, 0.38));
+  --tint: var(--color-background-secondary, rgba(127, 127, 127, 0.07));
+  --mono: var(--font-mono, ui-monospace, "SF Mono", Menlo, Consolas, monospace);
+  --up-rgb: 46, 150, 98;
+  --down-rgb: 194, 70, 70;
+  --up: rgb(var(--up-rgb));
+  --down: rgb(var(--down-rgb));
+  --amber: #c98a28;
+}
+:root[data-theme="dark"] { --up-rgb: 92, 190, 138; --down-rgb: 226, 110, 110; --amber: #e8a33d; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --up-rgb: 92, 190, 138; --down-rgb: 226, 110, 110; --amber: #e8a33d; }
+}
+html, body { margin: 0; background: transparent; }
+body {
+  font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
+  font-size: var(--font-text-sm-size, 14px);
+  line-height: var(--font-text-sm-line-height, 1.45);
+  color: var(--fg);
+  -webkit-font-smoothing: antialiased;
+}
+.card { padding: 14px 16px 12px; }
+.empty { color: var(--muted); padding: 14px 16px; }
+
+/* Header: title left, brand + context right. */
+.head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; }
+.title { font-size: var(--font-heading-sm-size, 16px); font-weight: var(--font-weight-semibold, 600); }
+.sub { color: var(--muted); font-size: var(--font-text-xs-size, 12px); }
+.brand { font-size: 11px; font-weight: var(--font-weight-semibold, 600); letter-spacing: 0.02em; color: var(--faint); white-space: nowrap; }
+.brand::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); margin-right: 5px; vertical-align: 1px; }
+.fixture { color: var(--amber); font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase; margin-left: 6px; }
+/* A season chosen by name (crf04/statsplus#330), said under the title, line for line. */
+.season-choice { margin: 4px 0 0; color: var(--fg); font-size: var(--font-text-xs-size, 12px); }
+.season-choice::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); margin-right: 6px; vertical-align: 1px; }
+
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.up { color: var(--up); }
+.down { color: var(--down); }
+.pill { font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: var(--font-weight-semibold, 600); text-align: center; border-radius: var(--border-radius-sm, 6px); padding: 1px 6px; }
+.flag { display: inline-block; font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--faint); border: 1px solid var(--line-strong); border-radius: 4px; padding: 0 4px; line-height: 15px; }
+.rule { border-top: 1px solid var(--line); }
+.as-of { margin-top: 10px; padding-top: 8px; color: var(--muted); font-size: var(--font-text-xs-size, 12px); }
+.as-of p { margin: 4px 0 0; }
+.as-of summary { cursor: pointer; list-style: none; }
+.as-of summary::-webkit-details-marker { display: none; }
+.as-of summary::after { content: " ▸"; color: var(--faint); }
+.as-of[open] summary::after { content: " ▾"; }
+.as-of summary:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; border-radius: 3px; }
+.as-of .stale { color: var(--amber); font-weight: var(--font-weight-medium, 500); }
+.as-of p.warn { color: var(--fg); font-weight: var(--font-weight-medium, 500); }
+.as-of p.warn::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); margin-right: 6px; vertical-align: 1px; }
+
+  /* get_injuries as team minutes (crf04/statsplus#230, prototype C): one bar per team of the minutes per
+     game its Out, Doubtful and Questionable players average, all on one scale, with the players as chips
+     under it. The sums and the scale are display arithmetic; the tool text states each player's minutes. */
+  .st { display: inline-block; min-width: 3.4em; text-align: center; font: 700 10px var(--mono); letter-spacing: 0.04em; text-transform: uppercase; border-radius: 4px; padding: 2px 5px; line-height: 13px; }
+  .st.out { background: rgba(var(--down-rgb), 0.16); color: var(--down); }
+  .st.doubt { background: rgba(var(--down-rgb), 0.08); color: var(--down); box-shadow: inset 0 0 0 1px rgba(var(--down-rgb), 0.35); }
+  .st.q { background: rgba(201, 138, 40, 0.16); color: var(--amber); }
+  .teams { margin-top: 10px; }
+  .team { padding: 9px 0; border-top: 1px solid var(--line); }
+  .team .top { display: grid; grid-template-columns: 44px 1fr 11em; gap: 8px; align-items: center; }
+  .team .abbr { font: 700 13px var(--mono); }
+  .stack { display: flex; height: 10px; border-radius: 3px; overflow: hidden; }
+  .stack span { display: block; height: 100%; }
+  .stack .o { background: rgba(var(--down-rgb), 0.75); }
+  .stack .d { background: rgba(var(--down-rgb), 0.4); }
+  .stack .qq { background: rgba(201, 138, 40, 0.7); }
+  .team .tot { font-family: var(--mono); font-size: 12px; color: var(--muted); text-align: right; white-space: nowrap; }
+  .team .tot b { color: var(--fg); font-size: 13.5px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 6px 0 0 52px; }
+  .chip { display: inline-flex; gap: 5px; align-items: center; font-size: 12px; border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px 2px 3px; }
+  .chip .num { color: var(--muted); font-size: 11.5px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-size: 11px; color: var(--muted); }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  .notes { margin-top: 10px; padding-top: 8px; color: var(--muted); font-size: var(--font-text-xs-size, 12px); }
+  .notes p { margin: 3px 0 0; }
+  .notes p.warn { color: var(--fg); font-weight: var(--font-weight-medium, 500); }
+  .notes p.warn::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); margin-right: 6px; vertical-align: 1px; }
+  .notes.plain { margin-top: 6px; padding-top: 0; }
+  @media (max-width: 520px) {
+    .card { padding: 12px 10px 10px; }
+    .chips { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<div id="root" class="empty">Loading the injury report…</div>
+<script>
+  const esc = (s) => window.sp.esc(s);
+  const CLS = { Out: "out", Doubtful: "doubt", Questionable: "q" };
+  const SHORT = { Out: "Out", Doubtful: "Doubt", Questionable: "Q" };
+  const FLAGGED = ["Out", "Doubtful", "Questionable"];
+  const PRIOR_AFTER = 5; // the backend's rule: this many games in the published season, else the season before
+  const one = (v) => window.sp.fixed(v, 1);
+  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+  const minutes = (i) => (typeof i.average_minutes === "number" ? i.average_minutes : null);
+  // Last season's minutes (crf04/statsplus#488); a backend before it sends none.
+  const before = (i) => (typeof i.prior_average_minutes === "number" ? i.prior_average_minutes : null);
+  const counted = (i) => minutes(i) ?? before(i);
+  // This season's minutes high to low, then last season's; a player with none sorts last, and ties keep the
+  // report's order.
+  const byMinutes = (a, b) => (minutes(b) ?? -1) - (minutes(a) ?? -1) || (before(b) ?? -1) - (before(a) ?? -1);
+
+  function teamsOf(injuries) {
+    const by = new Map();
+    for (const i of injuries) if (FLAGGED.includes(i.status)) by.set(i.team, [...(by.get(i.team) || []), i]);
+    const sum = (rows, s) => rows.filter((i) => i.status === s).reduce((n, i) => n + (counted(i) || 0), 0);
+    return [...by].map(([team, rows]) => {
+      const sorted = [...rows].sort(byMinutes);
+      const o = sum(rows, "Out"), d = sum(rows, "Doubtful"), q = sum(rows, "Questionable");
+      return { team, rows: sorted, o, d, q, total: o + d + q };
+    }).sort((a, b) => b.total - a.total || (a.team < b.team ? -1 : 1));
+  }
+
+  const figure = (v) => (v == null ? "—" : one(v));
+  const pill = (s) => `<span class="st ${CLS[s]}">${esc(SHORT[s])}</span>`;
+  const day = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+
+  window.renderCard = function (d) {
+    const root = document.getElementById("root");
+    // A player's status history (crf04/statsplus#494) is text only, but an Apps host mounts this card for every
+    // get_injuries call, so it draws nothing.
+    if (d && "from_date" in d) { root.className = ""; root.innerHTML = ""; return; }
+    if (!d || !Array.isArray(d.injuries)) { root.className = "empty"; root.innerHTML = "No injury report."; return; }
+    const all = d.injuries, season = d.minutes_published_season || null;
+    // A backend that sends both seasons names this one at the top level (crf04/statsplus#488).
+    const two = "minutes_season" in d, current = d.minutes_season || null;
+    const last = all.map((i) => i.prior_minutes_season).find(Boolean) || null;
+    const seasons = [...new Set(all.filter((i) => minutes(i) != null && i.minutes_season).map((i) => i.minutes_season))].sort().reverse();
+    const sub = ["Official NBA injury report", d.team, d.date ? day(d.date) : null,
+      d.games ? plural(d.games, "game") : null,
+      two ? (current && `minutes per game ${[current, last].filter(Boolean).join(" / ")}`)
+        : seasons.length ? `minutes per game from ${seasons.join(" and ")}` : null].filter(Boolean).map(esc).join(" · ");
+    const head = `<div class="head"><div class="title">Minutes on the injury report, by team</div><div class="brand">CourtAI</div></div>
+      <div class="sub">${sub}</div>`;
+    root.className = "card";
+    // The tool's own limit stands in for the bars when there is nothing to draw: unavailable, or empty.
+    const own = (Array.isArray(d.limits) ? d.limits : []).filter((l) => !/^Statuses are /.test(l));
+    if (d.unavailable || !all.length) {
+      const why = d.unavailable ? own.slice(0, 1) : own;
+      root.innerHTML = `${head}<div class="notes rule">${why.map((l) => `<p class="warn">${esc(l)}</p>`).join("") || `<p class="warn">No injury report.</p>`}</div>${window.sp.asOf(d)}`;
+      return;
+    }
+    const teams = teamsOf(all);
+    const scale = Math.max(0, ...teams.map((t) => t.total));
+    const w = (v) => `${scale ? (v / scale) * 100 : 0}%`;
+    const left = all.filter((i) => !FLAGGED.includes(i.status)).length;
+    // Every entry on the report is counted, as the tool's limits count them; a Probable or Available player
+    // has no chip, so the note says how many of them are not shown.
+    const unshown = (list) => { const n = list.filter((i) => !FLAGGED.includes(i.status)).length; return n ? ` (${n} Probable or Available, so without a chip)` : ""; };
+    const prior = season && !two ? all.filter((i) => minutes(i) != null && i.minutes_season && i.minutes_season !== season) : [];
+    const lastOnly = two ? all.filter((i) => minutes(i) == null && before(i) != null) : [];
+    const none = all.filter((i) => counted(i) == null);
+    const stale = all.filter((i) => i.stale);
+    const notes = ["<p>Statuses are the official report's own words, not a prediction of who plays.</p>"];
+    if (prior.length) notes.push(`<p>${esc(plural(prior.length, "player"))} on the report ${prior.length === 1 ? "has" : "have"} ${esc([...new Set(prior.map((i) => i.minutes_season))].join(" and "))} minutes: fewer than ${PRIOR_AFTER} games so far in ${esc(season)}${esc(unshown(prior))}.</p>`);
+    if (lastOnly.length) notes.push(`<p>${esc(plural(lastOnly.length, "player"))} on the report ${lastOnly.length === 1 ? "has" : "have"} no ${esc(current)} minutes: chips show — first, and the bar counts their ${esc(last)} minutes${esc(unshown(lastOnly))}.</p>`);
+    if (none.length) notes.push(`<p>${esc(plural(none.length, "player"))} on the report ${none.length === 1 ? "has" : "have"} no regular-season minutes on record: chips show —, and the bar counts 0${esc(unshown(none))}.</p>`);
+    if (stale.length) notes.unshift(`<p class="warn">Stale: ${stale.length} of ${all.length} entries were last retrieved over 45 minutes before tip-off.</p>`);
+    // /injuries sends no provenance, so the footer is the entries' own report and retrieval times.
+    const clock = (iso) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
+    const times = (key) => all.map((i) => i[key]).filter((t) => t && !Number.isNaN(Date.parse(t))).sort((a, b) => Date.parse(a) - Date.parse(b));
+    const reported = times("report_time").pop(), retrieved = times("retrieved_at")[0];
+    const footer = reported || retrieved
+      ? `<div class="as-of rule">${[reported && `Report ${esc(clock(reported))} ET`, retrieved && `retrieved ${esc(clock(retrieved))} ET`].filter(Boolean).join(" · ")}${stale.length ? ' <span class="stale">· stale</span>' : ""}</div>`
+      : "";
+    root.innerHTML = `${head}
+      <div class="legend"><span><i style="background:rgba(var(--down-rgb),.75)"></i>Out</span><span><i style="background:rgba(var(--down-rgb),.4)"></i>Doubtful</span><span><i style="background:rgba(201,138,40,.7)"></i>Questionable</span><span>${esc(two && current && last ? `bar = summed minutes per game, ${current} or else ${last}` : "bar = summed minutes per game")}</span></div>
+      ${teams.length ? `<div class="teams">${teams.map((t) => `<div class="team">
+        <div class="top"><span class="abbr">${esc(t.team)}</span>
+          <div class="stack"><span class="o" style="width:${w(t.o)}"></span><span class="d" style="width:${w(t.d)}"></span><span class="qq" style="width:${w(t.q)}"></span></div>
+          <span class="tot"><b>${one(t.o + t.d)}</b> out${t.q ? ` · ${one(t.q)} Q` : ""}</span></div>
+        <div class="chips">${t.rows.map((i) => `<span class="chip" title="${esc(i.reason || "")}">${pill(i.status)}${esc(i.player)} <span class="num">${two ? `${figure(minutes(i))} / ${figure(before(i))}` : figure(minutes(i))}</span></span>`).join("")}</div>
+      </div>`).join("")}</div>`
+      : `<div class="notes rule"><p>No Out, Doubtful or Questionable player is on the report.</p></div>`}
+      ${left ? `<div class="notes plain"><p>Probable and Available are left out (${plural(left, "player")}).</p></div>` : ""}
+      <div class="notes rule">${notes.join("")}</div>
+      ${footer}${window.sp.asOf(d)}`;
+  };
+</script>
+<script>
+// Shared by every StatsPlus card. Inlined into each card at serve time.
+// Minimal MCP Apps View bridge (spec 2026-01-26): JSON-RPC 2.0 over
+// postMessage. Only what a display-only card needs (#83): the ui/initialize
+// handshake, host theming, tool results and size reports. Each card defines
+// window.renderCard(structuredContent, meta) before this script runs; `meta` is the result's
+// `_meta`, which carries card-only data (the Targets and Backtest cards' per-game record).
+(function () {
+  const PROTOCOL = "2026-01-26";
+  let nextId = 1;
+  const pending = new Map();
+  const send = (msg) => window.parent.postMessage({ jsonrpc: "2.0", ...msg }, "*");
+  const request = (method, params) => new Promise((resolve, reject) => {
+    const id = nextId++;
+    pending.set(id, { resolve, reject });
+    send({ id, method, params });
+  });
+  const notify = (method, params) => send({ method, params });
+
+  function applyHost(ctx) {
+    if (!ctx) return;
+    const root = document.documentElement;
+    const vars = ctx.styles && ctx.styles.variables;
+    if (vars) for (const [k, v] of Object.entries(vars)) if (v) root.style.setProperty(k, v);
+    if (ctx.theme) { root.dataset.theme = ctx.theme; root.style.colorScheme = ctx.theme; }
+  }
+
+  window.addEventListener("message", (event) => {
+    if (event.source !== window.parent) return;
+    const msg = event.data;
+    if (!msg || msg.jsonrpc !== "2.0") return;
+    if (msg.id !== undefined && !msg.method && pending.has(msg.id)) {
+      const { resolve, reject } = pending.get(msg.id);
+      pending.delete(msg.id);
+      msg.error ? reject(msg.error) : resolve(msg.result);
+    } else if (msg.method === "ui/notifications/tool-result") {
+      window.renderCard(msg.params && msg.params.structuredContent, msg.params && msg.params._meta);
+    } else if (msg.method === "ui/notifications/host-context-changed") {
+      applyHost(msg.params);
+    } else if (msg.method === "ui/resource-teardown" && msg.id !== undefined) {
+      send({ id: msg.id, result: {} });
+    } else if (msg.id !== undefined && msg.method) {
+      send({ id: msg.id, error: { code: -32601, message: "Method not found" } });
+    }
+  });
+
+  // -1, so an empty card (height 0) still reports its size once instead of leaving the host's default.
+  let lastHeight = -1;
+  new ResizeObserver(() => {
+    const height = Math.ceil(document.documentElement.getBoundingClientRect().height);
+    if (height !== lastHeight) { lastHeight = height; notify("ui/notifications/size-changed", { height }); }
+  }).observe(document.documentElement);
+
+  request("ui/initialize", {
+    appInfo: { name: document.title || "CourtAI card", version: "0.1.0" },
+    appCapabilities: {},
+    protocolVersion: PROTOCOL,
+  }).then((result) => {
+    applyHost(result && result.hostContext);
+    notify("ui/notifications/initialized", {});
+  });
+})();
+
+// Formatting helpers shared by the cards.
+window.sp = {
+  esc: (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])),
+  minus: (s) => String(s).replace(/^-/, "−"),
+  // Same as the tool text (vocabulary._percent): one decimal below 1% so a small score never reads as "−0%".
+  pct: (v) => {
+    const p = v * 100;
+    if (window.sp.fixed(Math.abs(p), 1) === "0.0") return "0%";
+    return `${p > 0 ? "+" : "−"}${window.sp.fixed(Math.abs(p), Math.abs(p) < 0.95 ? 1 : 0)}%`;
+  },
+  // Python's format(a, f".{d}f") for 0 <= a < 1e21 and d <= 1 (card percents): round the exact binary value
+  // half to even, where toFixed rounds ties up. Below 0.01 it is zero at d <= 1, and toPrecision would go exponential.
+  fixed: (a, d) => {
+    if (a < 0.01) return (0).toFixed(d);
+    const [whole, frac = ""] = a.toPrecision(60).split(".");
+    const rest = frac.slice(d);
+    let n = BigInt(whole + frac.slice(0, d));
+    const tail = rest.slice(1).replace(/0+$/, "");
+    if (rest[0] > "5" || (rest[0] === "5" && (tail !== "" || n % 2n === 1n))) n += 1n;
+    const s = n.toString().padStart(d + 1, "0");
+    return d ? `${s.slice(0, -d)}.${s.slice(-d)}` : s;
+  },
+  ordinal: (n) => { const s = ["th", "st", "nd", "rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); },
+  // The web app's Selection-card wash: greener up, redder down, capped alpha.
+  wash: (v) => {
+    if (Math.round(v * 100) === 0) return "";
+    const a = Math.min(0.5, 0.12 + Math.abs(v) * 2.5).toFixed(2);
+    return `background: rgba(var(${v > 0 ? "--up-rgb" : "--down-rgb"}), ${a})`;
+  },
+  day: (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+  // The sentence the footer addresses to Claude (provenance.STALE_ADVICE): a card never shows it.
+  STALE_ADVICE: "State this once, in a closing line of any answer that uses them.",
+  // The as-of footer as one line (crf04/statsplus#155): "Data as of Aug 21 · stale" from the server's
+  // structured `data_age` (its oldest date and the backend's fresh/stale verdict, never read from the
+  // prose). Tapping it opens the tool text's own footer lines (`data_as_of`), verbatim but for the
+  // sentence addressed to Claude. Nothing from an older backend that sends no provenance.
+  asOf: (d) => {
+    const { esc, STALE_ADVICE } = window.sp;
+    const lines = d && Array.isArray(d.data_as_of) ? d.data_as_of : [];
+    if (!lines.length) return "";
+    const age = d.data_age || {};
+    const date = age.as_of
+      ? new Date(`${age.as_of}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })
+      : null;
+    const state = age.state === "stale" ? ' <span class="stale">· stale</span>' : age.state === "fresh" ? ' <span class="fresh">· fresh</span>' : "";
+    const shown = lines.map((l) => l.replace(` ${STALE_ADVICE}`, "").replace(STALE_ADVICE, "").trim()).filter(Boolean);
+    const p = (l) => `<p${/^(Stale|Unavailable):/.test(l) ? ' class="warn"' : ""}>${esc(l)}</p>`;
+    return `<details class="as-of rule"><summary>${date ? `Data as of ${esc(date)}` : "Data age"}${state}</summary>${shown.map(p).join("")}</details>`;
+  },
+  // A season chosen by name (crf04/statsplus#330): the tool text's own `season_choice.words`, one line
+  // each (chosen, the default, any sample, each trailing input). Nothing when no season was chosen.
+  seasonChoice: (d) => (d && d.season_choice ? d.season_choice.words : [])
+    .map((w) => `<p class="season-choice">${window.sp.esc(w)}</p>`).join(""),
+  // Short Base labels for narrow cards (Slate and Matchup both show these).
+  SHORT: { "Shot types": "Shot", "Shot zones": "Zone", "Play types": "Play", "Assist locations": "Assist", "Traditional": "Trad" },
+};
+
+</script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 import { act, render, screen } from '@testing-library/react';
-import MatchupCardFrame from './MatchupCardFrame';
+import ResearchDemo from './ResearchDemo';
 
 // The card posts JSON-RPC to its parent; the page must answer as an MCP Apps host.
 const fromCard = (frame, data) =>
@@ -8,7 +8,7 @@ const fromCard = (frame, data) =>
   });
 
 const renderFrame = () => {
-  render(<MatchupCardFrame />);
+  render(<ResearchDemo />);
   const frame = screen.getByTitle('CourtAI Matchup card: Cade Cunningham against Charlotte');
   const sent = [];
   frame.contentWindow.postMessage = (message) => sent.push(message);

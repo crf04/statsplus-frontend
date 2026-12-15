@@ -1,0 +1,4393 @@
+{
+  "card": "slate",
+  "data": {
+    "date": "2026-04-10",
+    "market": "PTS",
+    "score_window": "Season",
+    "ranking": "player",
+    "rank_scale": "1-30, 30 = allows the most of the metric (1 = allows the fewest)",
+    "fallback": null,
+    "game_count": 15,
+    "games": [
+      {
+        "label": "DET @ CHA",
+        "tip": null,
+        "state": "final",
+        "matchup_provenance": {
+          "generation": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
+          "sources": {
+            "injuries": { "retrieved_at": "2026-10-17T04:58:31.837408+00:00", "status": "fresh" },
+            "pool": { "retrieved_at": null, "status": "unavailable" },
+            "schedule": { "retrieved_at": "2026-09-09T09:00:11.443428+00:00", "status": "stale" }
+          }
+        },
+        "injury_counts": {
+          "Available": 2,
+          "Doubtful": 0,
+          "Out": 7,
+          "Probable": 0,
+          "Questionable": 0
+        }
+      },
+      {
+        "label": "MIA @ WAS",
+        "tip": null,
+        "state": "final",
+        "matchup_provenance": {
+          "generation": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
+          "sources": {
+            "injuries": { "retrieved_at": "2026-10-17T04:58:31.837408+00:00", "status": "fresh" },
+            "pool": { "retrieved_at": null, "status": "unavailable" },
+            "schedule": { "retrieved_at": "2026-09-09T09:00:11.443428+00:00", "status": "stale" }
+          }
+        },
+        "injury_counts": {
+          "Available": 4,
+          "Doubtful": 0,
+          "Out": 15,
+          "Probable": 0,
+          "Questionable": 0
+        }
+      },
+      {
+        "label": "CLE @ ATL",
+        "tip": null,
+        "state": "final",
+        "matchup_provenance": {
+          "generation": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
+          "sources": {
+            "injuries": { "retrieved_at": "2026-10-17T04:58:31.837408+00:00", "status": "fresh" },
+            "pool": { "retrieved_at": null, "status": "unavailable" },
+            "schedule": { "retrieved_at": "2026-09-09T09:00:11.443428+00:00", "status": "stale" }
+          }
+        },
+        "injury_counts": {
+          "Available": 1,
+          "Doubtful": 0,
+          "Out": 7,
+          "Probable": 0,
+          "Questionable": 0
+        }
+      },
+      {
+        "label": "NOP @ BOS",
+        "tip": null,
+        "state": "final",
+        "matchup_provenance": {
+          "generation": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
+          "sources": {
+            "injuries": { "retrieved_at": "2026-10-17T04:58:31.837408+00:00", "status": "fresh" },
+            "pool": { "retrieved_at": null, "status": "unavailable" },
+            "schedule": { "retrieved_at": "2026-09-09T09:00:11.443428+00:00", "status": "stale" }
+          }
+        },
+        "injury_counts": {
+          "Available": 4,
+          "Doubtful": 0,
+          "Out": 9,
+          "Probable": 0,
+          "Questionable": 0
+        }
+      },
+      {
+        "label": "PHI @ IND",
+        "tip": null,
+        "state": "final",
+        "matchup_provenance": {
+          "generation": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
+          "sources": {
+            "injuries": { "retrieved_at": "2026-10-17T04:58:31.837408+00:00", "status": "fresh" },
+            "pool": { "retrieved_at": null, "status": "unavailable" },
+            "schedule": { "retrieved_at": "2026-09-09T09:00:11.443428+00:00", "status": "stale" }
+          }
+        },
+        "injury_counts": {
+          "Available": 3,
+          "Doubtful": 0,
+          "Out": 11,
+          "Probable": 0,
+          "Questionable": 0
+        }
+      },
+      {
+        "label": "TOR @ NYK",
+        "tip": null,
+        "state": "final",
+        "matchup_provenance": {
+          "generation": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
+          "sources": {
+            "injuries": { "retrieved_at": "2026-10-17T04:58:31.837408+00:00", "status": "fresh" },
+            "pool": { "retrieved_at": null, "status": "unavailable" },
+            "schedule": { "retrieved_at": "2026-09-09T09:00:11.443428+00:00", "status": "stale" }
+          }
+        },
+        "injury_counts": {
+          "Available": 0,
+          "Doubtful": 0,
+          "Out": 9,
+          "Probable": 0,
+          "Questionable": 0
+        }
+      },
+      {
+        "label": "ORL @ CHI",
+        "tip": null,
+        "state": "final",
+        "matchup_provenance": {
+          "generation": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
+          "sources": {
+            "injuries": { "retrieved_at": "2026-10-17T04:58:31.837408+00:00", "status": "fresh" },
+            "pool": { "retrieved_at": null, "status": "unavailable" },
+            "schedule": { "retrieved_at": "2026-09-09T09:00:11.443428+00:00", "status": "stale" }
+          }
+        },
+        "injury_counts": {
+          "Available": 6,
+          "Doubtful": 0,
+          "Out": 10,
+          "Probable": 0,
+          "Questionable": 0
+        }
+      },
+      {
+        "label": "BKN @ MIL",
+        "tip": null,
+        "state": "final",
+        "matchup_provenance": {
+          "generation": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
+          "sources": {
+            "injuries": { "retrieved_at": "2026-10-17T04:58:31.837408+00:00", "status": "fresh" },
+            "pool": { "retrieved_at": null, "status": "unavailable" },
+            "schedule": { "retrieved_at": "2026-09-09T09:00:11.443428+00:00", "status": "stale" }
+          }
+        },
+        "injury_counts": {
+          "Available": 0,
+          "Doubtful": 0,
+          "Out": 17,
+          "Probable": 0,
+          "Questionable": 0
+        }
+      },
+      {
+        "label": "DAL @ SAS",
+        "tip": null,
+        "state": "final",
+        "matchup_provenance": {
+          "generation": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
+          "sources": {
+            "injuries": { "retrieved_at": "2026-10-17T04:58:31.837408+00:00", "status": "fresh" },
+            "pool": { "retrieved_at": null, "status": "unavailable" },
+            "schedule": { "retrieved_at": "2026-09-09T09:00:11.443428+00:00", "status": "stale" }
+          }
+        },
+        "injury_counts": {
+          "Available": 8,
+          "Doubtful": 0,
+          "Out": 11,
+          "Probable": 0,
+          "Questionable": 0
+        }
+      },
+      {
+        "label": "OKC @ DEN",
+        "tip": null,
+        "state": "final",
+        "matchup_provenance": {
+          "generation": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
+          "sources": {
+            "injuries": { "retrieved_at": "2026-10-17T04:58:31.837408+00:00", "status": "fresh" },
+            "pool": { "retrieved_at": null, "status": "unavailable" },
+            "schedule": { "retrieved_at": "2026-09-09T09:00:11.443428+00:00", "status": "stale" }
+          }
+        },
+        "injury_counts": {
+          "Available": 0,
+          "Doubtful": 0,
+          "Out": 17,
+          "Probable": 0,
+          "Questionable": 0
+        }
+      },
+      {
+        "label": "MIN @ HOU",
+        "tip": null,
+        "state": "final",
+        "matchup_provenance": {
+          "generation": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
+          "sources": {
+            "injuries": { "retrieved_at": "2026-10-17T04:58:31.837408+00:00", "status": "fresh" },
+            "pool": { "retrieved_at": null, "status": "unavailable" },
+            "schedule": { "retrieved_at": "2026-09-09T09:00:11.443428+00:00", "status": "stale" }
+          }
+        },
+        "injury_counts": {
+          "Available": 3,
+          "Doubtful": 0,
+          "Out": 7,
+          "Probable": 0,
+          "Questionable": 0
+        }
+      },
+      {
+        "label": "MEM @ UTA",
+        "tip": null,
+        "state": "final",
+        "matchup_provenance": {
+          "generation": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
+          "sources": {
+            "injuries": { "retrieved_at": "2026-10-17T04:58:31.837408+00:00", "status": "fresh" },
+            "pool": { "retrieved_at": null, "status": "unavailable" },
+            "schedule": { "retrieved_at": "2026-09-09T09:00:11.443428+00:00", "status": "stale" }
+          }
+        },
+        "injury_counts": {
+          "Available": 2,
+          "Doubtful": 0,
+          "Out": 23,
+          "Probable": 0,
+          "Questionable": 0
+        }
+      },
+      {
+        "label": "LAC @ POR",
+        "tip": null,
+        "state": "final",
+        "matchup_provenance": {
+          "generation": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
+          "sources": {
+            "injuries": { "retrieved_at": "2026-10-17T04:58:31.837408+00:00", "status": "fresh" },
+            "pool": { "retrieved_at": null, "status": "unavailable" },
+            "schedule": { "retrieved_at": "2026-09-09T09:00:11.443428+00:00", "status": "stale" }
+          }
+        },
+        "injury_counts": {
+          "Available": 1,
+          "Doubtful": 0,
+          "Out": 6,
+          "Probable": 0,
+          "Questionable": 0
+        }
+      },
+      {
+        "label": "GSW @ SAC",
+        "tip": null,
+        "state": "final",
+        "matchup_provenance": {
+          "generation": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
+          "sources": {
+            "injuries": { "retrieved_at": "2026-10-17T04:58:31.837408+00:00", "status": "fresh" },
+            "pool": { "retrieved_at": null, "status": "unavailable" },
+            "schedule": { "retrieved_at": "2026-09-09T09:00:11.443428+00:00", "status": "stale" }
+          }
+        },
+        "injury_counts": {
+          "Available": 5,
+          "Doubtful": 0,
+          "Out": 14,
+          "Probable": 0,
+          "Questionable": 0
+        }
+      },
+      {
+        "label": "PHX @ LAL",
+        "tip": null,
+        "state": "final",
+        "matchup_provenance": {
+          "generation": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
+          "sources": {
+            "injuries": { "retrieved_at": "2026-10-17T04:58:31.837408+00:00", "status": "fresh" },
+            "pool": { "retrieved_at": null, "status": "unavailable" },
+            "schedule": { "retrieved_at": "2026-09-09T09:00:11.443428+00:00", "status": "stale" }
+          }
+        },
+        "injury_counts": {
+          "Available": 1,
+          "Doubtful": 0,
+          "Out": 7,
+          "Probable": 0,
+          "Questionable": 0
+        }
+      }
+    ],
+    "top": [
+      {
+        "player": "Kel'el Ware",
+        "team": "MIA",
+        "opponent": "WAS",
+        "game": "MIA @ WAS",
+        "home": false,
+        "season_scoring": 11.1,
+        "score": { "value": 0.099951, "label": "+10% vs league (favourable)" },
+        "bases": [
+          {
+            "base": "Shot types",
+            "component": {
+              "value": 0.122585,
+              "label": "+12% vs league (favourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Less Than 10 ft",
+                "share": "61%",
+                "sd": "+1.0 SD",
+                "opponent_rank": 30,
+                "vs_league": "+16%"
+              },
+              {
+                "slice": "Catch & shoot",
+                "share": "35%",
+                "sd": "+0.2 SD",
+                "opponent_rank": 25,
+                "vs_league": "+8%"
+              },
+              {
+                "slice": "Pull-ups",
+                "share": "4%",
+                "sd": "-1.4 SD",
+                "opponent_rank": 2,
+                "vs_league": "-15%"
+              }
+            ],
+            "driver": {
+              "slice": "Less Than 10 ft",
+              "metric": "Less Than 10 ft points allowed per 48",
+              "opponent_rank": 30,
+              "vs_league": "+16%",
+              "diet_share": "61%",
+              "contribution": "+10%",
+              "row": "sheet:shot_types:Less Than 10 ft:PTS",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Shot zones",
+            "component": {
+              "value": 0.105828,
+              "label": "+11% vs league (favourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Restricted area",
+                "share": "48%",
+                "sd": "+1.4 SD",
+                "opponent_rank": 30,
+                "vs_league": "+25%"
+              },
+              {
+                "slice": "Above-break 3",
+                "share": "25%",
+                "sd": "-0.4 SD",
+                "opponent_rank": 21,
+                "vs_league": "+4%"
+              },
+              {
+                "slice": "Paint (non-RA)",
+                "share": "14%",
+                "sd": "-0.7 SD",
+                "opponent_rank": 5,
+                "vs_league": "-16%"
+              },
+              {
+                "slice": "Corner 3",
+                "share": "10%",
+                "sd": "+0.0 SD",
+                "opponent_rank": 19,
+                "vs_league": "+3%"
+              },
+              {
+                "slice": "Mid-range",
+                "share": "2%",
+                "sd": "-1.1 SD",
+                "opponent_rank": 6,
+                "vs_league": "-10%"
+              }
+            ],
+            "driver": {
+              "slice": "Restricted area",
+              "metric": "Restricted area field goals made allowed per 48",
+              "opponent_rank": 30,
+              "vs_league": "+25%",
+              "diet_share": "48%",
+              "contribution": "+12%",
+              "row": "sheet:shot_zones:Restricted Area:FGM",
+              "filter": "Shot zone: Restricted Area Makes",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Play types",
+            "component": {
+              "value": 0.089666,
+              "label": "+9% vs league (favourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Spot up",
+                "share": "26%",
+                "sd": "+0.0 SD",
+                "opponent_rank": 17,
+                "vs_league": "+3%"
+              },
+              {
+                "slice": "Putback",
+                "share": "21%",
+                "sd": "+2.3 SD",
+                "opponent_rank": 25,
+                "vs_league": "+12%"
+              },
+              {
+                "slice": "Transition",
+                "share": "18%",
+                "sd": "+0.0 SD",
+                "opponent_rank": 29,
+                "vs_league": "+19%"
+              },
+              {
+                "slice": "Cut",
+                "share": "17%",
+                "sd": "+1.2 SD",
+                "opponent_rank": 18,
+                "vs_league": "+3%"
+              },
+              {
+                "slice": "PnR roll man",
+                "share": "6%",
+                "sd": "-0.2 SD",
+                "opponent_rank": 17,
+                "vs_league": "-0.7%"
+              },
+              {
+                "slice": "Misc",
+                "share": "6%",
+                "sd": "+0.2 SD",
+                "opponent_rank": 19,
+                "vs_league": "+4%"
+              },
+              {
+                "slice": "Post up",
+                "share": "6%",
+                "sd": "-0.3 SD",
+                "opponent_rank": 28,
+                "vs_league": "+28%"
+              }
+            ],
+            "driver": {
+              "slice": "Transition",
+              "metric": "Transition points allowed per 48",
+              "opponent_rank": 29,
+              "vs_league": "+19%",
+              "diet_share": "18%",
+              "contribution": "+3%",
+              "row": "sheet:play_types:Transition:PTS",
+              "filter": "Play type: Transition",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Traditional",
+            "component": {
+              "value": 0.081726,
+              "label": "+8% vs league (favourable)",
+              "thin": false
+            },
+            "slices": [],
+            "driver": {
+              "slice": "Points",
+              "metric": "points allowed per 48",
+              "opponent_rank": 29,
+              "vs_league": "+8%",
+              "diet_share": null,
+              "row": "sheet:traditional:OPP_PTS",
+              "filter_match": "exact"
+            }
+          }
+        ]
+      },
+      {
+        "player": "Pelle Larsson",
+        "team": "MIA",
+        "opponent": "WAS",
+        "game": "MIA @ WAS",
+        "home": false,
+        "season_scoring": 11.4,
+        "score": { "value": 0.084477, "label": "+8% vs league (favourable)" },
+        "bases": [
+          {
+            "base": "Shot types",
+            "component": {
+              "value": 0.117892,
+              "label": "+12% vs league (favourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Less Than 10 ft",
+                "share": "62%",
+                "sd": "+1.0 SD",
+                "opponent_rank": 30,
+                "vs_league": "+16%"
+              },
+              {
+                "slice": "Catch & shoot",
+                "share": "32%",
+                "sd": "+0.0 SD",
+                "opponent_rank": 25,
+                "vs_league": "+8%"
+              },
+              {
+                "slice": "Pull-ups",
+                "share": "6%",
+                "sd": "-1.2 SD",
+                "opponent_rank": 2,
+                "vs_league": "-15%"
+              }
+            ],
+            "driver": {
+              "slice": "Less Than 10 ft",
+              "metric": "Less Than 10 ft points allowed per 48",
+              "opponent_rank": 30,
+              "vs_league": "+16%",
+              "diet_share": "62%",
+              "contribution": "+10%",
+              "row": "sheet:shot_types:Less Than 10 ft:PTS",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Shot zones",
+            "component": {
+              "value": 0.064513,
+              "label": "+6% vs league (favourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Restricted area",
+                "share": "38%",
+                "sd": "+0.8 SD",
+                "opponent_rank": 30,
+                "vs_league": "+25%"
+              },
+              {
+                "slice": "Above-break 3",
+                "share": "25%",
+                "sd": "-0.5 SD",
+                "opponent_rank": 21,
+                "vs_league": "+4%"
+              },
+              {
+                "slice": "Paint (non-RA)",
+                "share": "24%",
+                "sd": "+0.5 SD",
+                "opponent_rank": 5,
+                "vs_league": "-16%"
+              },
+              {
+                "slice": "Corner 3",
+                "share": "9%",
+                "sd": "-0.2 SD",
+                "opponent_rank": 19,
+                "vs_league": "+3%"
+              },
+              {
+                "slice": "Mid-range",
+                "share": "3%",
+                "sd": "-0.9 SD",
+                "opponent_rank": 6,
+                "vs_league": "-10%"
+              }
+            ],
+            "driver": {
+              "slice": "Restricted area",
+              "metric": "Restricted area field goals made allowed per 48",
+              "opponent_rank": 30,
+              "vs_league": "+25%",
+              "diet_share": "38%",
+              "contribution": "+9%",
+              "row": "sheet:shot_zones:Restricted Area:FGM",
+              "filter": "Shot zone: Restricted Area Makes",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Play types",
+            "component": {
+              "value": 0.073777,
+              "label": "+7% vs league (favourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Spot up",
+                "share": "37%",
+                "sd": "+1.0 SD",
+                "opponent_rank": 17,
+                "vs_league": "+3%"
+              },
+              {
+                "slice": "Transition",
+                "share": "29%",
+                "sd": "+1.8 SD",
+                "opponent_rank": 29,
+                "vs_league": "+19%"
+              },
+              {
+                "slice": "Cut",
+                "share": "7%",
+                "sd": "-0.1 SD",
+                "opponent_rank": 18,
+                "vs_league": "+3%"
+              },
+              {
+                "slice": "Isolation",
+                "share": "7%",
+                "sd": "-0.2 SD",
+                "opponent_rank": 7,
+                "vs_league": "-12%"
+              },
+              {
+                "slice": "Misc",
+                "share": "6%",
+                "sd": "+0.0 SD",
+                "opponent_rank": 19,
+                "vs_league": "+4%"
+              },
+              {
+                "slice": "Putback",
+                "share": "5%",
+                "sd": "-0.2 SD",
+                "opponent_rank": 25,
+                "vs_league": "+12%"
+              },
+              {
+                "slice": "PnR ball handler",
+                "share": "5%",
+                "sd": "-1.1 SD",
+                "opponent_rank": 17,
+                "vs_league": "+2%"
+              },
+              {
+                "slice": "Off screen",
+                "share": "2%",
+                "sd": "-0.8 SD",
+                "opponent_rank": 23,
+                "vs_league": "+10%"
+              },
+              {
+                "slice": "Post up",
+                "share": "2%",
+                "sd": "-1.0 SD",
+                "opponent_rank": 28,
+                "vs_league": "+28%"
+              }
+            ],
+            "driver": {
+              "slice": "Transition",
+              "metric": "Transition points allowed per 48",
+              "opponent_rank": 29,
+              "vs_league": "+19%",
+              "diet_share": "29%",
+              "contribution": "+5%",
+              "row": "sheet:play_types:Transition:PTS",
+              "filter": "Play type: Transition",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Traditional",
+            "component": {
+              "value": 0.081726,
+              "label": "+8% vs league (favourable)",
+              "thin": false
+            },
+            "slices": [],
+            "driver": {
+              "slice": "Points",
+              "metric": "points allowed per 48",
+              "opponent_rank": 29,
+              "vs_league": "+8%",
+              "diet_share": null,
+              "row": "sheet:traditional:OPP_PTS",
+              "filter_match": "exact"
+            }
+          }
+        ]
+      },
+      {
+        "player": "Simone Fontecchio",
+        "team": "MIA",
+        "opponent": "WAS",
+        "game": "MIA @ WAS",
+        "home": false,
+        "season_scoring": 8.5,
+        "score": { "value": 0.075465, "label": "+8% vs league (favourable)" },
+        "bases": [
+          {
+            "base": "Shot types",
+            "component": {
+              "value": 0.078225,
+              "label": "+8% vs league (favourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Catch & shoot",
+                "share": "59%",
+                "sd": "+1.7 SD",
+                "opponent_rank": 25,
+                "vs_league": "+8%"
+              },
+              {
+                "slice": "Less Than 10 ft",
+                "share": "28%",
+                "sd": "-0.8 SD",
+                "opponent_rank": 30,
+                "vs_league": "+16%"
+              },
+              {
+                "slice": "Pull-ups",
+                "share": "13%",
+                "sd": "-0.7 SD",
+                "opponent_rank": 2,
+                "vs_league": "-15%"
+              }
+            ],
+            "driver": {
+              "slice": "Less Than 10 ft",
+              "metric": "Less Than 10 ft points allowed per 48",
+              "opponent_rank": 30,
+              "vs_league": "+16%",
+              "diet_share": "28%",
+              "contribution": "+5%",
+              "row": "sheet:shot_types:Less Than 10 ft:PTS",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Shot zones",
+            "component": {
+              "value": 0.055385,
+              "label": "+6% vs league (favourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Above-break 3",
+                "share": "49%",
+                "sd": "+1.2 SD",
+                "opponent_rank": 21,
+                "vs_league": "+4%"
+              },
+              {
+                "slice": "Corner 3",
+                "share": "20%",
+                "sd": "+1.4 SD",
+                "opponent_rank": 19,
+                "vs_league": "+3%"
+              },
+              {
+                "slice": "Restricted area",
+                "share": "20%",
+                "sd": "-0.6 SD",
+                "opponent_rank": 30,
+                "vs_league": "+25%"
+              },
+              {
+                "slice": "Paint (non-RA)",
+                "share": "8%",
+                "sd": "-1.4 SD",
+                "opponent_rank": 5,
+                "vs_league": "-16%"
+              },
+              {
+                "slice": "Mid-range",
+                "share": "3%",
+                "sd": "-1.0 SD",
+                "opponent_rank": 6,
+                "vs_league": "-10%"
+              }
+            ],
+            "driver": {
+              "slice": "Restricted area",
+              "metric": "Restricted area field goals made allowed per 48",
+              "opponent_rank": 30,
+              "vs_league": "+25%",
+              "diet_share": "20%",
+              "contribution": "+5%",
+              "row": "sheet:shot_zones:Restricted Area:FGM",
+              "filter": "Shot zone: Restricted Area Makes",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Play types",
+            "component": {
+              "value": 0.086524,
+              "label": "+9% vs league (favourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Spot up",
+                "share": "42%",
+                "sd": "+1.5 SD",
+                "opponent_rank": 17,
+                "vs_league": "+3%"
+              },
+              {
+                "slice": "Transition",
+                "share": "27%",
+                "sd": "+1.5 SD",
+                "opponent_rank": 29,
+                "vs_league": "+19%"
+              },
+              {
+                "slice": "Off screen",
+                "share": "11%",
+                "sd": "+1.3 SD",
+                "opponent_rank": 23,
+                "vs_league": "+10%"
+              },
+              {
+                "slice": "Putback",
+                "share": "6%",
+                "sd": "-0.1 SD",
+                "opponent_rank": 25,
+                "vs_league": "+12%"
+              },
+              {
+                "slice": "Misc",
+                "share": "4%",
+                "sd": "-0.4 SD",
+                "opponent_rank": 19,
+                "vs_league": "+4%"
+              },
+              {
+                "slice": "Cut",
+                "share": "4%",
+                "sd": "-0.6 SD",
+                "opponent_rank": 18,
+                "vs_league": "+3%"
+              },
+              {
+                "slice": "PnR ball handler",
+                "share": "3%",
+                "sd": "-1.3 SD",
+                "opponent_rank": 17,
+                "vs_league": "+2%"
+              },
+              {
+                "slice": "Handoff",
+                "share": "2%",
+                "sd": "-1.2 SD",
+                "opponent_rank": 24,
+                "vs_league": "+12%"
+              }
+            ],
+            "driver": {
+              "slice": "Transition",
+              "metric": "Transition points allowed per 48",
+              "opponent_rank": 29,
+              "vs_league": "+19%",
+              "diet_share": "27%",
+              "contribution": "+5%",
+              "row": "sheet:play_types:Transition:PTS",
+              "filter": "Play type: Transition",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Traditional",
+            "component": {
+              "value": 0.081726,
+              "label": "+8% vs league (favourable)",
+              "thin": false
+            },
+            "slices": [],
+            "driver": {
+              "slice": "Points",
+              "metric": "points allowed per 48",
+              "opponent_rank": 29,
+              "vs_league": "+8%",
+              "diet_share": null,
+              "row": "sheet:traditional:OPP_PTS",
+              "filter_match": "exact"
+            }
+          }
+        ]
+      },
+      {
+        "player": "Wendell Carter Jr.",
+        "team": "ORL",
+        "opponent": "CHI",
+        "game": "ORL @ CHI",
+        "home": false,
+        "season_scoring": 11.8,
+        "score": { "value": 0.072239, "label": "+7% vs league (favourable)" },
+        "bases": [
+          {
+            "base": "Shot types",
+            "component": {
+              "value": 0.083034,
+              "label": "+8% vs league (favourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Less Than 10 ft",
+                "share": "50%",
+                "sd": "+0.4 SD",
+                "opponent_rank": 24,
+                "vs_league": "+9%"
+              },
+              {
+                "slice": "Catch & shoot",
+                "share": "44%",
+                "sd": "+0.8 SD",
+                "opponent_rank": 27,
+                "vs_league": "+11%"
+              },
+              {
+                "slice": "Pull-ups",
+                "share": "5%",
+                "sd": "-1.3 SD",
+                "opponent_rank": 6,
+                "vs_league": "-6%"
+              }
+            ],
+            "driver": {
+              "slice": "Catch & shoot",
+              "metric": "Catch & shoot points allowed per 48",
+              "opponent_rank": 27,
+              "vs_league": "+11%",
+              "diet_share": "44%",
+              "contribution": "+5%",
+              "row": "sheet:shot_types:Catch and Shoot:PTS",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Shot zones",
+            "component": {
+              "value": 0.071176,
+              "label": "+7% vs league (favourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Restricted area",
+                "share": "39%",
+                "sd": "+0.8 SD",
+                "opponent_rank": 29,
+                "vs_league": "+18%"
+              },
+              {
+                "slice": "Above-break 3",
+                "share": "23%",
+                "sd": "-0.6 SD",
+                "opponent_rank": 26,
+                "vs_league": "+7%"
+              },
+              {
+                "slice": "Paint (non-RA)",
+                "share": "16%",
+                "sd": "-0.5 SD",
+                "opponent_rank": 7,
+                "vs_league": "-12%"
+              },
+              {
+                "slice": "Corner 3",
+                "share": "12%",
+                "sd": "+0.2 SD",
+                "opponent_rank": 17,
+                "vs_league": "+2%"
+              },
+              {
+                "slice": "Mid-range",
+                "share": "10%",
+                "sd": "+0.0 SD",
+                "opponent_rank": 15,
+                "vs_league": "-0.8%"
+              }
+            ],
+            "driver": {
+              "slice": "Restricted area",
+              "metric": "Restricted area field goals made allowed per 48",
+              "opponent_rank": 29,
+              "vs_league": "+18%",
+              "diet_share": "39%",
+              "contribution": "+7%",
+              "row": "sheet:shot_zones:Restricted Area:FGM",
+              "filter": "Shot zone: Restricted Area Makes",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Play types",
+            "component": {
+              "value": 0.082177,
+              "label": "+8% vs league (favourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Spot up",
+                "share": "23%",
+                "sd": "-0.2 SD",
+                "opponent_rank": 26,
+                "vs_league": "+9%"
+              },
+              {
+                "slice": "Cut",
+                "share": "20%",
+                "sd": "+1.6 SD",
+                "opponent_rank": 14,
+                "vs_league": "0%"
+              },
+              {
+                "slice": "PnR roll man",
+                "share": "18%",
+                "sd": "+1.4 SD",
+                "opponent_rank": 29,
+                "vs_league": "+20%"
+              },
+              {
+                "slice": "Putback",
+                "share": "13%",
+                "sd": "+1.0 SD",
+                "opponent_rank": 23,
+                "vs_league": "+8%"
+              },
+              {
+                "slice": "Transition",
+                "share": "12%",
+                "sd": "-1.1 SD",
+                "opponent_rank": 24,
+                "vs_league": "+4%"
+              },
+              {
+                "slice": "Misc",
+                "share": "8%",
+                "sd": "+1.0 SD",
+                "opponent_rank": 5,
+                "vs_league": "-12%"
+              },
+              {
+                "slice": "Post up",
+                "share": "5%",
+                "sd": "-0.5 SD",
+                "opponent_rank": 30,
+                "vs_league": "+46%"
+              },
+              {
+                "slice": "Isolation",
+                "share": "2%",
+                "sd": "-1.3 SD",
+                "opponent_rank": 20,
+                "vs_league": "+7%"
+              }
+            ],
+            "driver": {
+              "slice": "PnR roll man",
+              "metric": "PnR roll man points allowed per 48",
+              "opponent_rank": 29,
+              "vs_league": "+20%",
+              "diet_share": "18%",
+              "contribution": "+4%",
+              "row": "sheet:play_types:PRRollMan:PTS",
+              "filter": "Play type: PnR roll man",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Traditional",
+            "component": { "value": 0.05257, "label": "+5% vs league (favourable)", "thin": false },
+            "slices": [],
+            "driver": {
+              "slice": "Points",
+              "metric": "points allowed per 48",
+              "opponent_rank": 28,
+              "vs_league": "+5%",
+              "diet_share": null,
+              "row": "sheet:traditional:OPP_PTS",
+              "filter_match": "exact"
+            }
+          }
+        ]
+      },
+      {
+        "player": "Jaime Jaquez Jr.",
+        "team": "MIA",
+        "opponent": "WAS",
+        "game": "MIA @ WAS",
+        "home": false,
+        "season_scoring": 15.4,
+        "score": { "value": 0.070045, "label": "+7% vs league (favourable)" },
+        "bases": [
+          {
+            "base": "Shot types",
+            "component": {
+              "value": 0.105609,
+              "label": "+11% vs league (favourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Less Than 10 ft",
+                "share": "69%",
+                "sd": "+1.4 SD",
+                "opponent_rank": 30,
+                "vs_league": "+16%"
+              },
+              {
+                "slice": "Catch & shoot",
+                "share": "19%",
+                "sd": "-0.9 SD",
+                "opponent_rank": 25,
+                "vs_league": "+8%"
+              },
+              {
+                "slice": "Pull-ups",
+                "share": "12%",
+                "sd": "-0.8 SD",
+                "opponent_rank": 2,
+                "vs_league": "-15%"
+              }
+            ],
+            "driver": {
+              "slice": "Less Than 10 ft",
+              "metric": "Less Than 10 ft points allowed per 48",
+              "opponent_rank": 30,
+              "vs_league": "+16%",
+              "diet_share": "69%",
+              "contribution": "+11%",
+              "row": "sheet:shot_types:Less Than 10 ft:PTS",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Shot zones",
+            "component": {
+              "value": 0.024226,
+              "label": "+2% vs league (favourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Paint (non-RA)",
+                "share": "38%",
+                "sd": "+2.2 SD",
+                "opponent_rank": 5,
+                "vs_league": "-16%"
+              },
+              {
+                "slice": "Restricted area",
+                "share": "35%",
+                "sd": "+0.5 SD",
+                "opponent_rank": 30,
+                "vs_league": "+25%"
+              },
+              {
+                "slice": "Above-break 3",
+                "share": "13%",
+                "sd": "-1.3 SD",
+                "opponent_rank": 21,
+                "vs_league": "+4%"
+              },
+              {
+                "slice": "Mid-range",
+                "share": "7%",
+                "sd": "-0.3 SD",
+                "opponent_rank": 6,
+                "vs_league": "-10%"
+              },
+              {
+                "slice": "Corner 3",
+                "share": "7%",
+                "sd": "-0.5 SD",
+                "opponent_rank": 19,
+                "vs_league": "+3%"
+              }
+            ],
+            "driver": {
+              "slice": "Restricted area",
+              "metric": "Restricted area field goals made allowed per 48",
+              "opponent_rank": 30,
+              "vs_league": "+25%",
+              "diet_share": "35%",
+              "contribution": "+9%",
+              "row": "sheet:shot_zones:Restricted Area:FGM",
+              "filter": "Shot zone: Restricted Area Makes",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Play types",
+            "component": {
+              "value": 0.068619,
+              "label": "+7% vs league (favourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Spot up",
+                "share": "29%",
+                "sd": "+0.3 SD",
+                "opponent_rank": 17,
+                "vs_league": "+3%"
+              },
+              {
+                "slice": "Transition",
+                "share": "29%",
+                "sd": "+1.9 SD",
+                "opponent_rank": 29,
+                "vs_league": "+19%"
+              },
+              {
+                "slice": "Isolation",
+                "share": "15%",
+                "sd": "+1.4 SD",
+                "opponent_rank": 7,
+                "vs_league": "-12%"
+              },
+              {
+                "slice": "PnR ball handler",
+                "share": "6%",
+                "sd": "-0.9 SD",
+                "opponent_rank": 17,
+                "vs_league": "+2%"
+              },
+              {
+                "slice": "Post up",
+                "share": "5%",
+                "sd": "-0.4 SD",
+                "opponent_rank": 28,
+                "vs_league": "+28%"
+              },
+              {
+                "slice": "Cut",
+                "share": "5%",
+                "sd": "-0.4 SD",
+                "opponent_rank": 18,
+                "vs_league": "+3%"
+              },
+              {
+                "slice": "Misc",
+                "share": "5%",
+                "sd": "-0.3 SD",
+                "opponent_rank": 19,
+                "vs_league": "+4%"
+              },
+              {
+                "slice": "Putback",
+                "share": "3%",
+                "sd": "-0.5 SD",
+                "opponent_rank": 25,
+                "vs_league": "+12%"
+              },
+              {
+                "slice": "Off screen",
+                "share": "1%",
+                "sd": "-1.1 SD",
+                "opponent_rank": 23,
+                "vs_league": "+10%"
+              }
+            ],
+            "driver": {
+              "slice": "Transition",
+              "metric": "Transition points allowed per 48",
+              "opponent_rank": 29,
+              "vs_league": "+19%",
+              "diet_share": "29%",
+              "contribution": "+5%",
+              "row": "sheet:play_types:Transition:PTS",
+              "filter": "Play type: Transition",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Traditional",
+            "component": {
+              "value": 0.081726,
+              "label": "+8% vs league (favourable)",
+              "thin": false
+            },
+            "slices": [],
+            "driver": {
+              "slice": "Points",
+              "metric": "points allowed per 48",
+              "opponent_rank": 29,
+              "vs_league": "+8%",
+              "diet_share": null,
+              "row": "sheet:traditional:OPP_PTS",
+              "filter_match": "exact"
+            }
+          }
+        ]
+      },
+      {
+        "player": "Kasparas Jakučionis",
+        "team": "MIA",
+        "opponent": "WAS",
+        "game": "MIA @ WAS",
+        "home": false,
+        "season_scoring": 6.2,
+        "score": { "value": 0.069612, "label": "+7% vs league (favourable)" },
+        "bases": [
+          {
+            "base": "Shot types",
+            "component": {
+              "value": 0.081206,
+              "label": "+8% vs league (favourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Catch & shoot",
+                "share": "54%",
+                "sd": "+1.4 SD",
+                "opponent_rank": 25,
+                "vs_league": "+8%"
+              },
+              {
+                "slice": "Less Than 10 ft",
+                "share": "32%",
+                "sd": "-0.6 SD",
+                "opponent_rank": 30,
+                "vs_league": "+16%"
+              },
+              {
+                "slice": "Pull-ups",
+                "share": "14%",
+                "sd": "-0.7 SD",
+                "opponent_rank": 2,
+                "vs_league": "-15%"
+              }
+            ],
+            "driver": {
+              "slice": "Less Than 10 ft",
+              "metric": "Less Than 10 ft points allowed per 48",
+              "opponent_rank": 30,
+              "vs_league": "+16%",
+              "diet_share": "32%",
+              "contribution": "+5%",
+              "row": "sheet:shot_types:Less Than 10 ft:PTS",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Shot zones",
+            "component": {
+              "value": 0.055267,
+              "label": "+6% vs league (favourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Above-break 3",
+                "share": "45%",
+                "sd": "+0.9 SD",
+                "opponent_rank": 21,
+                "vs_league": "+4%"
+              },
+              {
+                "slice": "Restricted area",
+                "share": "21%",
+                "sd": "-0.4 SD",
+                "opponent_rank": 30,
+                "vs_league": "+25%"
+              },
+              {
+                "slice": "Corner 3",
+                "share": "21%",
+                "sd": "+1.5 SD",
+                "opponent_rank": 19,
+                "vs_league": "+3%"
+              },
+              {
+                "slice": "Paint (non-RA)",
+                "share": "10%",
+                "sd": "-1.2 SD",
+                "opponent_rank": 5,
+                "vs_league": "-16%"
+              },
+              {
+                "slice": "Mid-range",
+                "share": "3%",
+                "sd": "-1.0 SD",
+                "opponent_rank": 6,
+                "vs_league": "-10%"
+              }
+            ],
+            "driver": {
+              "slice": "Restricted area",
+              "metric": "Restricted area field goals made allowed per 48",
+              "opponent_rank": 30,
+              "vs_league": "+25%",
+              "diet_share": "21%",
+              "contribution": "+5%",
+              "row": "sheet:shot_zones:Restricted Area:FGM",
+              "filter": "Shot zone: Restricted Area Makes",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Play types",
+            "component": { "value": 0.06025, "label": "+6% vs league (favourable)", "thin": false },
+            "slices": [
+              {
+                "slice": "Spot up",
+                "share": "47%",
+                "sd": "+1.9 SD",
+                "opponent_rank": 17,
+                "vs_league": "+3%"
+              },
+              {
+                "slice": "Transition",
+                "share": "24%",
+                "sd": "+1.0 SD",
+                "opponent_rank": 29,
+                "vs_league": "+19%"
+              },
+              {
+                "slice": "Isolation",
+                "share": "7%",
+                "sd": "-0.2 SD",
+                "opponent_rank": 7,
+                "vs_league": "-12%"
+              },
+              {
+                "slice": "Misc",
+                "share": "7%",
+                "sd": "+0.6 SD",
+                "opponent_rank": 19,
+                "vs_league": "+4%"
+              },
+              {
+                "slice": "PnR ball handler",
+                "share": "7%",
+                "sd": "-0.9 SD",
+                "opponent_rank": 17,
+                "vs_league": "+2%"
+              },
+              {
+                "slice": "Putback",
+                "share": "5%",
+                "sd": "-0.2 SD",
+                "opponent_rank": 25,
+                "vs_league": "+12%"
+              }
+            ],
+            "driver": {
+              "slice": "Transition",
+              "metric": "Transition points allowed per 48",
+              "opponent_rank": 29,
+              "vs_league": "+19%",
+              "diet_share": "24%",
+              "contribution": "+5%",
+              "row": "sheet:play_types:Transition:PTS",
+              "filter": "Play type: Transition",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Traditional",
+            "component": {
+              "value": 0.081726,
+              "label": "+8% vs league (favourable)",
+              "thin": false
+            },
+            "slices": [],
+            "driver": {
+              "slice": "Points",
+              "metric": "points allowed per 48",
+              "opponent_rank": 29,
+              "vs_league": "+8%",
+              "diet_share": null,
+              "row": "sheet:traditional:OPP_PTS",
+              "filter_match": "exact"
+            }
+          }
+        ]
+      },
+      {
+        "player": "Al Horford",
+        "team": "GSW",
+        "opponent": "SAC",
+        "game": "GSW @ SAC",
+        "home": false,
+        "season_scoring": 8.3,
+        "score": { "value": 0.067795, "label": "+7% vs league (favourable)" },
+        "bases": [
+          {
+            "base": "Shot types",
+            "component": {
+              "value": 0.052866,
+              "label": "+5% vs league (favourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Catch & shoot",
+                "share": "64%",
+                "sd": "+2.0 SD",
+                "opponent_rank": 22,
+                "vs_league": "+4%"
+              },
+              {
+                "slice": "Less Than 10 ft",
+                "share": "31%",
+                "sd": "-0.7 SD",
+                "opponent_rank": 26,
+                "vs_league": "+10%"
+              },
+              {
+                "slice": "Pull-ups",
+                "share": "4%",
+                "sd": "-1.4 SD",
+                "opponent_rank": 8,
+                "vs_league": "-4%"
+              }
+            ],
+            "driver": {
+              "slice": "Less Than 10 ft",
+              "metric": "Less Than 10 ft points allowed per 48",
+              "opponent_rank": 26,
+              "vs_league": "+10%",
+              "diet_share": "31%",
+              "contribution": "+3%",
+              "row": "sheet:shot_types:Less Than 10 ft:PTS",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Shot zones",
+            "component": {
+              "value": 0.087179,
+              "label": "+9% vs league (favourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Above-break 3",
+                "share": "48%",
+                "sd": "+1.1 SD",
+                "opponent_rank": 27,
+                "vs_league": "+9%"
+              },
+              {
+                "slice": "Paint (non-RA)",
+                "share": "18%",
+                "sd": "-0.3 SD",
+                "opponent_rank": 30,
+                "vs_league": "+39%"
+              },
+              {
+                "slice": "Corner 3",
+                "share": "15%",
+                "sd": "+0.6 SD",
+                "opponent_rank": 6,
+                "vs_league": "-8%"
+              },
+              {
+                "slice": "Restricted area",
+                "share": "14%",
+                "sd": "-0.9 SD",
+                "opponent_rank": 5,
+                "vs_league": "-10%"
+              },
+              {
+                "slice": "Mid-range",
+                "share": "5%",
+                "sd": "-0.7 SD",
+                "opponent_rank": 19,
+                "vs_league": "+3%"
+              }
+            ],
+            "driver": {
+              "slice": "Paint (non-RA)",
+              "metric": "Paint (non-RA) field goals made allowed per 48",
+              "opponent_rank": 30,
+              "vs_league": "+39%",
+              "diet_share": "18%",
+              "contribution": "+7%",
+              "row": "sheet:shot_zones:In The Paint (Non-RA):FGM",
+              "filter": "Shot zone: Paint (Non-RA) Makes",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Play types",
+            "component": { "value": 0.083, "label": "+8% vs league (favourable)", "thin": false },
+            "slices": [
+              {
+                "slice": "Spot up",
+                "share": "35%",
+                "sd": "+0.8 SD",
+                "opponent_rank": 15,
+                "vs_league": "+1%"
+              },
+              {
+                "slice": "Transition",
+                "share": "15%",
+                "sd": "-0.6 SD",
+                "opponent_rank": 25,
+                "vs_league": "+7%"
+              },
+              {
+                "slice": "Post up",
+                "share": "13%",
+                "sd": "+0.9 SD",
+                "opponent_rank": 29,
+                "vs_league": "+31%"
+              },
+              {
+                "slice": "PnR roll man",
+                "share": "12%",
+                "sd": "+0.6 SD",
+                "opponent_rank": 27,
+                "vs_league": "+9%"
+              },
+              {
+                "slice": "Cut",
+                "share": "9%",
+                "sd": "+0.1 SD",
+                "opponent_rank": 19,
+                "vs_league": "+4%"
+              },
+              {
+                "slice": "Misc",
+                "share": "6%",
+                "sd": "+0.3 SD",
+                "opponent_rank": 13,
+                "vs_league": "-1%"
+              },
+              {
+                "slice": "Off screen",
+                "share": "6%",
+                "sd": "+0.1 SD",
+                "opponent_rank": 30,
+                "vs_league": "+28%"
+              },
+              {
+                "slice": "Putback",
+                "share": "4%",
+                "sd": "-0.4 SD",
+                "opponent_rank": 16,
+                "vs_league": "-2%"
+              }
+            ],
+            "driver": {
+              "slice": "Post up",
+              "metric": "Post up points allowed per 48",
+              "opponent_rank": 29,
+              "vs_league": "+31%",
+              "diet_share": "13%",
+              "contribution": "+4%",
+              "row": "sheet:play_types:Postup:PTS",
+              "filter": "Play type: Post up",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Traditional",
+            "component": {
+              "value": 0.048134,
+              "label": "+5% vs league (favourable)",
+              "thin": false
+            },
+            "slices": [],
+            "driver": {
+              "slice": "Points",
+              "metric": "points allowed per 48",
+              "opponent_rank": 27,
+              "vs_league": "+5%",
+              "diet_share": null,
+              "row": "sheet:traditional:OPP_PTS",
+              "filter_match": "exact"
+            }
+          }
+        ]
+      },
+      {
+        "player": "Andrew Wiggins",
+        "team": "MIA",
+        "opponent": "WAS",
+        "game": "MIA @ WAS",
+        "home": false,
+        "season_scoring": 15.4,
+        "score": { "value": 0.06584, "label": "+7% vs league (favourable)" },
+        "bases": [
+          {
+            "base": "Shot types",
+            "component": {
+              "value": 0.067814,
+              "label": "+7% vs league (favourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Less Than 10 ft",
+                "share": "44%",
+                "sd": "+0.0 SD",
+                "opponent_rank": 30,
+                "vs_league": "+16%"
+              },
+              {
+                "slice": "Catch & shoot",
+                "share": "36%",
+                "sd": "+0.2 SD",
+                "opponent_rank": 25,
+                "vs_league": "+8%"
+              },
+              {
+                "slice": "Pull-ups",
+                "share": "20%",
+                "sd": "-0.2 SD",
+                "opponent_rank": 2,
+                "vs_league": "-15%"
+              }
+            ],
+            "driver": {
+              "slice": "Less Than 10 ft",
+              "metric": "Less Than 10 ft points allowed per 48",
+              "opponent_rank": 30,
+              "vs_league": "+16%",
+              "diet_share": "44%",
+              "contribution": "+7%",
+              "row": "sheet:shot_types:Less Than 10 ft:PTS",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Shot zones",
+            "component": {
+              "value": 0.038285,
+              "label": "+4% vs league (favourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Above-break 3",
+                "share": "30%",
+                "sd": "-0.1 SD",
+                "opponent_rank": 21,
+                "vs_league": "+4%"
+              },
+              {
+                "slice": "Restricted area",
+                "share": "28%",
+                "sd": "+0.0 SD",
+                "opponent_rank": 30,
+                "vs_league": "+25%"
+              },
+              {
+                "slice": "Paint (non-RA)",
+                "share": "20%",
+                "sd": "+0.0 SD",
+                "opponent_rank": 5,
+                "vs_league": "-16%"
+              },
+              {
+                "slice": "Mid-range",
+                "share": "12%",
+                "sd": "+0.3 SD",
+                "opponent_rank": 6,
+                "vs_league": "-10%"
+              },
+              {
+                "slice": "Corner 3",
+                "share": "10%",
+                "sd": "+0.0 SD",
+                "opponent_rank": 19,
+                "vs_league": "+3%"
+              }
+            ],
+            "driver": {
+              "slice": "Restricted area",
+              "metric": "Restricted area field goals made allowed per 48",
+              "opponent_rank": 30,
+              "vs_league": "+25%",
+              "diet_share": "28%",
+              "contribution": "+7%",
+              "row": "sheet:shot_zones:Restricted Area:FGM",
+              "filter": "Shot zone: Restricted Area Makes",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Play types",
+            "component": {
+              "value": 0.075536,
+              "label": "+8% vs league (favourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Spot up",
+                "share": "37%",
+                "sd": "+1.0 SD",
+                "opponent_rank": 17,
+                "vs_league": "+3%"
+              },
+              {
+                "slice": "Transition",
+                "share": "23%",
+                "sd": "+0.8 SD",
+                "opponent_rank": 29,
+                "vs_league": "+19%"
+              },
+              {
+                "slice": "Isolation",
+                "share": "9%",
+                "sd": "+0.3 SD",
+                "opponent_rank": 7,
+                "vs_league": "-12%"
+              },
+              {
+                "slice": "Putback",
+                "share": "8%",
+                "sd": "+0.2 SD",
+                "opponent_rank": 25,
+                "vs_league": "+12%"
+              },
+              {
+                "slice": "PnR ball handler",
+                "share": "6%",
+                "sd": "-1.0 SD",
+                "opponent_rank": 17,
+                "vs_league": "+2%"
+              },
+              {
+                "slice": "Post up",
+                "share": "6%",
+                "sd": "-0.3 SD",
+                "opponent_rank": 28,
+                "vs_league": "+28%"
+              },
+              {
+                "slice": "Cut",
+                "share": "3%",
+                "sd": "-0.6 SD",
+                "opponent_rank": 18,
+                "vs_league": "+3%"
+              },
+              {
+                "slice": "Misc",
+                "share": "3%",
+                "sd": "-0.7 SD",
+                "opponent_rank": 19,
+                "vs_league": "+4%"
+              },
+              {
+                "slice": "Off screen",
+                "share": "3%",
+                "sd": "-0.6 SD",
+                "opponent_rank": 23,
+                "vs_league": "+10%"
+              },
+              {
+                "slice": "Handoff",
+                "share": "2%",
+                "sd": "-1.3 SD",
+                "opponent_rank": 24,
+                "vs_league": "+12%"
+              }
+            ],
+            "driver": {
+              "slice": "Transition",
+              "metric": "Transition points allowed per 48",
+              "opponent_rank": 29,
+              "vs_league": "+19%",
+              "diet_share": "23%",
+              "contribution": "+4%",
+              "row": "sheet:play_types:Transition:PTS",
+              "filter": "Play type: Transition",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Traditional",
+            "component": {
+              "value": 0.081726,
+              "label": "+8% vs league (favourable)",
+              "thin": false
+            },
+            "slices": [],
+            "driver": {
+              "slice": "Points",
+              "metric": "points allowed per 48",
+              "opponent_rank": 29,
+              "vs_league": "+8%",
+              "diet_share": null,
+              "row": "sheet:traditional:OPP_PTS",
+              "filter_match": "exact"
+            }
+          }
+        ]
+      },
+      {
+        "player": "Bam Adebayo",
+        "team": "MIA",
+        "opponent": "WAS",
+        "game": "MIA @ WAS",
+        "home": false,
+        "season_scoring": 20.1,
+        "score": { "value": 0.061661, "label": "+6% vs league (favourable)" },
+        "bases": [
+          {
+            "base": "Shot types",
+            "component": {
+              "value": 0.062362,
+              "label": "+6% vs league (favourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Less Than 10 ft",
+                "share": "45%",
+                "sd": "+0.1 SD",
+                "opponent_rank": 30,
+                "vs_league": "+16%"
+              },
+              {
+                "slice": "Catch & shoot",
+                "share": "34%",
+                "sd": "+0.1 SD",
+                "opponent_rank": 25,
+                "vs_league": "+8%"
+              },
+              {
+                "slice": "Pull-ups",
+                "share": "20%",
+                "sd": "-0.2 SD",
+                "opponent_rank": 2,
+                "vs_league": "-15%"
+              }
+            ],
+            "driver": {
+              "slice": "Less Than 10 ft",
+              "metric": "Less Than 10 ft points allowed per 48",
+              "opponent_rank": 30,
+              "vs_league": "+16%",
+              "diet_share": "45%",
+              "contribution": "+7%",
+              "row": "sheet:shot_types:Less Than 10 ft:PTS",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Shot zones",
+            "component": {
+              "value": 0.016861,
+              "label": "+2% vs league (favourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Paint (non-RA)",
+                "share": "29%",
+                "sd": "+1.0 SD",
+                "opponent_rank": 5,
+                "vs_league": "-16%"
+              },
+              {
+                "slice": "Restricted area",
+                "share": "25%",
+                "sd": "-0.2 SD",
+                "opponent_rank": 30,
+                "vs_league": "+25%"
+              },
+              {
+                "slice": "Above-break 3",
+                "share": "23%",
+                "sd": "-0.6 SD",
+                "opponent_rank": 21,
+                "vs_league": "+4%"
+              },
+              {
+                "slice": "Corner 3",
+                "share": "12%",
+                "sd": "+0.1 SD",
+                "opponent_rank": 19,
+                "vs_league": "+3%"
+              },
+              {
+                "slice": "Mid-range",
+                "share": "11%",
+                "sd": "+0.2 SD",
+                "opponent_rank": 6,
+                "vs_league": "-10%"
+              }
+            ],
+            "driver": {
+              "slice": "Restricted area",
+              "metric": "Restricted area field goals made allowed per 48",
+              "opponent_rank": 30,
+              "vs_league": "+25%",
+              "diet_share": "25%",
+              "contribution": "+6%",
+              "row": "sheet:shot_zones:Restricted Area:FGM",
+              "filter": "Shot zone: Restricted Area Makes",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Play types",
+            "component": {
+              "value": 0.085693,
+              "label": "+9% vs league (favourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Spot up",
+                "share": "32%",
+                "sd": "+0.6 SD",
+                "opponent_rank": 17,
+                "vs_league": "+3%"
+              },
+              {
+                "slice": "Transition",
+                "share": "21%",
+                "sd": "+0.5 SD",
+                "opponent_rank": 29,
+                "vs_league": "+19%"
+              },
+              {
+                "slice": "Post up",
+                "share": "12%",
+                "sd": "+0.7 SD",
+                "opponent_rank": 28,
+                "vs_league": "+28%"
+              },
+              {
+                "slice": "PnR roll man",
+                "share": "8%",
+                "sd": "+0.0 SD",
+                "opponent_rank": 17,
+                "vs_league": "-0.7%"
+              },
+              {
+                "slice": "Isolation",
+                "share": "7%",
+                "sd": "-0.1 SD",
+                "opponent_rank": 7,
+                "vs_league": "-12%"
+              },
+              {
+                "slice": "Putback",
+                "share": "6%",
+                "sd": "-0.1 SD",
+                "opponent_rank": 25,
+                "vs_league": "+12%"
+              },
+              {
+                "slice": "Cut",
+                "share": "6%",
+                "sd": "-0.3 SD",
+                "opponent_rank": 18,
+                "vs_league": "+3%"
+              },
+              {
+                "slice": "Misc",
+                "share": "4%",
+                "sd": "-0.4 SD",
+                "opponent_rank": 19,
+                "vs_league": "+4%"
+              },
+              {
+                "slice": "Off screen",
+                "share": "3%",
+                "sd": "-0.6 SD",
+                "opponent_rank": 23,
+                "vs_league": "+10%"
+              }
+            ],
+            "driver": {
+              "slice": "Transition",
+              "metric": "Transition points allowed per 48",
+              "opponent_rank": 29,
+              "vs_league": "+19%",
+              "diet_share": "21%",
+              "contribution": "+4%",
+              "row": "sheet:play_types:Transition:PTS",
+              "filter": "Play type: Transition",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Traditional",
+            "component": {
+              "value": 0.081726,
+              "label": "+8% vs league (favourable)",
+              "thin": false
+            },
+            "slices": [],
+            "driver": {
+              "slice": "Points",
+              "metric": "points allowed per 48",
+              "opponent_rank": 29,
+              "vs_league": "+8%",
+              "diet_share": null,
+              "row": "sheet:traditional:OPP_PTS",
+              "filter_match": "exact"
+            }
+          }
+        ]
+      },
+      {
+        "player": "Oscar Tshiebwe",
+        "team": "UTA",
+        "opponent": "MEM",
+        "game": "MEM @ UTA",
+        "home": true,
+        "season_scoring": 7.8,
+        "score": { "value": 0.059999, "label": "+6% vs league (favourable)" },
+        "bases": [
+          {
+            "base": "Shot types",
+            "component": {
+              "value": 0.053854,
+              "label": "+5% vs league (favourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Less Than 10 ft",
+                "share": "90%",
+                "sd": "+2.6 SD",
+                "opponent_rank": 25,
+                "vs_league": "+9%"
+              },
+              {
+                "slice": "Catch & shoot",
+                "share": "8%",
+                "sd": "-1.6 SD",
+                "opponent_rank": 18,
+                "vs_league": "+2%"
+              },
+              {
+                "slice": "Pull-ups",
+                "share": "1%",
+                "sd": "-1.5 SD",
+                "opponent_rank": 17,
+                "vs_league": "+2%"
+              }
+            ],
+            "driver": {
+              "slice": "Less Than 10 ft",
+              "metric": "Less Than 10 ft points allowed per 48",
+              "opponent_rank": 25,
+              "vs_league": "+9%",
+              "diet_share": "90%",
+              "contribution": "+8%",
+              "row": "sheet:shot_types:Less Than 10 ft:PTS",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Shot zones",
+            "component": {
+              "value": 0.074635,
+              "label": "+7% vs league (favourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Restricted area",
+                "share": "65%",
+                "sd": "+2.6 SD",
+                "opponent_rank": 25,
+                "vs_league": "+12%"
+              },
+              {
+                "slice": "Paint (non-RA)",
+                "share": "32%",
+                "sd": "+1.4 SD",
+                "opponent_rank": 18,
+                "vs_league": "+1%"
+              },
+              {
+                "slice": "Mid-range",
+                "share": "3%",
+                "sd": "-0.9 SD",
+                "opponent_rank": 2,
+                "vs_league": "-17%"
+              },
+              {
+                "slice": "Above-break 3",
+                "share": "0%",
+                "sd": "-2.2 SD",
+                "opponent_rank": 22,
+                "vs_league": "+4%"
+              },
+              {
+                "slice": "Corner 3",
+                "share": "0%",
+                "sd": "-1.5 SD",
+                "opponent_rank": 25,
+                "vs_league": "+10%"
+              }
+            ],
+            "driver": {
+              "slice": "Restricted area",
+              "metric": "Restricted area field goals made allowed per 48",
+              "opponent_rank": 25,
+              "vs_league": "+12%",
+              "diet_share": "65%",
+              "contribution": "+8%",
+              "row": "sheet:shot_zones:Restricted Area:FGM",
+              "filter": "Shot zone: Restricted Area Makes",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Play types",
+            "component": {
+              "value": 0.064796,
+              "label": "+6% vs league (favourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Cut",
+                "share": "28%",
+                "sd": "+2.9 SD",
+                "opponent_rank": 16,
+                "vs_league": "+0.9%"
+              },
+              {
+                "slice": "Putback",
+                "share": "24%",
+                "sd": "+2.9 SD",
+                "opponent_rank": 30,
+                "vs_league": "+26%"
+              },
+              {
+                "slice": "PnR roll man",
+                "share": "19%",
+                "sd": "+1.6 SD",
+                "opponent_rank": 5,
+                "vs_league": "-8%"
+              },
+              {
+                "slice": "Transition",
+                "share": "18%",
+                "sd": "-0.1 SD",
+                "opponent_rank": 19,
+                "vs_league": "+3%"
+              },
+              {
+                "slice": "Misc",
+                "share": "5%",
+                "sd": "+0.0 SD",
+                "opponent_rank": 29,
+                "vs_league": "+18%"
+              }
+            ],
+            "driver": {
+              "slice": "Putback",
+              "metric": "Putback points allowed per 48",
+              "opponent_rank": 30,
+              "vs_league": "+26%",
+              "diet_share": "24%",
+              "contribution": "+6%",
+              "row": "sheet:play_types:OffRebound:PTS",
+              "filter": "Play type: Putback",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Traditional",
+            "component": {
+              "value": 0.046712,
+              "label": "+5% vs league (favourable)",
+              "thin": false
+            },
+            "slices": [],
+            "driver": {
+              "slice": "Points",
+              "metric": "points allowed per 48",
+              "opponent_rank": 26,
+              "vs_league": "+5%",
+              "diet_share": null,
+              "row": "sheet:traditional:OPP_PTS",
+              "filter_match": "exact"
+            }
+          }
+        ]
+      }
+    ],
+    "bottom": [
+      {
+        "player": "Jonas Valančiūnas",
+        "team": "DEN",
+        "opponent": "OKC",
+        "game": "OKC @ DEN",
+        "home": true,
+        "season_scoring": 8.7,
+        "score": { "value": -0.105499, "label": "-11% vs league (unfavourable)" },
+        "bases": [
+          {
+            "base": "Shot types",
+            "component": {
+              "value": -0.129576,
+              "label": "-13% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Less Than 10 ft",
+                "share": "70%",
+                "sd": "+1.5 SD",
+                "opponent_rank": 1,
+                "vs_league": "-20%"
+              },
+              {
+                "slice": "Catch & shoot",
+                "share": "19%",
+                "sd": "-0.9 SD",
+                "opponent_rank": 28,
+                "vs_league": "+12%"
+              },
+              {
+                "slice": "Pull-ups",
+                "share": "6%",
+                "sd": "-1.2 SD",
+                "opponent_rank": 11,
+                "vs_league": "-2%"
+              }
+            ],
+            "driver": {
+              "slice": "Less Than 10 ft",
+              "metric": "Less Than 10 ft points allowed per 48",
+              "opponent_rank": 1,
+              "vs_league": "-20%",
+              "diet_share": "70%",
+              "contribution": "-14%",
+              "row": "sheet:shot_types:Less Than 10 ft:PTS",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Shot zones",
+            "component": {
+              "value": -0.129681,
+              "label": "-13% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Restricted area",
+                "share": "42%",
+                "sd": "+1.0 SD",
+                "opponent_rank": 3,
+                "vs_league": "-19%"
+              },
+              {
+                "slice": "Paint (non-RA)",
+                "share": "34%",
+                "sd": "+1.7 SD",
+                "opponent_rank": 8,
+                "vs_league": "-12%"
+              },
+              {
+                "slice": "Mid-range",
+                "share": "17%",
+                "sd": "+1.0 SD",
+                "opponent_rank": 11,
+                "vs_league": "-6%"
+              },
+              {
+                "slice": "Above-break 3",
+                "share": "6%",
+                "sd": "-1.7 SD",
+                "opponent_rank": 17,
+                "vs_league": "+0.5%"
+              },
+              {
+                "slice": "Corner 3",
+                "share": "0%",
+                "sd": "-1.5 SD",
+                "opponent_rank": 30,
+                "vs_league": "+26%"
+              }
+            ],
+            "driver": {
+              "slice": "Restricted area",
+              "metric": "Restricted area field goals made allowed per 48",
+              "opponent_rank": 3,
+              "vs_league": "-19%",
+              "diet_share": "42%",
+              "contribution": "-8%",
+              "row": "sheet:shot_zones:Restricted Area:FGM",
+              "filter": "Shot zone: Restricted Area Makes",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Play types",
+            "component": {
+              "value": -0.092501,
+              "label": "-9% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Post up",
+                "share": "27%",
+                "sd": "+3.1 SD",
+                "opponent_rank": 16,
+                "vs_league": "-4%"
+              },
+              {
+                "slice": "PnR roll man",
+                "share": "23%",
+                "sd": "+2.1 SD",
+                "opponent_rank": 9,
+                "vs_league": "-6%"
+              },
+              {
+                "slice": "Putback",
+                "share": "17%",
+                "sd": "+1.7 SD",
+                "opponent_rank": 9,
+                "vs_league": "-8%"
+              },
+              {
+                "slice": "Cut",
+                "share": "14%",
+                "sd": "+0.9 SD",
+                "opponent_rank": 4,
+                "vs_league": "-14%"
+              },
+              {
+                "slice": "Misc",
+                "share": "9%",
+                "sd": "+1.4 SD",
+                "opponent_rank": 1,
+                "vs_league": "-30%"
+              },
+              {
+                "slice": "Spot up",
+                "share": "5%",
+                "sd": "-1.8 SD",
+                "opponent_rank": 23,
+                "vs_league": "+7%"
+              },
+              {
+                "slice": "Isolation",
+                "share": "3%",
+                "sd": "-1.0 SD",
+                "opponent_rank": 2,
+                "vs_league": "-24%"
+              },
+              {
+                "slice": "Transition",
+                "share": "2%",
+                "sd": "-2.8 SD",
+                "opponent_rank": 1,
+                "vs_league": "-24%"
+              }
+            ],
+            "driver": {
+              "slice": "Misc",
+              "metric": "Misc points allowed per 48",
+              "opponent_rank": 1,
+              "vs_league": "-30%",
+              "diet_share": "9%",
+              "contribution": "-3%",
+              "row": "sheet:play_types:Misc:PTS",
+              "filter": "Play type: Misc",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Traditional",
+            "component": {
+              "value": -0.070239,
+              "label": "-7% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [],
+            "driver": {
+              "slice": "Points",
+              "metric": "points allowed per 48",
+              "opponent_rank": 2,
+              "vs_league": "-7%",
+              "diet_share": null,
+              "row": "sheet:traditional:OPP_PTS",
+              "filter_match": "exact"
+            }
+          }
+        ]
+      },
+      {
+        "player": "Jakob Poeltl",
+        "team": "TOR",
+        "opponent": "NYK",
+        "game": "TOR @ NYK",
+        "home": false,
+        "season_scoring": 10.7,
+        "score": { "value": -0.105284, "label": "-11% vs league (unfavourable)" },
+        "bases": [
+          {
+            "base": "Shot types",
+            "component": {
+              "value": -0.126725,
+              "label": "-13% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Less Than 10 ft",
+                "share": "88%",
+                "sd": "+2.4 SD",
+                "opponent_rank": 5,
+                "vs_league": "-12%"
+              },
+              {
+                "slice": "Catch & shoot",
+                "share": "11%",
+                "sd": "-1.4 SD",
+                "opponent_rank": 23,
+                "vs_league": "+6%"
+              },
+              {
+                "slice": "Pull-ups",
+                "share": "1%",
+                "sd": "-1.5 SD",
+                "opponent_rank": 12,
+                "vs_league": "-2%"
+              }
+            ],
+            "driver": {
+              "slice": "Less Than 10 ft",
+              "metric": "Less Than 10 ft points allowed per 48",
+              "opponent_rank": 5,
+              "vs_league": "-12%",
+              "diet_share": "88%",
+              "contribution": "-11%",
+              "row": "sheet:shot_types:Less Than 10 ft:PTS",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Shot zones",
+            "component": {
+              "value": -0.116419,
+              "label": "-12% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Restricted area",
+                "share": "66%",
+                "sd": "+2.7 SD",
+                "opponent_rank": 6,
+                "vs_league": "-9%"
+              },
+              {
+                "slice": "Paint (non-RA)",
+                "share": "27%",
+                "sd": "+0.8 SD",
+                "opponent_rank": 3,
+                "vs_league": "-22%"
+              },
+              {
+                "slice": "Mid-range",
+                "share": "7%",
+                "sd": "-0.4 SD",
+                "opponent_rank": 17,
+                "vs_league": "+0.2%"
+              },
+              {
+                "slice": "Above-break 3",
+                "share": "0%",
+                "sd": "-2.2 SD",
+                "opponent_rank": 20,
+                "vs_league": "+3%"
+              },
+              {
+                "slice": "Corner 3",
+                "share": "0%",
+                "sd": "-1.5 SD",
+                "opponent_rank": 24,
+                "vs_league": "+9%"
+              }
+            ],
+            "driver": {
+              "slice": "Paint (non-RA)",
+              "metric": "Paint (non-RA) field goals made allowed per 48",
+              "opponent_rank": 3,
+              "vs_league": "-22%",
+              "diet_share": "27%",
+              "contribution": "-6%",
+              "row": "sheet:shot_zones:In The Paint (Non-RA):FGM",
+              "filter": "Shot zone: Paint (Non-RA) Makes",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Play types",
+            "component": {
+              "value": -0.131898,
+              "label": "-13% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Cut",
+                "share": "37%",
+                "sd": "+4.2 SD",
+                "opponent_rank": 2,
+                "vs_league": "-19%"
+              },
+              {
+                "slice": "PnR roll man",
+                "share": "17%",
+                "sd": "+1.4 SD",
+                "opponent_rank": 15,
+                "vs_league": "-3%"
+              },
+              {
+                "slice": "Putback",
+                "share": "16%",
+                "sd": "+1.5 SD",
+                "opponent_rank": 1,
+                "vs_league": "-19%"
+              },
+              {
+                "slice": "Transition",
+                "share": "14%",
+                "sd": "-0.8 SD",
+                "opponent_rank": 4,
+                "vs_league": "-9%"
+              },
+              {
+                "slice": "Misc",
+                "share": "11%",
+                "sd": "+1.9 SD",
+                "opponent_rank": 4,
+                "vs_league": "-13%"
+              },
+              {
+                "slice": "Post up",
+                "share": "3%",
+                "sd": "-0.8 SD",
+                "opponent_rank": 14,
+                "vs_league": "-5%"
+              }
+            ],
+            "driver": {
+              "slice": "Cut",
+              "metric": "Cut points allowed per 48",
+              "opponent_rank": 2,
+              "vs_league": "-19%",
+              "diet_share": "37%",
+              "contribution": "-7%",
+              "row": "sheet:play_types:Cut:PTS",
+              "filter": "Play type: Cut",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Traditional",
+            "component": {
+              "value": -0.046095,
+              "label": "-5% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [],
+            "driver": {
+              "slice": "Points",
+              "metric": "points allowed per 48",
+              "opponent_rank": 5,
+              "vs_league": "-5%",
+              "diet_share": null,
+              "row": "sheet:traditional:OPP_PTS",
+              "filter_match": "exact"
+            }
+          }
+        ]
+      },
+      {
+        "player": "Derik Queen",
+        "team": "NOP",
+        "opponent": "BOS",
+        "game": "NOP @ BOS",
+        "home": false,
+        "season_scoring": 11.7,
+        "score": { "value": -0.102713, "label": "-10% vs league (unfavourable)" },
+        "bases": [
+          {
+            "base": "Shot types",
+            "component": {
+              "value": -0.124561,
+              "label": "-12% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Less Than 10 ft",
+                "share": "69%",
+                "sd": "+1.4 SD",
+                "opponent_rank": 2,
+                "vs_league": "-16%"
+              },
+              {
+                "slice": "Pull-ups",
+                "share": "17%",
+                "sd": "-0.4 SD",
+                "opponent_rank": 16,
+                "vs_league": "-0.9%"
+              },
+              {
+                "slice": "Catch & shoot",
+                "share": "13%",
+                "sd": "-1.2 SD",
+                "opponent_rank": 21,
+                "vs_league": "+4%"
+              }
+            ],
+            "driver": {
+              "slice": "Less Than 10 ft",
+              "metric": "Less Than 10 ft points allowed per 48",
+              "opponent_rank": 2,
+              "vs_league": "-16%",
+              "diet_share": "69%",
+              "contribution": "-11%",
+              "row": "sheet:shot_types:Less Than 10 ft:PTS",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Shot zones",
+            "component": {
+              "value": -0.119844,
+              "label": "-12% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Restricted area",
+                "share": "50%",
+                "sd": "+1.6 SD",
+                "opponent_rank": 1,
+                "vs_league": "-29%"
+              },
+              {
+                "slice": "Paint (non-RA)",
+                "share": "26%",
+                "sd": "+0.7 SD",
+                "opponent_rank": 17,
+                "vs_league": "+1%"
+              },
+              {
+                "slice": "Mid-range",
+                "share": "12%",
+                "sd": "+0.3 SD",
+                "opponent_rank": 27,
+                "vs_league": "+15%"
+              },
+              {
+                "slice": "Above-break 3",
+                "share": "8%",
+                "sd": "-1.6 SD",
+                "opponent_rank": 30,
+                "vs_league": "+15%"
+              },
+              {
+                "slice": "Corner 3",
+                "share": "4%",
+                "sd": "-0.9 SD",
+                "opponent_rank": 3,
+                "vs_league": "-17%"
+              }
+            ],
+            "driver": {
+              "slice": "Restricted area",
+              "metric": "Restricted area field goals made allowed per 48",
+              "opponent_rank": 1,
+              "vs_league": "-29%",
+              "diet_share": "50%",
+              "contribution": "-14%",
+              "row": "sheet:shot_zones:Restricted Area:FGM",
+              "filter": "Shot zone: Restricted Area Makes",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Play types",
+            "component": {
+              "value": -0.095859,
+              "label": "-10% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Transition",
+                "share": "19%",
+                "sd": "+0.1 SD",
+                "opponent_rank": 8,
+                "vs_league": "-6%"
+              },
+              {
+                "slice": "Spot up",
+                "share": "16%",
+                "sd": "-0.8 SD",
+                "opponent_rank": 11,
+                "vs_league": "-3%"
+              },
+              {
+                "slice": "Isolation",
+                "share": "15%",
+                "sd": "+1.4 SD",
+                "opponent_rank": 1,
+                "vs_league": "-26%"
+              },
+              {
+                "slice": "Putback",
+                "share": "10%",
+                "sd": "+0.6 SD",
+                "opponent_rank": 10,
+                "vs_league": "-6%"
+              },
+              {
+                "slice": "PnR roll man",
+                "share": "9%",
+                "sd": "+0.2 SD",
+                "opponent_rank": 11,
+                "vs_league": "-5%"
+              },
+              {
+                "slice": "Misc",
+                "share": "8%",
+                "sd": "+0.9 SD",
+                "opponent_rank": 2,
+                "vs_league": "-24%"
+              },
+              {
+                "slice": "Cut",
+                "share": "8%",
+                "sd": "+0.0 SD",
+                "opponent_rank": 1,
+                "vs_league": "-19%"
+              },
+              {
+                "slice": "PnR ball handler",
+                "share": "7%",
+                "sd": "-0.9 SD",
+                "opponent_rank": 27,
+                "vs_league": "+12%"
+              },
+              {
+                "slice": "Post up",
+                "share": "7%",
+                "sd": "-0.1 SD",
+                "opponent_rank": 13,
+                "vs_league": "-6%"
+              },
+              {
+                "slice": "Handoff",
+                "share": "1%",
+                "sd": "-1.5 SD",
+                "opponent_rank": 16,
+                "vs_league": "-0.1%"
+              }
+            ],
+            "driver": {
+              "slice": "Isolation",
+              "metric": "Isolation points allowed per 48",
+              "opponent_rank": 1,
+              "vs_league": "-26%",
+              "diet_share": "15%",
+              "contribution": "-4%",
+              "row": "sheet:play_types:Isolation:PTS",
+              "filter": "Play type: Isolation",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Traditional",
+            "component": {
+              "value": -0.070589,
+              "label": "-7% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [],
+            "driver": {
+              "slice": "Points",
+              "metric": "points allowed per 48",
+              "opponent_rank": 1,
+              "vs_league": "-7%",
+              "diet_share": null,
+              "row": "sheet:traditional:OPP_PTS",
+              "filter_match": "exact"
+            }
+          }
+        ]
+      },
+      {
+        "player": "Ryan Kalkbrenner",
+        "team": "CHA",
+        "opponent": "DET",
+        "game": "DET @ CHA",
+        "home": true,
+        "season_scoring": 7.6,
+        "score": { "value": -0.091956, "label": "-9% vs league (unfavourable)" },
+        "bases": [
+          {
+            "base": "Shot types",
+            "component": {
+              "value": -0.136926,
+              "label": "-14% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Less Than 10 ft",
+                "share": "97%",
+                "sd": "+2.9 SD",
+                "opponent_rank": 3,
+                "vs_league": "-13%"
+              },
+              {
+                "slice": "Catch & shoot",
+                "share": "2%",
+                "sd": "-2.0 SD",
+                "opponent_rank": 12,
+                "vs_league": "-5%"
+              },
+              {
+                "slice": "Pull-ups",
+                "share": "1%",
+                "sd": "-1.5 SD",
+                "opponent_rank": 3,
+                "vs_league": "-10%"
+              }
+            ],
+            "driver": {
+              "slice": "Less Than 10 ft",
+              "metric": "Less Than 10 ft points allowed per 48",
+              "opponent_rank": 3,
+              "vs_league": "-13%",
+              "diet_share": "97%",
+              "contribution": "-13%",
+              "row": "sheet:shot_types:Less Than 10 ft:PTS",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Shot zones",
+            "component": {
+              "value": -0.1678,
+              "label": "-17% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Restricted area",
+                "share": "84%",
+                "sd": "+4.0 SD",
+                "opponent_rank": 2,
+                "vs_league": "-20%"
+              },
+              {
+                "slice": "Paint (non-RA)",
+                "share": "13%",
+                "sd": "-0.8 SD",
+                "opponent_rank": 19,
+                "vs_league": "+4%"
+              },
+              {
+                "slice": "Above-break 3",
+                "share": "1%",
+                "sd": "-2.1 SD",
+                "opponent_rank": 7,
+                "vs_league": "-6%"
+              },
+              {
+                "slice": "Mid-range",
+                "share": "1%",
+                "sd": "-1.2 SD",
+                "opponent_rank": 4,
+                "vs_league": "-13%"
+              },
+              {
+                "slice": "Corner 3",
+                "share": "0%",
+                "sd": "-1.5 SD",
+                "opponent_rank": 14,
+                "vs_league": "-3%"
+              }
+            ],
+            "driver": {
+              "slice": "Restricted area",
+              "metric": "Restricted area field goals made allowed per 48",
+              "opponent_rank": 2,
+              "vs_league": "-20%",
+              "diet_share": "84%",
+              "contribution": "-17%",
+              "row": "sheet:shot_zones:Restricted Area:FGM",
+              "filter": "Shot zone: Restricted Area Makes",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Play types",
+            "component": {
+              "value": -0.010168,
+              "label": "-1% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Cut",
+                "share": "37%",
+                "sd": "+4.1 SD",
+                "opponent_rank": 12,
+                "vs_league": "-3%"
+              },
+              {
+                "slice": "Putback",
+                "share": "27%",
+                "sd": "+3.3 SD",
+                "opponent_rank": 20,
+                "vs_league": "+3%"
+              },
+              {
+                "slice": "PnR roll man",
+                "share": "13%",
+                "sd": "+0.8 SD",
+                "opponent_rank": 6,
+                "vs_league": "-8%"
+              },
+              {
+                "slice": "Misc",
+                "share": "12%",
+                "sd": "+2.3 SD",
+                "opponent_rank": 28,
+                "vs_league": "+16%"
+              },
+              {
+                "slice": "Transition",
+                "share": "7%",
+                "sd": "-1.9 SD",
+                "opponent_rank": 7,
+                "vs_league": "-8%"
+              },
+              {
+                "slice": "Post up",
+                "share": "3%",
+                "sd": "-0.8 SD",
+                "opponent_rank": 1,
+                "vs_league": "-35%"
+              }
+            ],
+            "driver": {
+              "slice": "PnR roll man",
+              "metric": "PnR roll man points allowed per 48",
+              "opponent_rank": 6,
+              "vs_league": "-8%",
+              "diet_share": "13%",
+              "contribution": "-1%",
+              "row": "sheet:play_types:PRRollMan:PTS",
+              "filter": "Play type: PnR roll man",
+              "filter_match": "exact"
+            },
+            "larger_against": "Misc (12% of his Diet, DET ranks 28, +16% vs league, contribution +2%) pulls against the -9% score"
+          },
+          {
+            "base": "Traditional",
+            "component": {
+              "value": -0.052929,
+              "label": "-5% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [],
+            "driver": {
+              "slice": "Points",
+              "metric": "points allowed per 48",
+              "opponent_rank": 4,
+              "vs_league": "-5%",
+              "diet_share": null,
+              "row": "sheet:traditional:OPP_PTS",
+              "filter_match": "exact"
+            }
+          }
+        ]
+      },
+      {
+        "player": "Moussa Diabaté",
+        "team": "CHA",
+        "opponent": "DET",
+        "game": "DET @ CHA",
+        "home": true,
+        "season_scoring": 7.9,
+        "score": { "value": -0.09026, "label": "-9% vs league (unfavourable)" },
+        "bases": [
+          {
+            "base": "Shot types",
+            "component": {
+              "value": -0.136473,
+              "label": "-14% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Less Than 10 ft",
+                "share": "97%",
+                "sd": "+2.9 SD",
+                "opponent_rank": 3,
+                "vs_league": "-13%"
+              },
+              {
+                "slice": "Catch & shoot",
+                "share": "2%",
+                "sd": "-2.0 SD",
+                "opponent_rank": 12,
+                "vs_league": "-5%"
+              },
+              {
+                "slice": "Pull-ups",
+                "share": "1%",
+                "sd": "-1.5 SD",
+                "opponent_rank": 3,
+                "vs_league": "-10%"
+              }
+            ],
+            "driver": {
+              "slice": "Less Than 10 ft",
+              "metric": "Less Than 10 ft points allowed per 48",
+              "opponent_rank": 3,
+              "vs_league": "-13%",
+              "diet_share": "97%",
+              "contribution": "-13%",
+              "row": "sheet:shot_types:Less Than 10 ft:PTS",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Shot zones",
+            "component": {
+              "value": -0.145144,
+              "label": "-15% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Restricted area",
+                "share": "75%",
+                "sd": "+3.3 SD",
+                "opponent_rank": 2,
+                "vs_league": "-20%"
+              },
+              {
+                "slice": "Paint (non-RA)",
+                "share": "23%",
+                "sd": "+0.3 SD",
+                "opponent_rank": 19,
+                "vs_league": "+4%"
+              },
+              {
+                "slice": "Mid-range",
+                "share": "2%",
+                "sd": "-1.1 SD",
+                "opponent_rank": 4,
+                "vs_league": "-13%"
+              },
+              {
+                "slice": "Above-break 3",
+                "share": "0%",
+                "sd": "-2.1 SD",
+                "opponent_rank": 7,
+                "vs_league": "-6%"
+              },
+              {
+                "slice": "Corner 3",
+                "share": "0%",
+                "sd": "-1.5 SD",
+                "opponent_rank": 14,
+                "vs_league": "-3%"
+              }
+            ],
+            "driver": {
+              "slice": "Restricted area",
+              "metric": "Restricted area field goals made allowed per 48",
+              "opponent_rank": 2,
+              "vs_league": "-20%",
+              "diet_share": "75%",
+              "contribution": "-15%",
+              "row": "sheet:shot_zones:Restricted Area:FGM",
+              "filter": "Shot zone: Restricted Area Makes",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Play types",
+            "component": {
+              "value": -0.026492,
+              "label": "-3% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Cut",
+                "share": "25%",
+                "sd": "+2.4 SD",
+                "opponent_rank": 12,
+                "vs_league": "-3%"
+              },
+              {
+                "slice": "Putback",
+                "share": "24%",
+                "sd": "+2.8 SD",
+                "opponent_rank": 20,
+                "vs_league": "+3%"
+              },
+              {
+                "slice": "PnR roll man",
+                "share": "18%",
+                "sd": "+1.4 SD",
+                "opponent_rank": 6,
+                "vs_league": "-8%"
+              },
+              {
+                "slice": "Transition",
+                "share": "14%",
+                "sd": "-0.8 SD",
+                "opponent_rank": 7,
+                "vs_league": "-8%"
+              },
+              {
+                "slice": "Misc",
+                "share": "11%",
+                "sd": "+2.0 SD",
+                "opponent_rank": 28,
+                "vs_league": "+16%"
+              },
+              {
+                "slice": "Post up",
+                "share": "5%",
+                "sd": "-0.5 SD",
+                "opponent_rank": 1,
+                "vs_league": "-35%"
+              },
+              {
+                "slice": "Spot up",
+                "share": "2%",
+                "sd": "-2.0 SD",
+                "opponent_rank": 5,
+                "vs_league": "-9%"
+              }
+            ],
+            "driver": {
+              "slice": "Post up",
+              "metric": "Post up points allowed per 48",
+              "opponent_rank": 1,
+              "vs_league": "-35%",
+              "diet_share": "5%",
+              "contribution": "-2%",
+              "row": "sheet:play_types:Postup:PTS",
+              "filter": "Play type: Post up",
+              "filter_match": "exact"
+            },
+            "larger_against": "Misc (11% of his Diet, DET ranks 28, +16% vs league, contribution +2%) pulls against the -9% score"
+          },
+          {
+            "base": "Traditional",
+            "component": {
+              "value": -0.052929,
+              "label": "-5% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [],
+            "driver": {
+              "slice": "Points",
+              "metric": "points allowed per 48",
+              "opponent_rank": 4,
+              "vs_league": "-5%",
+              "diet_share": null,
+              "row": "sheet:traditional:OPP_PTS",
+              "filter_match": "exact"
+            }
+          }
+        ]
+      },
+      {
+        "player": "Bruce Brown",
+        "team": "DEN",
+        "opponent": "OKC",
+        "game": "OKC @ DEN",
+        "home": true,
+        "season_scoring": 7.9,
+        "score": { "value": -0.08118, "label": "-8% vs league (unfavourable)" },
+        "bases": [
+          {
+            "base": "Shot types",
+            "component": {
+              "value": -0.083445,
+              "label": "-8% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Less Than 10 ft",
+                "share": "59%",
+                "sd": "+0.9 SD",
+                "opponent_rank": 1,
+                "vs_league": "-20%"
+              },
+              {
+                "slice": "Catch & shoot",
+                "share": "27%",
+                "sd": "-0.3 SD",
+                "opponent_rank": 28,
+                "vs_league": "+12%"
+              },
+              {
+                "slice": "Pull-ups",
+                "share": "12%",
+                "sd": "-0.8 SD",
+                "opponent_rank": 11,
+                "vs_league": "-2%"
+              }
+            ],
+            "driver": {
+              "slice": "Less Than 10 ft",
+              "metric": "Less Than 10 ft points allowed per 48",
+              "opponent_rank": 1,
+              "vs_league": "-20%",
+              "diet_share": "59%",
+              "contribution": "-12%",
+              "row": "sheet:shot_types:Less Than 10 ft:PTS",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Shot zones",
+            "component": {
+              "value": -0.069985,
+              "label": "-7% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Restricted area",
+                "share": "41%",
+                "sd": "+0.9 SD",
+                "opponent_rank": 3,
+                "vs_league": "-19%"
+              },
+              {
+                "slice": "Paint (non-RA)",
+                "share": "24%",
+                "sd": "+0.5 SD",
+                "opponent_rank": 8,
+                "vs_league": "-12%"
+              },
+              {
+                "slice": "Corner 3",
+                "share": "16%",
+                "sd": "+0.7 SD",
+                "opponent_rank": 30,
+                "vs_league": "+26%"
+              },
+              {
+                "slice": "Above-break 3",
+                "share": "13%",
+                "sd": "-1.3 SD",
+                "opponent_rank": 17,
+                "vs_league": "+0.5%"
+              },
+              {
+                "slice": "Mid-range",
+                "share": "7%",
+                "sd": "-0.4 SD",
+                "opponent_rank": 11,
+                "vs_league": "-6%"
+              }
+            ],
+            "driver": {
+              "slice": "Restricted area",
+              "metric": "Restricted area field goals made allowed per 48",
+              "opponent_rank": 3,
+              "vs_league": "-19%",
+              "diet_share": "41%",
+              "contribution": "-8%",
+              "row": "sheet:shot_zones:Restricted Area:FGM",
+              "filter": "Shot zone: Restricted Area Makes",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Play types",
+            "component": {
+              "value": -0.10105,
+              "label": "-10% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Spot up",
+                "share": "25%",
+                "sd": "+0.0 SD",
+                "opponent_rank": 23,
+                "vs_league": "+7%"
+              },
+              {
+                "slice": "Transition",
+                "share": "23%",
+                "sd": "+0.8 SD",
+                "opponent_rank": 1,
+                "vs_league": "-24%"
+              },
+              {
+                "slice": "PnR ball handler",
+                "share": "14%",
+                "sd": "-0.3 SD",
+                "opponent_rank": 12,
+                "vs_league": "-0.7%"
+              },
+              {
+                "slice": "Cut",
+                "share": "13%",
+                "sd": "+0.7 SD",
+                "opponent_rank": 4,
+                "vs_league": "-14%"
+              },
+              {
+                "slice": "Misc",
+                "share": "8%",
+                "sd": "+1.0 SD",
+                "opponent_rank": 1,
+                "vs_league": "-30%"
+              },
+              {
+                "slice": "Putback",
+                "share": "7%",
+                "sd": "+0.2 SD",
+                "opponent_rank": 9,
+                "vs_league": "-8%"
+              },
+              {
+                "slice": "Isolation",
+                "share": "4%",
+                "sd": "-0.8 SD",
+                "opponent_rank": 2,
+                "vs_league": "-24%"
+              },
+              {
+                "slice": "Handoff",
+                "share": "3%",
+                "sd": "-0.8 SD",
+                "opponent_rank": 4,
+                "vs_league": "-16%"
+              },
+              {
+                "slice": "PnR roll man",
+                "share": "2%",
+                "sd": "-0.8 SD",
+                "opponent_rank": 9,
+                "vs_league": "-6%"
+              }
+            ],
+            "driver": {
+              "slice": "Transition",
+              "metric": "Transition points allowed per 48",
+              "opponent_rank": 1,
+              "vs_league": "-24%",
+              "diet_share": "23%",
+              "contribution": "-6%",
+              "row": "sheet:play_types:Transition:PTS",
+              "filter": "Play type: Transition",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Traditional",
+            "component": {
+              "value": -0.070239,
+              "label": "-7% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [],
+            "driver": {
+              "slice": "Points",
+              "metric": "points allowed per 48",
+              "opponent_rank": 2,
+              "vs_league": "-7%",
+              "diet_share": null,
+              "row": "sheet:traditional:OPP_PTS",
+              "filter_match": "exact"
+            }
+          }
+        ]
+      },
+      {
+        "player": "Micah Peavy",
+        "team": "NOP",
+        "opponent": "BOS",
+        "game": "NOP @ BOS",
+        "home": false,
+        "season_scoring": 4.3,
+        "score": { "value": -0.077415, "label": "-8% vs league (unfavourable)" },
+        "bases": [
+          {
+            "base": "Shot types",
+            "component": {
+              "value": -0.068472,
+              "label": "-7% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Less Than 10 ft",
+                "share": "50%",
+                "sd": "+0.4 SD",
+                "opponent_rank": 2,
+                "vs_league": "-16%"
+              },
+              {
+                "slice": "Catch & shoot",
+                "share": "38%",
+                "sd": "+0.3 SD",
+                "opponent_rank": 21,
+                "vs_league": "+4%"
+              },
+              {
+                "slice": "Pull-ups",
+                "share": "12%",
+                "sd": "-0.8 SD",
+                "opponent_rank": 16,
+                "vs_league": "-0.9%"
+              }
+            ],
+            "driver": {
+              "slice": "Less Than 10 ft",
+              "metric": "Less Than 10 ft points allowed per 48",
+              "opponent_rank": 2,
+              "vs_league": "-16%",
+              "diet_share": "50%",
+              "contribution": "-8%",
+              "row": "sheet:shot_types:Less Than 10 ft:PTS",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Shot zones",
+            "component": {
+              "value": -0.105979,
+              "label": "-11% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Restricted area",
+                "share": "39%",
+                "sd": "+0.8 SD",
+                "opponent_rank": 1,
+                "vs_league": "-29%"
+              },
+              {
+                "slice": "Above-break 3",
+                "share": "20%",
+                "sd": "-0.8 SD",
+                "opponent_rank": 30,
+                "vs_league": "+15%"
+              },
+              {
+                "slice": "Corner 3",
+                "share": "19%",
+                "sd": "+1.3 SD",
+                "opponent_rank": 3,
+                "vs_league": "-17%"
+              },
+              {
+                "slice": "Paint (non-RA)",
+                "share": "16%",
+                "sd": "-0.5 SD",
+                "opponent_rank": 17,
+                "vs_league": "+1%"
+              },
+              {
+                "slice": "Mid-range",
+                "share": "6%",
+                "sd": "-0.5 SD",
+                "opponent_rank": 27,
+                "vs_league": "+15%"
+              }
+            ],
+            "driver": {
+              "slice": "Restricted area",
+              "metric": "Restricted area field goals made allowed per 48",
+              "opponent_rank": 1,
+              "vs_league": "-29%",
+              "diet_share": "39%",
+              "contribution": "-11%",
+              "row": "sheet:shot_zones:Restricted Area:FGM",
+              "filter": "Shot zone: Restricted Area Makes",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Play types",
+            "component": {
+              "value": -0.064622,
+              "label": "-6% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Spot up",
+                "share": "39%",
+                "sd": "+1.2 SD",
+                "opponent_rank": 11,
+                "vs_league": "-3%"
+              },
+              {
+                "slice": "Transition",
+                "share": "25%",
+                "sd": "+1.2 SD",
+                "opponent_rank": 8,
+                "vs_league": "-6%"
+              },
+              {
+                "slice": "Cut",
+                "share": "11%",
+                "sd": "+0.4 SD",
+                "opponent_rank": 1,
+                "vs_league": "-19%"
+              },
+              {
+                "slice": "Putback",
+                "share": "9%",
+                "sd": "+0.5 SD",
+                "opponent_rank": 10,
+                "vs_league": "-6%"
+              },
+              {
+                "slice": "Misc",
+                "share": "4%",
+                "sd": "-0.5 SD",
+                "opponent_rank": 2,
+                "vs_league": "-24%"
+              },
+              {
+                "slice": "Handoff",
+                "share": "3%",
+                "sd": "-0.7 SD",
+                "opponent_rank": 16,
+                "vs_league": "-0.1%"
+              }
+            ],
+            "driver": {
+              "slice": "Cut",
+              "metric": "Cut points allowed per 48",
+              "opponent_rank": 1,
+              "vs_league": "-19%",
+              "diet_share": "11%",
+              "contribution": "-2%",
+              "row": "sheet:play_types:Cut:PTS",
+              "filter": "Play type: Cut",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Traditional",
+            "component": {
+              "value": -0.070589,
+              "label": "-7% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [],
+            "driver": {
+              "slice": "Points",
+              "metric": "points allowed per 48",
+              "opponent_rank": 1,
+              "vs_league": "-7%",
+              "diet_share": null,
+              "row": "sheet:traditional:OPP_PTS",
+              "filter_match": "exact"
+            }
+          }
+        ]
+      },
+      {
+        "player": "Miles Bridges",
+        "team": "CHA",
+        "opponent": "DET",
+        "game": "DET @ CHA",
+        "home": true,
+        "season_scoring": 17.1,
+        "score": { "value": -0.07419, "label": "-7% vs league (unfavourable)" },
+        "bases": [
+          {
+            "base": "Shot types",
+            "component": {
+              "value": -0.098629,
+              "label": "-10% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Less Than 10 ft",
+                "share": "52%",
+                "sd": "+0.5 SD",
+                "opponent_rank": 3,
+                "vs_league": "-13%"
+              },
+              {
+                "slice": "Catch & shoot",
+                "share": "32%",
+                "sd": "+0.0 SD",
+                "opponent_rank": 12,
+                "vs_league": "-5%"
+              },
+              {
+                "slice": "Pull-ups",
+                "share": "15%",
+                "sd": "-0.6 SD",
+                "opponent_rank": 3,
+                "vs_league": "-10%"
+              }
+            ],
+            "driver": {
+              "slice": "Less Than 10 ft",
+              "metric": "Less Than 10 ft points allowed per 48",
+              "opponent_rank": 3,
+              "vs_league": "-13%",
+              "diet_share": "52%",
+              "contribution": "-7%",
+              "row": "sheet:shot_types:Less Than 10 ft:PTS",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Shot zones",
+            "component": {
+              "value": -0.077462,
+              "label": "-8% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Restricted area",
+                "share": "30%",
+                "sd": "+0.2 SD",
+                "opponent_rank": 2,
+                "vs_league": "-20%"
+              },
+              {
+                "slice": "Above-break 3",
+                "share": "30%",
+                "sd": "-0.1 SD",
+                "opponent_rank": 7,
+                "vs_league": "-6%"
+              },
+              {
+                "slice": "Paint (non-RA)",
+                "share": "23%",
+                "sd": "+0.4 SD",
+                "opponent_rank": 19,
+                "vs_league": "+4%"
+              },
+              {
+                "slice": "Corner 3",
+                "share": "12%",
+                "sd": "+0.3 SD",
+                "opponent_rank": 14,
+                "vs_league": "-3%"
+              },
+              {
+                "slice": "Mid-range",
+                "share": "4%",
+                "sd": "-0.9 SD",
+                "opponent_rank": 4,
+                "vs_league": "-13%"
+              }
+            ],
+            "driver": {
+              "slice": "Restricted area",
+              "metric": "Restricted area field goals made allowed per 48",
+              "opponent_rank": 2,
+              "vs_league": "-20%",
+              "diet_share": "30%",
+              "contribution": "-6%",
+              "row": "sheet:shot_zones:Restricted Area:FGM",
+              "filter": "Shot zone: Restricted Area Makes",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Play types",
+            "component": {
+              "value": -0.067741,
+              "label": "-7% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Spot up",
+                "share": "29%",
+                "sd": "+0.3 SD",
+                "opponent_rank": 5,
+                "vs_league": "-9%"
+              },
+              {
+                "slice": "Transition",
+                "share": "17%",
+                "sd": "-0.2 SD",
+                "opponent_rank": 7,
+                "vs_league": "-8%"
+              },
+              {
+                "slice": "PnR ball handler",
+                "share": "14%",
+                "sd": "-0.3 SD",
+                "opponent_rank": 10,
+                "vs_league": "-1%"
+              },
+              {
+                "slice": "Isolation",
+                "share": "9%",
+                "sd": "+0.2 SD",
+                "opponent_rank": 13,
+                "vs_league": "-0.7%"
+              },
+              {
+                "slice": "PnR roll man",
+                "share": "8%",
+                "sd": "+0.0 SD",
+                "opponent_rank": 6,
+                "vs_league": "-8%"
+              },
+              {
+                "slice": "Post up",
+                "share": "7%",
+                "sd": "-0.1 SD",
+                "opponent_rank": 1,
+                "vs_league": "-35%"
+              },
+              {
+                "slice": "Handoff",
+                "share": "5%",
+                "sd": "-0.3 SD",
+                "opponent_rank": 13,
+                "vs_league": "-2%"
+              },
+              {
+                "slice": "Misc",
+                "share": "4%",
+                "sd": "-0.4 SD",
+                "opponent_rank": 28,
+                "vs_league": "+16%"
+              },
+              {
+                "slice": "Cut",
+                "share": "4%",
+                "sd": "-0.6 SD",
+                "opponent_rank": 12,
+                "vs_league": "-3%"
+              },
+              {
+                "slice": "Putback",
+                "share": "3%",
+                "sd": "-0.6 SD",
+                "opponent_rank": 20,
+                "vs_league": "+3%"
+              },
+              {
+                "slice": "Off screen",
+                "share": "1%",
+                "sd": "-1.0 SD",
+                "opponent_rank": 21,
+                "vs_league": "+9%"
+              }
+            ],
+            "driver": {
+              "slice": "Spot up",
+              "metric": "Spot up points allowed per 48",
+              "opponent_rank": 5,
+              "vs_league": "-9%",
+              "diet_share": "29%",
+              "contribution": "-3%",
+              "row": "sheet:play_types:Spotup:PTS",
+              "filter": "Play type: Spot up",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Traditional",
+            "component": {
+              "value": -0.052929,
+              "label": "-5% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [],
+            "driver": {
+              "slice": "Points",
+              "metric": "points allowed per 48",
+              "opponent_rank": 4,
+              "vs_league": "-5%",
+              "diet_share": null,
+              "row": "sheet:traditional:OPP_PTS",
+              "filter_match": "exact"
+            }
+          }
+        ]
+      },
+      {
+        "player": "Scottie Barnes",
+        "team": "TOR",
+        "opponent": "NYK",
+        "game": "TOR @ NYK",
+        "home": false,
+        "season_scoring": 18.1,
+        "score": { "value": -0.068889, "label": "-7% vs league (unfavourable)" },
+        "bases": [
+          {
+            "base": "Shot types",
+            "component": {
+              "value": -0.074637,
+              "label": "-7% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Less Than 10 ft",
+                "share": "54%",
+                "sd": "+0.6 SD",
+                "opponent_rank": 5,
+                "vs_league": "-12%"
+              },
+              {
+                "slice": "Pull-ups",
+                "share": "24%",
+                "sd": "+0.0 SD",
+                "opponent_rank": 12,
+                "vs_league": "-2%"
+              },
+              {
+                "slice": "Catch & shoot",
+                "share": "21%",
+                "sd": "-0.7 SD",
+                "opponent_rank": 23,
+                "vs_league": "+6%"
+              }
+            ],
+            "driver": {
+              "slice": "Less Than 10 ft",
+              "metric": "Less Than 10 ft points allowed per 48",
+              "opponent_rank": 5,
+              "vs_league": "-12%",
+              "diet_share": "54%",
+              "contribution": "-6%",
+              "row": "sheet:shot_types:Less Than 10 ft:PTS",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Shot zones",
+            "component": {
+              "value": -0.081553,
+              "label": "-8% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Restricted area",
+                "share": "35%",
+                "sd": "+0.5 SD",
+                "opponent_rank": 6,
+                "vs_league": "-9%"
+              },
+              {
+                "slice": "Paint (non-RA)",
+                "share": "28%",
+                "sd": "+0.9 SD",
+                "opponent_rank": 3,
+                "vs_league": "-22%"
+              },
+              {
+                "slice": "Mid-range",
+                "share": "17%",
+                "sd": "+1.1 SD",
+                "opponent_rank": 17,
+                "vs_league": "+0.2%"
+              },
+              {
+                "slice": "Above-break 3",
+                "share": "14%",
+                "sd": "-1.2 SD",
+                "opponent_rank": 20,
+                "vs_league": "+3%"
+              },
+              {
+                "slice": "Corner 3",
+                "share": "6%",
+                "sd": "-0.7 SD",
+                "opponent_rank": 24,
+                "vs_league": "+9%"
+              }
+            ],
+            "driver": {
+              "slice": "Paint (non-RA)",
+              "metric": "Paint (non-RA) field goals made allowed per 48",
+              "opponent_rank": 3,
+              "vs_league": "-22%",
+              "diet_share": "28%",
+              "contribution": "-6%",
+              "row": "sheet:shot_zones:In The Paint (Non-RA):FGM",
+              "filter": "Shot zone: Paint (Non-RA) Makes",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Play types",
+            "component": {
+              "value": -0.073269,
+              "label": "-7% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Transition",
+                "share": "23%",
+                "sd": "+0.8 SD",
+                "opponent_rank": 4,
+                "vs_league": "-9%"
+              },
+              {
+                "slice": "Spot up",
+                "share": "18%",
+                "sd": "-0.6 SD",
+                "opponent_rank": 14,
+                "vs_league": "-3%"
+              },
+              {
+                "slice": "PnR ball handler",
+                "share": "14%",
+                "sd": "-0.3 SD",
+                "opponent_rank": 20,
+                "vs_league": "+3%"
+              },
+              {
+                "slice": "Post up",
+                "share": "10%",
+                "sd": "+0.4 SD",
+                "opponent_rank": 14,
+                "vs_league": "-5%"
+              },
+              {
+                "slice": "Cut",
+                "share": "8%",
+                "sd": "+0.1 SD",
+                "opponent_rank": 2,
+                "vs_league": "-19%"
+              },
+              {
+                "slice": "Isolation",
+                "share": "8%",
+                "sd": "-0.1 SD",
+                "opponent_rank": 6,
+                "vs_league": "-19%"
+              },
+              {
+                "slice": "PnR roll man",
+                "share": "5%",
+                "sd": "-0.3 SD",
+                "opponent_rank": 15,
+                "vs_league": "-3%"
+              },
+              {
+                "slice": "Putback",
+                "share": "5%",
+                "sd": "-0.2 SD",
+                "opponent_rank": 1,
+                "vs_league": "-19%"
+              },
+              {
+                "slice": "Misc",
+                "share": "4%",
+                "sd": "-0.4 SD",
+                "opponent_rank": 4,
+                "vs_league": "-13%"
+              },
+              {
+                "slice": "Handoff",
+                "share": "2%",
+                "sd": "-1.1 SD",
+                "opponent_rank": 12,
+                "vs_league": "-5%"
+              },
+              {
+                "slice": "Off screen",
+                "share": "1%",
+                "sd": "-1.0 SD",
+                "opponent_rank": 22,
+                "vs_league": "+9%"
+              }
+            ],
+            "driver": {
+              "slice": "Transition",
+              "metric": "Transition points allowed per 48",
+              "opponent_rank": 4,
+              "vs_league": "-9%",
+              "diet_share": "23%",
+              "contribution": "-2%",
+              "row": "sheet:play_types:Transition:PTS",
+              "filter": "Play type: Transition",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Traditional",
+            "component": {
+              "value": -0.046095,
+              "label": "-5% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [],
+            "driver": {
+              "slice": "Points",
+              "metric": "points allowed per 48",
+              "opponent_rank": 5,
+              "vs_league": "-5%",
+              "diet_share": null,
+              "row": "sheet:traditional:OPP_PTS",
+              "filter_match": "exact"
+            }
+          }
+        ]
+      },
+      {
+        "player": "Sion James",
+        "team": "CHA",
+        "opponent": "DET",
+        "game": "DET @ CHA",
+        "home": true,
+        "season_scoring": 5.4,
+        "score": { "value": -0.065884, "label": "-7% vs league (unfavourable)" },
+        "bases": [
+          {
+            "base": "Shot types",
+            "component": {
+              "value": -0.077663,
+              "label": "-8% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Catch & shoot",
+                "share": "56%",
+                "sd": "+1.5 SD",
+                "opponent_rank": 12,
+                "vs_league": "-5%"
+              },
+              {
+                "slice": "Less Than 10 ft",
+                "share": "34%",
+                "sd": "-0.5 SD",
+                "opponent_rank": 3,
+                "vs_league": "-13%"
+              },
+              {
+                "slice": "Pull-ups",
+                "share": "10%",
+                "sd": "-1.0 SD",
+                "opponent_rank": 3,
+                "vs_league": "-10%"
+              }
+            ],
+            "driver": {
+              "slice": "Less Than 10 ft",
+              "metric": "Less Than 10 ft points allowed per 48",
+              "opponent_rank": 3,
+              "vs_league": "-13%",
+              "diet_share": "34%",
+              "contribution": "-5%",
+              "row": "sheet:shot_types:Less Than 10 ft:PTS",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Shot zones",
+            "component": {
+              "value": -0.079257,
+              "label": "-8% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Above-break 3",
+                "share": "39%",
+                "sd": "+0.5 SD",
+                "opponent_rank": 7,
+                "vs_league": "-6%"
+              },
+              {
+                "slice": "Restricted area",
+                "share": "26%",
+                "sd": "-0.1 SD",
+                "opponent_rank": 2,
+                "vs_league": "-20%"
+              },
+              {
+                "slice": "Corner 3",
+                "share": "24%",
+                "sd": "+1.9 SD",
+                "opponent_rank": 14,
+                "vs_league": "-3%"
+              },
+              {
+                "slice": "Paint (non-RA)",
+                "share": "10%",
+                "sd": "-1.2 SD",
+                "opponent_rank": 19,
+                "vs_league": "+4%"
+              },
+              {
+                "slice": "Mid-range",
+                "share": "2%",
+                "sd": "-1.1 SD",
+                "opponent_rank": 4,
+                "vs_league": "-13%"
+              }
+            ],
+            "driver": {
+              "slice": "Restricted area",
+              "metric": "Restricted area field goals made allowed per 48",
+              "opponent_rank": 2,
+              "vs_league": "-20%",
+              "diet_share": "26%",
+              "contribution": "-5%",
+              "row": "sheet:shot_zones:Restricted Area:FGM",
+              "filter": "Shot zone: Restricted Area Makes",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Play types",
+            "component": {
+              "value": -0.053689,
+              "label": "-5% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [
+              {
+                "slice": "Spot up",
+                "share": "43%",
+                "sd": "+1.6 SD",
+                "opponent_rank": 5,
+                "vs_league": "-9%"
+              },
+              {
+                "slice": "Transition",
+                "share": "17%",
+                "sd": "-0.2 SD",
+                "opponent_rank": 7,
+                "vs_league": "-8%"
+              },
+              {
+                "slice": "PnR ball handler",
+                "share": "15%",
+                "sd": "-0.2 SD",
+                "opponent_rank": 10,
+                "vs_league": "-1%"
+              },
+              {
+                "slice": "PnR roll man",
+                "share": "6%",
+                "sd": "-0.2 SD",
+                "opponent_rank": 6,
+                "vs_league": "-8%"
+              },
+              {
+                "slice": "Misc",
+                "share": "6%",
+                "sd": "+0.1 SD",
+                "opponent_rank": 28,
+                "vs_league": "+16%"
+              },
+              {
+                "slice": "Handoff",
+                "share": "4%",
+                "sd": "-0.5 SD",
+                "opponent_rank": 13,
+                "vs_league": "-2%"
+              },
+              {
+                "slice": "Cut",
+                "share": "4%",
+                "sd": "-0.6 SD",
+                "opponent_rank": 12,
+                "vs_league": "-3%"
+              },
+              {
+                "slice": "Putback",
+                "share": "3%",
+                "sd": "-0.6 SD",
+                "opponent_rank": 20,
+                "vs_league": "+3%"
+              },
+              {
+                "slice": "Isolation",
+                "share": "2%",
+                "sd": "-1.1 SD",
+                "opponent_rank": 13,
+                "vs_league": "-0.7%"
+              }
+            ],
+            "driver": {
+              "slice": "Spot up",
+              "metric": "Spot up points allowed per 48",
+              "opponent_rank": 5,
+              "vs_league": "-9%",
+              "diet_share": "43%",
+              "contribution": "-4%",
+              "row": "sheet:play_types:Spotup:PTS",
+              "filter": "Play type: Spot up",
+              "filter_match": "exact"
+            }
+          },
+          {
+            "base": "Traditional",
+            "component": {
+              "value": -0.052929,
+              "label": "-5% vs league (unfavourable)",
+              "thin": false
+            },
+            "slices": [],
+            "driver": {
+              "slice": "Points",
+              "metric": "points allowed per 48",
+              "opponent_rank": 4,
+              "vs_league": "-5%",
+              "diet_share": null,
+              "row": "sheet:traditional:OPP_PTS",
+              "filter_match": "exact"
+            }
+          }
+        ]
+      }
+    ],
+    "excluded_thin": 74,
+    "limits": [
+      "Past game: no posted lines; players are those who appeared in the game.",
+      "Last 15 defense unavailable (no snapshot was taken for this past game).",
+      "Season defense is the completed season, so it includes games played after this date (hindsight).",
+      "Injury counts are players listed on the official NBA injury report by status; they say nothing about who plays (name the players with get_injuries).",
+      "Top 10 players by favourable and bottom 10 by unfavourable Season points (PTS) Matchup Score; a score of exactly 0 is in neither; each other market is ranked by its own get_slate call (`market`).",
+      "A low-confidence score is excluded from the ranking.",
+      "Each slice's opponent rank and % vs league come from its points row (without one, scored rows over possessions, then the furthest from league average); a slice with no such row has none.",
+      "Each driver's row ranks game logs on exactly the Matchup row's Season metric."
+    ]
+  }
+}

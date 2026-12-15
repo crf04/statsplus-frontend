@@ -1,0 +1,656 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<title>CourtAI Game-log card</title>
+<style>
+/* Shared by every StatsPlus card. Inlined into each card at serve time.
+   Host theme variables (MCP Apps hostContext) come first; the fallbacks only
+   apply outside a host. StatsPlus voice carried from the web app's theme.css:
+   monospace numerals, green/red only for vs-average and W/L, one amber accent. */
+:root {
+  --fg: var(--color-text-primary, #1f1e1d);
+  --muted: var(--color-text-secondary, #5e5d59);
+  --faint: var(--color-text-tertiary, #8a887f);
+  --line: var(--color-border-tertiary, rgba(127, 127, 127, 0.2));
+  --line-strong: var(--color-border-secondary, rgba(127, 127, 127, 0.38));
+  --tint: var(--color-background-secondary, rgba(127, 127, 127, 0.07));
+  --mono: var(--font-mono, ui-monospace, "SF Mono", Menlo, Consolas, monospace);
+  --up-rgb: 46, 150, 98;
+  --down-rgb: 194, 70, 70;
+  --up: rgb(var(--up-rgb));
+  --down: rgb(var(--down-rgb));
+  --amber: #c98a28;
+}
+:root[data-theme="dark"] { --up-rgb: 92, 190, 138; --down-rgb: 226, 110, 110; --amber: #e8a33d; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --up-rgb: 92, 190, 138; --down-rgb: 226, 110, 110; --amber: #e8a33d; }
+}
+html, body { margin: 0; background: transparent; }
+body {
+  font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
+  font-size: var(--font-text-sm-size, 14px);
+  line-height: var(--font-text-sm-line-height, 1.45);
+  color: var(--fg);
+  -webkit-font-smoothing: antialiased;
+}
+.card { padding: 14px 16px 12px; }
+.empty { color: var(--muted); padding: 14px 16px; }
+
+/* Header: title left, brand + context right. */
+.head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; }
+.title { font-size: var(--font-heading-sm-size, 16px); font-weight: var(--font-weight-semibold, 600); }
+.sub { color: var(--muted); font-size: var(--font-text-xs-size, 12px); }
+.brand { font-size: 11px; font-weight: var(--font-weight-semibold, 600); letter-spacing: 0.02em; color: var(--faint); white-space: nowrap; }
+.brand::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); margin-right: 5px; vertical-align: 1px; }
+.fixture { color: var(--amber); font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase; margin-left: 6px; }
+/* A season chosen by name (crf04/statsplus#330), said under the title, line for line. */
+.season-choice { margin: 4px 0 0; color: var(--fg); font-size: var(--font-text-xs-size, 12px); }
+.season-choice::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); margin-right: 6px; vertical-align: 1px; }
+
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.up { color: var(--up); }
+.down { color: var(--down); }
+.pill { font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: var(--font-weight-semibold, 600); text-align: center; border-radius: var(--border-radius-sm, 6px); padding: 1px 6px; }
+.flag { display: inline-block; font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--faint); border: 1px solid var(--line-strong); border-radius: 4px; padding: 0 4px; line-height: 15px; }
+.rule { border-top: 1px solid var(--line); }
+.as-of { margin-top: 10px; padding-top: 8px; color: var(--muted); font-size: var(--font-text-xs-size, 12px); }
+.as-of p { margin: 4px 0 0; }
+.as-of summary { cursor: pointer; list-style: none; }
+.as-of summary::-webkit-details-marker { display: none; }
+.as-of summary::after { content: " ▸"; color: var(--faint); }
+.as-of[open] summary::after { content: " ▾"; }
+.as-of summary:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; border-radius: 3px; }
+.as-of .stale { color: var(--amber); font-weight: var(--font-weight-medium, 500); }
+.as-of p.warn { color: var(--fg); font-weight: var(--font-weight-medium, 500); }
+.as-of p.warn::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); margin-right: 6px; vertical-align: 1px; }
+
+  /* The web app's game-log view (MetricsDashboardRow + ChartComponent + PerformanceAverages), prototype F of
+     crf04/statsplus#384: the filters in words, the posted lines grouped by line, metrics for the charted stat,
+     one bar per game against a dashed gold line, then the other stats. */
+  :root { --gold: #a8730f; --surface: var(--color-background-primary, #faf9f5); }
+  :root[data-theme="dark"] { --gold: #e0a43a; --surface: var(--color-background-primary, #262624); }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --gold: #e0a43a; --surface: var(--color-background-primary, #262624); }
+  }
+  body { font-family: "Barlow", var(--font-sans, system-ui, -apple-system, sans-serif); }
+  .label { font-size: 10.5px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); }
+
+  .head { align-items: flex-start; flex-wrap: nowrap; gap: 10px; }
+  .who { display: flex; gap: 10px; align-items: center; min-width: 0; }
+  .avatar { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--gold); color: var(--gold); display: grid; place-items: center; font: 700 13px "Barlow Condensed", var(--font-sans, sans-serif); letter-spacing: 0.03em; }
+  .head .title { font: 700 18px/1.1 "Barlow Condensed", var(--font-sans, sans-serif); text-transform: uppercase; letter-spacing: 0.02em; overflow-wrap: anywhere; }
+  .head .sub { font-size: 11.5px; margin-top: 2px; }
+
+  /* Each applied filter is its own labelled chip; the count of games it keeps sits on the right. */
+  .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 12px; padding: 8px 10px; border-radius: 8px; background: var(--tint); }
+  .filters .label { margin-right: 3px; }
+  .filter { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 5px; min-width: 0; font-size: 12px; color: var(--muted); padding: 2px 8px; border: 1px solid var(--gold); border-radius: 6px; background: var(--surface); }
+  .filter b { color: var(--fg); font-weight: 600; }
+  .filter .k { font-size: 9.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); }
+  .filter.none { border-color: var(--line-strong); }
+  .teams { flex-basis: 100%; font: 10px var(--mono); color: var(--faint); letter-spacing: 0.03em; }
+  .count { margin-left: auto; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+  .count b { font-family: var(--mono); color: var(--fg); }
+
+  /* The posted lines (crf04/statsplus#274), one chip per line value with its best Over and Under. */
+  .posted { margin-top: 12px; font: 500 10.5px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
+  .posted .label { font-family: "Barlow", var(--font-sans, sans-serif); margin-right: 3px; }
+  .groups { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+  .grp, .src { font: inherit; color: var(--fg); background: none; cursor: pointer; border: 1px solid var(--line-strong); border-radius: 6px; white-space: nowrap; }
+  .grp { display: inline-flex; align-items: baseline; gap: 5px; padding: 3px 9px; font-size: 11.5px; max-width: 100%; }
+  .grp > b { font: 700 12px var(--mono); }
+  .grp.on { border-color: var(--gold); background: rgba(201, 138, 40, 0.1); }
+  .grp.on b { color: var(--gold); }
+  .grp.open { border-style: dashed; }
+  .src-name { font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .best { font: 10.5px var(--mono); color: var(--faint); padding-left: 6px; border-left: 1px solid var(--line-strong); }
+  .best b { font-weight: 600; color: var(--muted); margin-left: 1px; }
+  .caret { font-size: 8px; color: var(--faint); }
+  .ticker { display: flex; gap: 4px; margin-top: 6px; overflow-x: auto; }
+  .src { flex: none; padding: 2px 7px; font-size: 11px; }
+  .src.on { border-color: var(--gold); background: rgba(201, 138, 40, 0.1); }
+  .px { font: 10.5px var(--mono); color: var(--faint); }
+  .px .top { color: var(--gold); font-weight: 700; }
+  .hint { font-size: 10px; color: var(--faint); margin-top: 3px; }
+
+  .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 12px; border: 1px solid var(--line); border-radius: 8px; container-type: inline-size; }
+  .metric { position: relative; padding: 11px 14px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .metric + .metric { border-left: 1px solid var(--line); }
+  .metric .k { font-size: 10.5px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); }
+  .metric .v { font: 700 22px/1.15 var(--mono); color: var(--gold); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .metric .from { font-size: 12px; color: var(--muted); }
+  .corner { position: absolute; top: 10px; right: 10px; }
+  .recent { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+  .recent b { font-family: var(--mono); font-weight: 500; }
+  .chg { padding: 0 6px; border-radius: 999px; font: 10.5px var(--mono); color: var(--muted); background: var(--tint); }
+  .chg.up { background: rgba(var(--up-rgb), 0.14); }
+  .chg.down { background: rgba(var(--down-rgb), 0.14); }
+  @container (max-width: 440px) {
+    .metric { padding: 9px 8px; }
+    .metric .v { font-size: 17px; }
+    .metric .from { font-size: 11px; }
+    .corner { position: static; }
+  }
+
+  .chart { position: relative; margin-top: 8px; }
+  .chart svg { display: block; width: 100%; overflow: visible; }
+  .chart text { font-family: var(--mono); font-size: 9.5px; fill: var(--faint); }
+  .chart .grid { stroke: var(--line); stroke-width: 1; }
+  .chart .over { fill: rgba(var(--up-rgb), 0.72); }
+  .chart .under { fill: rgba(var(--down-rgb), 0.68); }
+  .chart .line { stroke: var(--gold); stroke-width: 1.5; stroke-dasharray: 5 4; }
+  /* Games counted against their own closing line: a tick across each bar (dashed where the game fell back to the season average). */
+  .chart .tick { stroke: var(--gold); stroke-width: 2.5; }
+  .chart .tick.avg { stroke-width: 1.5; stroke-dasharray: 4 3; }
+  /* A full-height hit area per game, so a short bar is as easy to hover as a tall one. */
+  .chart .hit { fill: transparent; }
+  .chart .hot { filter: brightness(1.18); }
+  .tip { position: absolute; z-index: 2; min-width: 120px; font: 500 11px/1.45 var(--mono); color: var(--fg); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 6px; padding: 6px 8px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18); white-space: nowrap; pointer-events: none; }
+  .tip .tip-h { font-weight: 700; margin-bottom: 2px; }
+  .tip .tip-v b { font-size: 13px; }
+  .tip .over { color: var(--up); }
+  .tip .under { color: var(--down); }
+  .tip .tip-o { color: var(--muted); }
+  .tag { position: absolute; max-width: calc(100% - 40px); overflow: hidden; text-overflow: ellipsis; font: 600 10px var(--mono); color: var(--gold); background: var(--surface); border: 1px solid var(--gold); border-radius: 4px; padding: 2px 6px; white-space: nowrap; pointer-events: none; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 12px; font-size: 11px; color: var(--muted); }
+  .legend i { display: inline-block; vertical-align: middle; margin-right: 5px; width: 18px; }
+  .legend .dash { border-top: 2px dashed var(--gold); }
+  .legend .tick { border-top: 2.5px solid var(--gold); }
+  .legend b { font-family: var(--mono); color: var(--gold); font-weight: 600; }
+
+  .others { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+  .other { display: flex; align-items: baseline; gap: 6px; padding: 5px 9px; border-radius: 6px; background: var(--tint); font-size: 12.5px; min-width: 0; }
+  .other .k { font-size: 10.5px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-right: auto; white-space: nowrap; }
+  .other b { font-family: var(--mono); }
+  .other i { font: normal 11px var(--mono); color: var(--faint); }
+  .others-note { margin-top: 4px; font-size: 10.5px; color: var(--faint); }
+  @media (max-width: 420px) {
+    .others { gap: 4px; }
+    .other { flex-direction: column; gap: 0; padding: 4px 8px; }
+    .other .k { margin: 0; }
+  }
+  /* An identity warning (a namesake, or a closest match) stays beside the title: the stats may not be the requested player's. */
+  .identity { margin: 4px 0 0; color: var(--fg); font-size: var(--font-text-xs-size, 12px); }
+  .identity::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); margin-right: 6px; vertical-align: 1px; }
+</style>
+</head>
+<body>
+<div id="root" class="empty">Loading game logs…</div>
+<script>
+  const fmt = (v) => (v === null || v === undefined ? "n/a" : (typeof v === "number" ? v.toFixed(1) : String(v)));
+  // The server rounds a change to one decimal, so ±0% is exactly a change of 0.0 (never green or red).
+  const fmtChg = (c) => {
+    if (c === null || c === undefined) return "";
+    if (Math.abs(c) < 0.05) return '<span class="chg">±0%</span>';
+    return `<span class="chg ${c > 0 ? "up" : "down"}"><span class="${c > 0 ? "up" : "down"}">${c > 0 ? "+" : "−"}${Math.abs(c).toFixed(1)}%</span></span>`;
+  };
+  // An American price as posted: +102, -118.
+  const odds = (p) => (p == null ? "–" : `${p > 0 ? "+" : ""}${p}`);
+  const initials = (n) => n.split(/\s+/).map((w) => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
+
+  // 2026-03-07 → 3/7/26, 3/7 and Sat, Mar 7.
+  const thru = (iso) => { const [y, m, d] = iso.split("-").map(Number); return `${m}/${d}/${String(y).slice(2)}`; };
+  const md = (iso) => { const [, m, d] = iso.split("-").map(Number); return `${m}/${d}`; };
+  const gameDay = (iso) => {
+    const [y, m, d] = iso.split("-").map(Number);
+    const wd = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+    return `${wd}, ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1]} ${d}`;
+  };
+
+  // A date label is 5 characters at most ("12/31"), about 29 px of 9.5 px monospace.
+  const LABEL_GAP = 34;
+  // The games whose date is labelled, newest first: walking back from the newest game, each label at least
+  // LABEL_GAP from the last one kept (after the edge clamp), so no two labels overlap.
+  function dateLabels(xs, lo, hi) {
+    const out = [];
+    for (let i = xs.length - 1; i >= 0; i--) {
+      const x = Math.min(hi, Math.max(lo, xs[i]));
+      if (!out.length || out[out.length - 1].x - x >= LABEL_GAP) out.push({ i, x });
+    }
+    return out;
+  }
+
+  const lineOf = (g, line) => (g.closing_line ? g.closing_line.value : line);
+  // The opponent's season rank in the charted stat, worded as the web app's tooltip words it, then its rank on each vs filter's row.
+  const rankOf = (g, metric) => [
+    ...(g.opp_rank != null && metric ? [[g.opp_rank, metric]] : []),
+    ...(g.vs_ranks || []).filter((r) => r.rank != null).map((r) => [r.rank, r.metric]),
+  ].map(([rank, name]) => `${window.sp.ordinal(rank)} of 30 ${window.sp.esc(name)}`).join(" · ");
+
+  // The hover card for one game: its opponent, the charted stat against the line it is counted against, then the rest of its row.
+  function tip(g, stat, line, others, perGame, metric) {
+    const { day, esc } = window.sp;
+    const v = g[stat], lv = lineOf(g, line);
+    let vs = "";
+    if (lv != null && v != null) {
+      const side = v > lv ? "over" : v < lv ? "under" : "";
+      const whose = g.closing_line ? ` · ${esc(g.closing_line.book)} close` : perGame ? " · season avg" : "";
+      vs = ` · <span class="${side}">${side ? side[0].toUpperCase() + side.slice(1) : "At"} ${lv}</span>${whose}`;
+    }
+    const rank = rankOf(g, metric) && ` · ${rankOf(g, metric)}`;
+    const rest = ["MIN", ...others].filter((k) => g[k] !== undefined)
+      .map((k) => `${k} ${/_PCT$/.test(k) && g[k] != null ? `${Math.round(g[k] * 100)}%` : fmt(g[k])}`);
+    return `<div class="tip-h">${day(g.date)} · ${g.home ? "vs" : "@"} ${esc(g.opp)}${rank}</div>`
+      + `<div class="tip-v"><b class="${v > (lv || 0) ? "over" : "under"}">${fmt(v)}</b> ${esc(stat)}${vs}</div>`
+      + `<div class="tip-o">${rest.join(" · ")}</div>`;
+  }
+
+  // `line` is the one line every game is counted against; a game with a closing_line is counted against that.
+  // `others` are the other stats of each game's row, listed in its hover card.
+  function chart(games, stat, line, tag, el, others = [], metric = null) {
+    const { day, esc } = window.sp;
+    const perGame = games.some((g) => g.closing_line);
+    const W = Math.max(260, el.clientWidth || 600), H = 190, L = 28, B = 20, T = 10;
+    const vals = games.map((g) => g[stat]).filter((v) => v != null);
+    const top = Math.max(...games.map((g) => lineOf(g, line) || 0), ...vals, 1);
+    let step = top > 20 ? 10 : 5;
+    while (top * 1.08 / step > 40) step *= 2; // a bad line can never mean thousands of ticks
+    const ymax = Math.ceil((top * 1.08) / step) * step;
+    const y = (v) => T + (H - T - B) * (1 - v / ymax);
+    const slot = (W - L) / games.length, bw = Math.min(44, Math.max(2, slot * 0.72));
+    const left = (i) => L + slot * i + (slot - bw) / 2;
+    let s = "", hits = "";
+    for (let t = 0; t <= ymax && t <= 100000; t += step) s += `<line class="grid" x1="${L}" x2="${W}" y1="${y(t)}" y2="${y(t)}"/><text x="${L - 6}" y="${y(t) + 3}" text-anchor="end">${t}</text>`;
+    games.forEach((g, i) => {
+      const x = left(i), v = g[stat] ?? 0, base = y(0), h = base - y(v), r = Math.min(6, bw / 4);
+      const rank = rankOf(g, metric) && ` (${rankOf(g, metric)})`;
+      const own = g.closing_line ? `, ${esc(g.closing_line.book)} closing line ${g.closing_line.value}` : "";
+      // Rounded at the top only, as the web app's bars are.
+      const d = h > r
+        ? `M${x.toFixed(1)},${base.toFixed(1)}V${(y(v) + r).toFixed(1)}Q${x.toFixed(1)},${y(v).toFixed(1)} ${(x + r).toFixed(1)},${y(v).toFixed(1)}H${(x + bw - r).toFixed(1)}Q${(x + bw).toFixed(1)},${y(v).toFixed(1)} ${(x + bw).toFixed(1)},${(y(v) + r).toFixed(1)}V${base.toFixed(1)}Z`
+        : `M${x.toFixed(1)},${base.toFixed(1)}V${y(v).toFixed(1)}H${(x + bw).toFixed(1)}V${base.toFixed(1)}Z`;
+      s += `<path class="${v > (lineOf(g, line) || 0) ? "over" : "under"}" data-i="${i}" d="${d}"/>`;
+      hits += `<rect class="hit" data-i="${i}" x="${(L + slot * i).toFixed(1)}" y="${T}" width="${slot.toFixed(1)}" height="${H - T - B}" aria-label="${day(g.date)} ${g.home ? "vs" : "@"} ${esc(g.opp)}${rank}: ${fmt(g[stat])} ${stat}, ${fmt(g.MIN)} MIN${own}"/>`;
+    });
+    for (const { i, x } of dateLabels(games.map((_, i) => left(i) + bw / 2), L + 16, W - 16)) {
+      s += `<text class="day" x="${x.toFixed(1)}" y="${H - 4}" text-anchor="middle">${md(games[i].date)}</text>`;
+    }
+    let label = "";
+    if (perGame) {
+      games.forEach((g, i) => {
+        const lv = lineOf(g, line);
+        if (lv == null) return;
+        const x = left(i);
+        s += `<line class="tick${g.closing_line ? "" : " avg"}" x1="${(x - 3).toFixed(1)}" x2="${(x + bw + 3).toFixed(1)}" y1="${y(lv)}" y2="${y(lv)}"/>`;
+      });
+    } else if (line != null) {
+      s += `<line class="line" x1="${L}" x2="${W}" y1="${y(line)}" y2="${y(line)}"/>`;
+      // The tag sits just above the line, or just below it when the line is near the top.
+      if (tag) label = `<div class="tag" style="left:${L + 6}px;top:${(y(line) > 26 ? y(line) - 22 : y(line) + 4).toFixed(1)}px">${tag}</div>`;
+    }
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${stat} by game against the chart line">${s}${hits}</svg>${label}<div class="tip" hidden></div>`;
+    // Hover (or tap) a game's column to see its card beside the bar, kept inside the chart's width.
+    const show = (e) => {
+      const hit = e.target.closest && e.target.closest(".hit");
+      const box = el.querySelector(".tip");
+      el.querySelectorAll(".hot").forEach((b) => b.classList.remove("hot"));
+      if (!hit) { box.hidden = true; return; }
+      const i = Number(hit.dataset.i), bar = el.querySelector(`path[data-i="${i}"]`);
+      if (bar) bar.classList.add("hot");
+      box.innerHTML = tip(games[i], stat, line, others, perGame, metric);
+      box.hidden = false;
+      // Above the bar when it fits there, otherwise beside it (right, or left near the edge), so it never hides the bar.
+      const scale = el.clientWidth / W, tw = box.offsetWidth, th = box.offsetHeight;
+      const x0 = left(i) * scale, x1 = (left(i) + bw) * scale, above = y(games[i][stat] ?? 0) * scale - th - 8;
+      const fit = (x) => Math.max(0, Math.min(el.clientWidth - tw, x));
+      const bx = above >= 0 ? fit((x0 + x1 - tw) / 2) : x1 + 8 + tw <= el.clientWidth ? x1 + 8 : fit(x0 - 8 - tw);
+      box.style.left = `${bx.toFixed(1)}px`;
+      box.style.top = `${Math.max(0, above).toFixed(1)}px`;
+    };
+    el.onpointermove = show;
+    el.onpointerdown = show;
+    el.onpointerleave = () => show({ target: el });
+  }
+  window.gameTip = tip;
+
+  // What the chart's one line is called on it: the source and game of a posted line, a named line as given.
+  function lineTag(d, view) {
+    const { esc } = window.sp;
+    if (d.line.source === "posted_line") return `${esc(view.provider || "")} ${view.line}${d.line.matchup ? ` · ${esc(d.line.matchup)}` : ""}`;
+    if (d.line.source === "user") return `Your line ${String(view.line)}`;
+    if (d.line.source === "season_average") return `Season avg ${fmt(view.line)}`;
+    return "";
+  }
+
+  // Games counted against closing lines: a tick per book list and, for any that fell back, the season average they used.
+  function closingLegend(d, line) {
+    const { esc } = window.sp;
+    if (d.line.source !== "closing") return "";
+    const n = d.line.season_average_games;
+    const avg = n ? `<span><i class="dash"></i>Season avg <b>${fmt(line)}</b> · ${n} ${n === 1 ? "game" : "games"}</span>` : "";
+    return `<div class="legend"><span><i class="tick"></i>Closing line <b>${d.line.books.map(esc).join(", ")}</b></span>${avg}</div>`;
+  }
+
+  function filterLabel(f) {
+    if (f.filter) return f.filter.split(/:\s*/)[1] || f.filter;
+    return f.metric;
+  }
+
+  // A rank range in plain words, on the 1-30 scale where 30 allows the most.
+  function rankWords([lo, hi]) {
+    const k = hi - lo + 1, teams = k === 1 ? "1 team that allows" : `${k} teams that allow`;
+    if (hi === 30 && lo > 1) return `${teams} the most`;
+    if (lo === 1 && hi < 30) return `${teams} the fewest`;
+    return `ranked ${lo}–${hi} of 30`;
+  }
+
+  // The Filters box: one labelled chip per applied filter, and how many of the season's games they keep.
+  function filtersBox(d) {
+    const { esc } = window.sp;
+    const a = d.applied, n = (d.games || []).length, of = d.season_averages && d.season_averages.games;
+    // The matched teams he faced: under the one rank filter, or on a line of their own under several.
+    const teams = (cls) => (a.teams_matched.length ? `<span class="${cls}">${a.teams_matched.map(esc).join(" ")}</span>` : "");
+    const chip = (k, v, extra = "") => `<span class="filter"><span class="k">${k}</span><b>${esc(v)}</b>${extra}</span>`;
+    const teammate = (t) => t.name || `closest match to "${t.closest_match_to}"`;
+    const chips = a.filters.map((f) => chip("Opp. defense", filterLabel(f), `<span>${rankWords(f.ranks)}</span>${a.filters.length === 1 ? teams("teams") : ""}`));
+    if (a.filters.length > 1) chips.push(teams("teams all"));
+    if (a.last_n) chips.push(chip("Last", `${a.last_n} games`));
+    if (a.location) chips.push(chip("Where", a.location.value === "home" ? "Home" : "Away"));
+    if (a.minutes) chips.push(chip("Minutes", `${a.minutes.low}–${a.minutes.high}`));
+    if (a.opponent) chips.push(chip("Opponent", a.opponent.tricode));
+    (a.with || []).forEach((t) => chips.push(chip("With", teammate(t))));
+    (a.without || []).forEach((t) => chips.push(chip("Without", teammate(t))));
+    (a.stats || []).forEach((s) => chips.push(chip("Stat", s.words)));
+    if (a.from_date) chips.push(chip("From", thru(a.from_date.date)));
+    if (!chips.length) chips.push('<span class="filter none"><b>All games</b></span>');
+    const count = of != null ? `<b>${n}</b> of ${of} games` : `<b>${n}</b> ${n === 1 ? "game" : "games"}`;
+    return `<div class="filters"><span class="label">Filters</span>${chips.join("")}<span class="count">${count} · ${esc(a.season)}${a.through ? ` thru ${thru(a.through)}` : ""}</span></div>`;
+  }
+
+  // The one line the chart counts games against: the season average the games without a closing line use, when games are counted against closing lines.
+  const chartLine = (d) => d.line.source === "closing" ? d.line.season_average_value
+    : d.display ? d.display.line : (d.season_averages ? d.season_averages[d.chart_stat] : null);
+
+  // Every provider and book posting the charted stat for the posted line's game, providers first.
+  const lineSources = (prices) => prices ? [
+    ...prices.providers.map((p) => ({ kind: "provider", key: p.provider, line: p.line, over: p.over, under: p.under })),
+    ...prices.books.map((b) => ({ kind: "book", key: b.book, line: b.line, over: b.over, under: b.under, stale: b.stale === true })),
+  ] : [];
+
+  // Python's round(q, 1): the exact binary value of q, a tie to the even tenth. toFixed(1) breaks a tie
+  // upward (1/16 is 6.25: Python 6.2, toFixed 6.3); toFixed(60) is q's exact decimal expansion below 1000.
+  function round1(q) {
+    const [whole, frac] = q.toFixed(60).split(".");
+    if (/^\d50*$/.test(frac) && Number(frac[0]) % 2 === 0) return Number(`${whole}.${frac[0]}`);
+    return Number(q.toFixed(1));
+  }
+
+  // The server's count over one line: strictly greater, a missing stat counts as 0, oldest game first.
+  function overCounts(games, stat, line) {
+    const hits = (sample) => sample.filter((g) => (g[stat] ?? 0) > line).length;
+    const over = (sample) => `${hits(sample)}/${sample.length}`;
+    const recent = games.slice().reverse();
+    return {
+      over_line: over(games),
+      over_line_last5: over(recent.slice(0, 5)),
+      over_line_last10: over(recent.slice(0, 10)),
+      over_line_pct: games.length ? round1((hits(games) / games.length) * 100) : null,
+    };
+  }
+
+  // What the card draws for the posted line: its sources, the chosen one (by default the source the
+  // server names at its line), that line and the counts over it. With no choice the server's own counts stand.
+  function lineView(d, chosen) {
+    const sources = d.line.source === "posted_line" ? lineSources(d.line.prices) : [];
+    const fallback = { sources, selected: -1, line: chartLine(d), provider: d.line.provider, display: d.display };
+    if (!sources.length) return fallback;
+    const named = sources.findIndex((s) => s.key === d.line.provider && s.line === d.line.value);
+    if (chosen == null || !sources[chosen]) return { ...fallback, selected: named };
+    const s = sources[chosen];
+    return { sources, selected: chosen, line: s.line, provider: s.key, display: { ...d.display, line: s.line, ...overCounts(d.games || [], d.chart_stat, s.line) } };
+  }
+
+  // The sources grouped by the line they post, most sources first (ties in posting order), each source keeping its index.
+  function lineGroups(sources) {
+    const groups = [];
+    sources.forEach((s, i) => {
+      let g = groups.find((x) => x.line === s.line);
+      if (!g) groups.push((g = { line: s.line, sources: [] }));
+      g.sources.push({ ...s, i });
+    });
+    return groups.sort((a, b) => b.sources.length - a.sources.length);
+  }
+  // The highest American price on one side among a group's sources, or null when none prices that side; a book
+  // quote the server marks stale is never best (crf04/statsplus#496).
+  const bestPrice = (sources, side) => sources.reduce((best, s) => (!s.stale && s[side] != null && (best == null || s[side] > best) ? s[side] : best), null);
+
+  // One chip per line value with its best Over and Under; the open chip's sources in one scrolling row.
+  function postedLines(d, view, openLine) {
+    const { esc } = window.sp;
+    if (d.line.source !== "posted_line") return "";
+    const game = [d.line.matchup ? esc(d.line.matchup) : "", d.line.game_date ? gameDay(d.line.game_date) : ""].filter(Boolean).join(" · ");
+    const head = `<div class="posted"><span class="label">Posted lines</span> ${game}</div>`;
+    if (!view.sources.length) return head;
+    const groups = lineGroups(view.sources);
+    const chips = groups.map((g) => {
+      const bo = bestPrice(g.sources, "over"), bu = bestPrice(g.sources, "under");
+      const best = bo == null && bu == null ? "no prices"
+        : [bo != null ? `o<b>${odds(bo)}</b>` : "", bu != null ? `u<b>${odds(bu)}</b>` : ""].filter(Boolean).join(" ");
+      const who = g.sources.length === 1 ? esc(g.sources[0].key) : `${g.sources.length} sources`;
+      const open = g.line === openLine;
+      return `<button type="button" class="grp${g.line === view.line ? " on" : ""}${open ? " open" : ""}" data-group="${g.line}" aria-expanded="${open}"><b>${g.line}</b> <span class="src-name">${who}</span><span class="best">${best}</span><span class="caret">${open ? "▴" : "▾"}</span></button>`;
+    }).join("");
+    const open = groups.find((g) => g.line === openLine);
+    let row = "";
+    if (open) {
+      const bo = bestPrice(open.sources, "over"), bu = bestPrice(open.sources, "under");
+      const side = (s, p, best) => `<span${!s.stale && p != null && p === best ? ' class="top"' : ""}>${odds(p)}</span>`;
+      const srcs = open.sources.map((s) => `<button type="button" class="src${s.i === view.selected ? " on" : ""}" data-source="${s.i}" aria-pressed="${s.i === view.selected}"><span class="src-name">${esc(s.key)}</span> `
+        + (s.over == null && s.under == null ? `<span class="px">no price${s.stale ? " stale" : ""}</span>` : `<span class="px">o${side(s, s.over, bo)} u${side(s, s.under, bu)}${s.stale ? " stale" : ""}</span>`)
+        + "</button>").join("");
+      row = `<div class="ticker" role="group" aria-label="Sources posting ${open.line}">${srcs}</div><div class="hint">Best price per side in gold. Tap a source to count its line. American odds as posted.</div>`;
+    }
+    return `${head}<div class="groups" role="group" aria-label="Posted lines by line, best American odds as posted">${chips}</div>${row}`;
+  }
+
+  // "L5 4/5 · L10 8/10", each window named by its own game count; one tally when both windows hold every game.
+  function recent(l5, l10) {
+    const tally = (t) => `L${t.split("/")[1]} <b>${t}</b>`;
+    if (!l5) return "";
+    return l10 && l10 !== l5 ? `${tally(l5)} · ${tally(l10)}` : tally(l5);
+  }
+
+  let last = null, chosen = null, openLine = null;
+  window.chooseLineSource = (i) => { chosen = i; window.renderCard(last); };
+  const drawChart = (d, el) => { const view = lineView(d, chosen); chart(d.games, d.chart_stat, view.line, lineTag(d, view), el, [...d.markets.filter((k) => k !== d.chart_stat), ...(d.companions || [])], d.opp_rank_metric); };
+  window.renderCard = function (d) {
+    const { esc } = window.sp;
+    const root = document.getElementById("root");
+    if (!d || !d.applied) { root.className = "empty"; root.innerHTML = `No game-log data.${window.sp.asOf(d)}`; return; }
+    if (d !== last) { chosen = null; openLine = null; }
+    last = d;
+    root.onclick = (e) => {
+      const t = e.target.closest && e.target.closest("[data-source],[data-group]");
+      if (!t) return;
+      if (t.dataset.group != null) {
+        const line = Number(t.dataset.group);
+        openLine = openLine === line ? null : line;
+        window.renderCard(last);
+        return;
+      }
+      // Redrawing rebuilds the source row; keep it scrolled where it was so the chosen source stays in view.
+      const x = t.parentNode.scrollLeft;
+      window.chooseLineSource(Number(t.dataset.source));
+      const row = root.querySelector(".ticker");
+      if (row) row.scrollLeft = x;
+    };
+    root.className = "card";
+    const stat = d.chart_stat;
+    const avg = d.averages, season = d.season_averages, disp = d.display;
+    const games = d.games || [], n = games.length;
+    const name = d.player.name || `closest match to "${d.player.closest_match_to}"`;
+    const header = `
+      <div class="head">
+        <div class="who"><span class="avatar">${esc(initials(d.player.name || d.player.closest_match_to || ""))}</span><div><div class="title">${esc(name)}</div><div class="sub">${esc(stat)} game logs${d.player.team ? ` · ${esc(d.player.team)}` : ""}</div></div></div>
+        <div class="brand">CourtAI</div>
+      </div>${d.player.identity_warning ? `<p class="identity">${esc(d.player.identity_warning)}</p>` : ""}${window.sp.seasonChoice(d)}
+      ${filtersBox(d)}`;
+    if (!n) {
+      const seasonLine = season
+        ? `His season: ${[stat, ...d.markets.filter((k) => k !== stat), "MIN"].map((k) => `${k} ${fmt(season[k])}`).join(" · ")}.`
+        : "";
+      root.innerHTML = `${header}
+        <p class="sub" style="margin:12px 0 0">No games match. ${seasonLine}</p>
+        ${window.sp.asOf(d)}`;
+      return;
+    }
+    const view = lineView(d, chosen);
+    const p36 = disp ? disp.per36[stat] : null;
+    const sp36 = disp ? disp.season_per36[stat] : null;
+    const line = view.line, counts = view.display || {};
+    const others = disp
+      ? [...d.markets.filter((k) => k !== stat), "MIN"].map((k) => {
+          const o = disp.others[k];
+          const cls = o.direction === "up" ? "up" : o.direction === "down" ? "down" : "";
+          return `<div class="other"><span class="k">${k}${k === "MIN" ? "" : " /36"}</span><b class="${cls}">${fmt(o.current)}</b><i>${fmt(o.season)}</i></div>`;
+        }).join("")
+      : "";
+    root.innerHTML = `${header}
+      ${postedLines(d, view, openLine)}
+      <div class="metrics">
+        <div class="metric"><div class="k">${esc(stat)} avg</div><div class="v">${fmt(avg ? avg[stat] : null)}</div><div class="from">from <b>${fmt(season ? season[stat] : null)}</b></div><span class="corner">${fmtChg(disp ? disp.raw_change_pct : null)}</span></div>
+        <div class="metric"><div class="k">Per-36</div><div class="v">${fmt(p36)}</div><div class="from">from <b>${fmt(sp36)}</b></div><span class="corner">${fmtChg(disp ? disp.per36_change_pct : null)}</span></div>
+        <div class="metric"><div class="k">${d.line.source === "season_average" ? "Over avg" : "Hit rate"}</div><div class="v">${counts.over_line || "n/a"}</div><div class="from">${counts.over_line_pct != null ? fmt(counts.over_line_pct) + "%" : "n/a"}</div><span class="corner recent">${recent(counts.over_line_last5, counts.over_line_last10)}</span></div>
+      </div>
+      ${closingLegend(d, line)}
+      <div class="chart" id="chart"></div>
+      ${d.line.split_note ? `<div class="others-note split-note">${esc(d.line.split_note)}</div>` : ""}
+      ${others ? `<div class="others">${others}</div><div class="others-note">Filtered vs season, per 36 minutes (MIN per game).</div>` : ""}
+      ${window.sp.asOf(d)}`;
+    drawChart(d, document.getElementById("chart"));
+  };
+  // Redraw the chart when the host resizes the card's width.
+  let lastW = 0;
+  new ResizeObserver(() => {
+    const el = document.getElementById("chart");
+    if (last && el && last.games && last.games.length && el.clientWidth !== lastW) {
+      lastW = el.clientWidth;
+      drawChart(last, el);
+    }
+  }).observe(document.body);
+</script>
+<script>
+// Shared by every StatsPlus card. Inlined into each card at serve time.
+// Minimal MCP Apps View bridge (spec 2026-01-26): JSON-RPC 2.0 over
+// postMessage. Only what a display-only card needs (#83): the ui/initialize
+// handshake, host theming, tool results and size reports. Each card defines
+// window.renderCard(structuredContent, meta) before this script runs; `meta` is the result's
+// `_meta`, which carries card-only data (the Targets and Backtest cards' per-game record).
+(function () {
+  const PROTOCOL = "2026-01-26";
+  let nextId = 1;
+  const pending = new Map();
+  const send = (msg) => window.parent.postMessage({ jsonrpc: "2.0", ...msg }, "*");
+  const request = (method, params) => new Promise((resolve, reject) => {
+    const id = nextId++;
+    pending.set(id, { resolve, reject });
+    send({ id, method, params });
+  });
+  const notify = (method, params) => send({ method, params });
+
+  function applyHost(ctx) {
+    if (!ctx) return;
+    const root = document.documentElement;
+    const vars = ctx.styles && ctx.styles.variables;
+    if (vars) for (const [k, v] of Object.entries(vars)) if (v) root.style.setProperty(k, v);
+    if (ctx.theme) { root.dataset.theme = ctx.theme; root.style.colorScheme = ctx.theme; }
+  }
+
+  window.addEventListener("message", (event) => {
+    if (event.source !== window.parent) return;
+    const msg = event.data;
+    if (!msg || msg.jsonrpc !== "2.0") return;
+    if (msg.id !== undefined && !msg.method && pending.has(msg.id)) {
+      const { resolve, reject } = pending.get(msg.id);
+      pending.delete(msg.id);
+      msg.error ? reject(msg.error) : resolve(msg.result);
+    } else if (msg.method === "ui/notifications/tool-result") {
+      window.renderCard(msg.params && msg.params.structuredContent, msg.params && msg.params._meta);
+    } else if (msg.method === "ui/notifications/host-context-changed") {
+      applyHost(msg.params);
+    } else if (msg.method === "ui/resource-teardown" && msg.id !== undefined) {
+      send({ id: msg.id, result: {} });
+    } else if (msg.id !== undefined && msg.method) {
+      send({ id: msg.id, error: { code: -32601, message: "Method not found" } });
+    }
+  });
+
+  // -1, so an empty card (height 0) still reports its size once instead of leaving the host's default.
+  let lastHeight = -1;
+  new ResizeObserver(() => {
+    const height = Math.ceil(document.documentElement.getBoundingClientRect().height);
+    if (height !== lastHeight) { lastHeight = height; notify("ui/notifications/size-changed", { height }); }
+  }).observe(document.documentElement);
+
+  request("ui/initialize", {
+    appInfo: { name: document.title || "CourtAI card", version: "0.1.0" },
+    appCapabilities: {},
+    protocolVersion: PROTOCOL,
+  }).then((result) => {
+    applyHost(result && result.hostContext);
+    notify("ui/notifications/initialized", {});
+  });
+})();
+
+// Formatting helpers shared by the cards.
+window.sp = {
+  esc: (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])),
+  minus: (s) => String(s).replace(/^-/, "−"),
+  // Same as the tool text (vocabulary._percent): one decimal below 1% so a small score never reads as "−0%".
+  pct: (v) => {
+    const p = v * 100;
+    if (window.sp.fixed(Math.abs(p), 1) === "0.0") return "0%";
+    return `${p > 0 ? "+" : "−"}${window.sp.fixed(Math.abs(p), Math.abs(p) < 0.95 ? 1 : 0)}%`;
+  },
+  // Python's format(a, f".{d}f") for 0 <= a < 1e21 and d <= 1 (card percents): round the exact binary value
+  // half to even, where toFixed rounds ties up. Below 0.01 it is zero at d <= 1, and toPrecision would go exponential.
+  fixed: (a, d) => {
+    if (a < 0.01) return (0).toFixed(d);
+    const [whole, frac = ""] = a.toPrecision(60).split(".");
+    const rest = frac.slice(d);
+    let n = BigInt(whole + frac.slice(0, d));
+    const tail = rest.slice(1).replace(/0+$/, "");
+    if (rest[0] > "5" || (rest[0] === "5" && (tail !== "" || n % 2n === 1n))) n += 1n;
+    const s = n.toString().padStart(d + 1, "0");
+    return d ? `${s.slice(0, -d)}.${s.slice(-d)}` : s;
+  },
+  ordinal: (n) => { const s = ["th", "st", "nd", "rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); },
+  // The web app's Selection-card wash: greener up, redder down, capped alpha.
+  wash: (v) => {
+    if (Math.round(v * 100) === 0) return "";
+    const a = Math.min(0.5, 0.12 + Math.abs(v) * 2.5).toFixed(2);
+    return `background: rgba(var(${v > 0 ? "--up-rgb" : "--down-rgb"}), ${a})`;
+  },
+  day: (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+  // The sentence the footer addresses to Claude (provenance.STALE_ADVICE): a card never shows it.
+  STALE_ADVICE: "State this once, in a closing line of any answer that uses them.",
+  // The as-of footer as one line (crf04/statsplus#155): "Data as of Aug 21 · stale" from the server's
+  // structured `data_age` (its oldest date and the backend's fresh/stale verdict, never read from the
+  // prose). Tapping it opens the tool text's own footer lines (`data_as_of`), verbatim but for the
+  // sentence addressed to Claude. Nothing from an older backend that sends no provenance.
+  asOf: (d) => {
+    const { esc, STALE_ADVICE } = window.sp;
+    const lines = d && Array.isArray(d.data_as_of) ? d.data_as_of : [];
+    if (!lines.length) return "";
+    const age = d.data_age || {};
+    const date = age.as_of
+      ? new Date(`${age.as_of}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })
+      : null;
+    const state = age.state === "stale" ? ' <span class="stale">· stale</span>' : age.state === "fresh" ? ' <span class="fresh">· fresh</span>' : "";
+    const shown = lines.map((l) => l.replace(` ${STALE_ADVICE}`, "").replace(STALE_ADVICE, "").trim()).filter(Boolean);
+    const p = (l) => `<p${/^(Stale|Unavailable):/.test(l) ? ' class="warn"' : ""}>${esc(l)}</p>`;
+    return `<details class="as-of rule"><summary>${date ? `Data as of ${esc(date)}` : "Data age"}${state}</summary>${shown.map(p).join("")}</details>`;
+  },
+  // A season chosen by name (crf04/statsplus#330): the tool text's own `season_choice.words`, one line
+  // each (chosen, the default, any sample, each trailing input). Nothing when no season was chosen.
+  seasonChoice: (d) => (d && d.season_choice ? d.season_choice.words : [])
+    .map((w) => `<p class="season-choice">${window.sp.esc(w)}</p>`).join(""),
+  // Short Base labels for narrow cards (Slate and Matchup both show these).
+  SHORT: { "Shot types": "Shot", "Shot zones": "Zone", "Play types": "Play", "Assist locations": "Assist", "Traditional": "Trad" },
+};
+
+</script>
+</body>
+</html>

@@ -1,12 +1,4 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import snapshot from './matchupCardSnapshot.json';
-
-// The connector's own Matchup card: public/mcp-cards/matchup.html is the
-// `ui://` resource statsplus-mcp serves for get_matchup (crf04/statsplus-mcp
-// 59c5905), and the snapshot is the structuredContent of get_matchup(player=
-// "Cade Cunningham", opponent="CHA") against the production backend, captured
-// 2026-10-20, less one model directive in its footer (crf04/statsplus#147).
-export const CARD_SRC = '/mcp-cards/matchup.html';
 
 const PROTOCOL = '2026-01-26';
 const INITIAL_HEIGHT = 560;
@@ -33,7 +25,7 @@ const HOST_CONTEXT = {
  * sends the tool result once the card says it is ready, and sizes the frame
  * from the card's own size reports.
  */
-const MatchupCardFrame = () => {
+const ReplayCardFrame = ({ capture, title }) => {
   const frameRef = useRef(null);
   const [height, setHeight] = useState(INITIAL_HEIGHT);
 
@@ -51,27 +43,30 @@ const MatchupCardFrame = () => {
       if (msg.method === 'ui/initialize') {
         send({ id: msg.id, result: { protocolVersion: PROTOCOL, hostContext: HOST_CONTEXT } });
       } else if (msg.method === 'ui/notifications/initialized') {
-        send({ method: 'ui/notifications/tool-result', params: { structuredContent: snapshot } });
+        send({
+          method: 'ui/notifications/tool-result',
+          params: { structuredContent: capture.data, _meta: capture.meta },
+        });
       } else if (msg.method === 'ui/notifications/size-changed') {
         const next = Number(msg.params?.height);
-        if (next > 0) setHeight(next);
+        if (Number.isFinite(next) && next > 0) setHeight(next);
       }
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, []);
+  }, [capture]);
 
   return (
     <iframe
       ref={frameRef}
       className="connect-card-frame"
       data-theme="dark"
-      src={CARD_SRC}
-      title="CourtAI Matchup card: Cade Cunningham against Charlotte"
+      src={`/mcp-cards/${capture.card}.html`}
+      title={title}
       style={{ height }}
       sandbox="allow-scripts"
     />
   );
 };
 
-export default MatchupCardFrame;
+export default ReplayCardFrame;

@@ -318,7 +318,7 @@ test('Ask one question shows the clip poster and its tweet, and plays the video 
   // Escape closes a native dialog without the Close button; the video goes with it.
   await userEvent.click(within(clip).getByRole('button', { name: 'Play: CourtAI in a chat' }));
   expect(document.querySelector('dialog[open] video')).not.toBeNull();
-  fireEvent(document.querySelector('dialog'), new Event('close'));
+  fireEvent(document.querySelector('dialog[open]'), new Event('close'));
   expect(document.querySelector('video')).toBeNull();
 });
 

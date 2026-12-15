@@ -338,3 +338,56 @@ signedInTest('check recorded connector activity on demand', async ({ app, screen
   await screen.getByRole('button', 'Check activity').tap();
   await expect(screen.getByText(/Last successful call .*Oct 14, 2026/)).toBeVisible();
 });
+
+signedOutTest(
+  'recorded follow-ups draw the original interactive cards without calling the API',
+  async ({ app, screen, browser, api }) => {
+    await app.open('/connect');
+    const demo = screen.getByRole('region', 'Try CourtAI');
+    const select = (name: string) => demo.getByRole('button', name).tap();
+    const card = browser.frameLocator('#try figure iframe');
+    await select('Who was available?');
+    await expect(card.getByText(/Isaac Jones/).first()).toBeVisible();
+    await select('Did it hold up in past games?');
+    await expect(card.getByText('Cade Cunningham').first()).toBeVisible();
+    await expect(card.locator('svg rect.hit')).toHaveCount(21);
+
+    await select('Without Cade');
+    await expect(card.getByText('Daniss Jenkins').first()).toBeVisible();
+    await expect(card.locator('svg rect.hit')).toHaveCount(18);
+    await select('How did his minutes change?');
+    const layout = await browser.evaluate(() =>
+      window.innerWidth <= 520 ? '.only-phone' : '.only-desk',
+    );
+    await expect(card.locator(layout + ' [title="Daniss Jenkins"]')).toBeVisible();
+    await expect(card.getByText('GSW @ DET').first()).toBeVisible();
+    await select('Did his usage rise?');
+    await card.getByRole('button', 'Per 36').tap();
+    await expect(card.locator('button.sel[data-by="rate"]')).toBeVisible();
+    await select('How did he compare with his season?');
+    await expect(card.locator('svg[aria-label^="AST by game"]')).toBeVisible();
+
+    await select('Miami at Washington');
+    await expect(card.getByText("Kel'el Ware").first()).toBeVisible();
+    await select('How did similar players do?');
+    await expect(card.locator('.waffle li')).toHaveCount(201);
+    await card.locator('[data-grade$="|PTS/36"]').tap();
+    await expect(card.locator('[data-grade$="|PTS/36"]')).toHaveAttribute('aria-pressed', 'true');
+    await select('Who fits that profile?');
+    await expect(card.getByText("Kel'el Ware").first()).toBeVisible();
+    await expect(card.getByText('15 games').first()).toBeVisible();
+    await select('What do his game logs show?');
+    await expect(card.locator('svg rect.hit')).toHaveCount(26);
+    await select('Expand card');
+    const dialog = screen.getByRole('dialog', /Kel.el Ware/);
+    await expect(dialog).toBeVisible();
+    await expect(browser.frameLocator('dialog[open] iframe').locator('svg rect.hit')).toHaveCount(
+      26,
+    );
+    await dialog.getByRole('button', 'Close card').tap();
+    await expect(dialog).toHaveCount(0);
+    await select('Cade vs Charlotte');
+    await expect(card.getByText('Cade Cunningham').first()).toBeVisible();
+    expect(api.requests).toEqual([]);
+  },
+);

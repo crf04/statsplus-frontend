@@ -205,6 +205,12 @@ The `FG2A` value is two-point attempts (`FGA - 3PA`), and `/36` values use the p
 production divided by total minutes. Saved explicit preferences continue to control the displayed
 columns and grading column.
 
+The Minutes routes (crf04/statsplus#534) serve two stored documents, trimmed to three games each from
+the owner's real reads: 2026-12-14 before tip (no actual minutes, no score) and 2026-12-10 finished
+(each team's `happened` case carries actual minutes; the others carry none). The index is derived
+from those documents as the backend derives it, so `record` is 2026-12-10's score alone. Any other
+date is `404 not_found`; a malformed one `400 invalid_input`.
+
 Jest runs in a fixed timezone east of UTC (`TZ=Asia/Tokyo` in the `test` scripts). A date the
 product reads in UTC is only observably read in UTC when the machine reading it is somewhere else,
 so anything asserting a calendar day should use an instant near midnight UTC.

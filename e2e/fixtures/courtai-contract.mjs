@@ -3,6 +3,8 @@ import reportFixture from './report.json' with { type: 'json' };
 import blockReportFixture from './report-blocks.json' with { type: 'json' };
 import unscheduledMatchupFixture from './unscheduled-matchup.json' with { type: 'json' };
 import unscheduledMatchup2627Fixture from './unscheduled-matchup-2026-27.json' with { type: 'json' };
+import minutesFinishedSlate from './minutes-2026-12-10.json' with { type: 'json' };
+import minutesTonightSlate from './minutes-2026-12-14.json' with { type: 'json' };
 
 export const E2E_AUTH_STORAGE_KEY = 'courtai:e2e-authenticated';
 export const E2E_ADMIN_STORAGE_KEY = 'courtai:e2e-admin';
@@ -3222,6 +3224,39 @@ const refuseFallback = (route) =>
     },
   });
 
+/*
+ * Minutes Slates (crf04/statsplus#534): the 2026-12-10 (finished) and
+ * 2026-12-14 (before tip) documents, trimmed to three games each. The index is
+ * derived from the stored documents as the backend derives it, so its counts
+ * and record cannot drift from the documents it lists.
+ */
+export const minutesSlates = [minutesTonightSlate, minutesFinishedSlate];
+const weightedMiss = (scores, key, players) =>
+  players === 0
+    ? null
+    : Math.round((scores.reduce((sum, s) => sum + s[key] * s.players, 0) / players) * 100) / 100;
+export const minutesIndexPayload = (slates = minutesSlates) => {
+  const scores = slates.map((slate) => slate.score).filter(Boolean);
+  const players = scores.reduce((sum, score) => sum + score.players, 0);
+  return {
+    dates: [...slates]
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .map((slate) => ({
+        date: slate.date,
+        games: slate.games.length,
+        flags: slate.flags.length,
+        score: slate.score,
+      })),
+    record: {
+      players,
+      read: weightedMiss(scores, 'read', players),
+      l5: weightedMiss(scores, 'l5', players),
+      flags: scores.reduce((sum, score) => sum + score.flags, 0),
+      flag_hits: scores.reduce((sum, score) => sum + score.flag_hits, 0),
+    },
+  };
+};
+
 const PUBLIC_ROUTES = new Set([
   '/api/games/slate',
   '/api/games/slate/edges',
@@ -3834,6 +3869,32 @@ export const installApiContract = async (page, overrides = {}, { waitlisted = fa
     if (override) {
       const response = typeof override === 'function' ? await override(request) : override;
       await fulfillOverride(route, response);
+      return;
+    }
+
+    if (url.pathname === '/api/minutes/slates' && request.method() === 'GET') {
+      await route.fulfill({ json: minutesIndexPayload() });
+      return;
+    }
+
+    if (url.pathname.startsWith('/api/minutes/slates/') && request.method() === 'GET') {
+      const date = url.pathname.slice('/api/minutes/slates/'.length);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        await route.fulfill({
+          status: 400,
+          json: { error: { code: 'invalid_input', message: 'date must be YYYY-MM-DD.' } },
+        });
+        return;
+      }
+      const slate = minutesSlates.find((stored) => stored.date === date);
+      await route.fulfill(
+        slate
+          ? { json: slate }
+          : {
+              status: 404,
+              json: { error: { code: 'not_found', message: 'No minutes slate for this date.' } },
+            },
+      );
       return;
     }
 

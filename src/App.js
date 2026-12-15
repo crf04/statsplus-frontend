@@ -20,6 +20,7 @@ const GameLogFilter = lazy(() => import('./GameLogFilter.js'));
 const SlatePage = lazy(() => import('./SlatePage'));
 const MatchupDetailPage = lazy(() => import('./matchups/MatchupDetailPage'));
 const OperationsPage = lazy(() => import('./operations/OperationsPage'));
+const MinutesPage = lazy(() => import('./minutes/MinutesPage'));
 const TargetsPage = lazy(() => import('./targets/TargetsPage'));
 const TargetDetailPage = lazy(() => import('./targets/TargetDetailPage'));
 const QueryReferencePage = lazy(() => import('./help/QueryReferencePage'));
@@ -82,6 +83,7 @@ function AppNav() {
             Search
           </NavLink>
           <NavLink to="/matchups">Matchups</NavLink>
+          {isAuthenticated && <NavLink to="/minutes">Minutes</NavLink>}
           <NavLink to="/targets">Targets</NavLink>
           <NavLink to="/research">Research</NavLink>
           <NavLink to="/connect">Connect</NavLink>
@@ -162,6 +164,7 @@ function SignedInShell() {
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/matchups" element={<SlatePage />} />
           <Route path="/matchups/:gameId" element={<MatchupDetailPage />} />
+          <Route path="/minutes" element={<MinutesPage />} />
           <Route path="/targets" element={<TargetsPage />} />
           <Route path="/targets/:targetId" element={<TargetDetailPage />} />
           <Route

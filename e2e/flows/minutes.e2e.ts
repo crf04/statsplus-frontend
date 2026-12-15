@@ -41,12 +41,16 @@ signedInTest(
       chi.getByRole('group', 'Norman Powell').getByRole('button', 'Sits'),
     ).toHaveAttribute('aria-pressed', 'true');
 
-    // The reason opens under the row.
+    // The reason opens under the row and closes again.
+    await expect(chi.getByText('season 14.2')).toHaveCount(0);
     await chi.getByRole('button', 'Jordan Hawkins Role').tap();
     await expect(chi.getByRole('button', 'Jordan Hawkins Role')).toHaveAttribute(
       'aria-expanded',
       'true',
     );
+    await expect(chi.getByText('season 14.2')).toBeVisible();
+    await chi.getByRole('button', 'Jordan Hawkins Role').tap();
+    await expect(chi.getByText('season 14.2')).toHaveCount(0);
 
     await screen.getByRole('button', 'Previous date').tap();
     await expect(browser).toHaveURL('/minutes?date=2026-12-10');

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, useNavigate } from 'react-router-dom';
 import finishedSlate from '../../e2e/fixtures/minutes-2026-12-10.json';
+import tonightSlate from '../../e2e/fixtures/minutes-2026-12-14.json';
 import MinutesPage from './MinutesPage';
 import { decodeMinutesSlate, fetchMinutesIndex, fetchMinutesSlate } from './minutesApi';
 
@@ -67,7 +68,113 @@ test('going back to an invalid date drops the slate read for the date after it',
   expect(screen.queryByRole('region', { name: 'NYK minutes' })).not.toBeInTheDocument();
 });
 
-test('shows actual minutes only for the case that happened', async () => {
+// A player's row: his name button's list item.
+const rowOf = (scope, name) => within(scope).getByRole('button', { name }).closest('li');
+
+test('sitting a questionable player strikes him out and shows who gains', async () => {
+  fetchMinutesSlate.mockResolvedValue(decodeMinutesSlate(tonightSlate));
+  renderAt('/minutes?date=2026-12-14');
+  const card = await screen.findByRole('article', { name: 'MIA @ CHI' });
+  fireEvent.click(within(card).getByRole('button', { name: /^Show bench/ }));
+  const chi = within(card).getByRole('region', { name: 'CHI minutes' });
+
+  expect(rowOf(chi, 'Jordan Hawkins')).toHaveTextContent(/↓166$/);
+  expect(within(rowOf(chi, 'Jordan Hawkins')).getByText('role')).toBeInTheDocument();
+  const powell = within(chi).getByRole('button', { name: 'Norman Powell sits' });
+  expect(powell).toHaveAttribute('aria-pressed', 'false');
+  expect(powell).toHaveTextContent('Q');
+
+  fireEvent.click(powell);
+  expect(powell).toHaveAttribute('aria-pressed', 'true');
+  expect(powell).toHaveTextContent('Sits');
+  expect(rowOf(chi, 'Norman Powell')).toHaveTextContent(/Sits–$/);
+  // The gold gain replaces his red gap while Powell sits.
+  expect(rowOf(chi, 'Jordan Hawkins')).toHaveTextContent(/↑1420$/);
+  expect(rowOf(chi, 'Buddy Hield')).toHaveTextContent(/↑222$/);
+  expect(rowOf(chi, 'Nic Claxton')).toHaveTextContent(/Claxton20$/);
+
+  fireEvent.click(powell);
+  expect(rowOf(chi, 'Norman Powell')).toHaveTextContent(/Q28$/);
+  expect(rowOf(chi, 'Jordan Hawkins')).toHaveTextContent(/↓166$/);
+});
+
+test('the bench opens and closes for both teams at once', async () => {
+  fetchMinutesSlate.mockResolvedValue(decodeMinutesSlate(tonightSlate));
+  renderAt('/minutes?date=2026-12-14');
+  const card = await screen.findByRole('article', { name: 'MIA @ CHI' });
+  const toggle = within(card).getByRole('button', { name: 'Show bench 6 · 6' });
+  expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  expect(within(card).queryByRole('button', { name: 'Dru Smith' })).not.toBeInTheDocument();
+  expect(within(card).queryByRole('button', { name: 'Jordan Hawkins' })).not.toBeInTheDocument();
+  expect(within(card).getByRole('button', { name: 'Davion Mitchell' })).toBeInTheDocument();
+
+  fireEvent.click(toggle);
+  expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  expect(toggle).toHaveTextContent('Hide bench');
+  expect(within(card).getByRole('button', { name: 'Dru Smith' })).toBeInTheDocument();
+  expect(within(card).getByRole('button', { name: 'Jordan Hawkins' })).toBeInTheDocument();
+
+  fireEvent.click(toggle);
+  expect(toggle).toHaveTextContent('Show bench 6 · 6');
+  expect(within(card).queryByRole('button', { name: 'Dru Smith' })).not.toBeInTheDocument();
+});
+
+test('a Biggest changes card opens that player on his game card', async () => {
+  fetchMinutesSlate.mockResolvedValue(decodeMinutesSlate(tonightSlate));
+  renderAt('/minutes?date=2026-12-14');
+  const changes = await screen.findByRole('region', { name: 'Biggest changes 4' });
+  expect(
+    within(changes)
+      .getAllByRole('button')
+      .map((card) => card.getAttribute('aria-label')),
+  ).toEqual([
+    'Allen Graves: 15 tonight vs 23 usual',
+    'Jock Landale: 18 tonight vs 12 usual',
+    'Noa Essengue: 13 tonight vs 18 usual',
+    'Jamison Battle: 19 tonight vs 24 usual',
+  ]);
+  const card = screen.getByRole('article', { name: 'TOR @ CHA' });
+  expect(within(card).queryByRole('button', { name: 'Allen Graves' })).not.toBeInTheDocument();
+
+  fireEvent.click(within(changes).getByRole('button', { name: /^Allen Graves/ }));
+  expect(within(card).getByRole('button', { name: 'Hide bench' })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+  const graves = within(card).getByRole('button', { name: 'Allen Graves' });
+  expect(graves).toHaveAttribute('aria-expanded', 'true');
+  expect(graves.closest('li')).toHaveClass('is-focus');
+  expect(graves.closest('li')).toHaveTextContent(
+    'Projected 15 · averaged 23 his last 5 games (8 fewer)Likely range',
+  );
+});
+
+test('With news keeps only games with a questionable or flagged player', async () => {
+  // Quiet TOR @ CHA: nobody questionable and every read at his last five.
+  const doc = clone(tonightSlate);
+  ['TOR', 'CHA'].forEach((code) => {
+    const players = doc.teams[code].scenarios[0].players.map((player) => ({
+      ...player,
+      l5: player.min,
+    }));
+    doc.teams[code] = { questionable: [], happened: null, scenarios: [{ if: {}, players }] };
+  });
+  doc.swings = doc.swings.filter((swing) => !['TOR', 'CHA'].includes(swing.team));
+  fetchMinutesSlate.mockResolvedValue(decodeMinutesSlate(doc));
+  renderAt('/minutes?date=2026-12-14');
+  await screen.findByRole('article', { name: 'TOR @ CHA' });
+
+  fireEvent.click(screen.getByRole('button', { name: 'With news' }));
+  expect(screen.getByRole('button', { name: 'With news' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getAllByRole('article').map((card) => card.getAttribute('aria-label'))).toEqual([
+    'MIA @ CHI',
+    'ATL @ PHX',
+  ]);
+  fireEvent.click(screen.getByRole('button', { name: 'All 3' }));
+  expect(screen.getAllByRole('article')).toHaveLength(3);
+});
+
+test('a finished date shows actual minutes only for the case that happened', async () => {
   // OG Anunoby sat (scenario 1); a stray actual in the case where he played is not what happened.
   const doc = clone(finishedSlate);
   doc.teams.NYK.scenarios[0].players[0].actual = 30;
@@ -75,16 +182,24 @@ test('shows actual minutes only for the case that happened', async () => {
   renderAt('/minutes?date=2026-12-10');
 
   const nyk = await screen.findByRole('region', { name: 'NYK minutes' });
-  expect(within(nyk).getByRole('columnheader', { name: 'Actual' })).toBeInTheDocument();
+  expect(screen.getByRole('article', { name: 'NYK @ CHA' })).toHaveTextContent(/^NYK@CHAFinal/);
+  const anunoby = within(nyk).getByRole('button', { name: 'OG Anunoby sits' });
+  expect(anunoby).toHaveAttribute('aria-pressed', 'true');
+  expect(rowOf(nyk, 'Jalen Brunson')).toHaveTextContent(/played 36\.636$/);
 
-  fireEvent.click(
-    within(within(nyk).getByRole('group', { name: 'OG Anunoby' })).getByRole('button', {
-      name: 'Plays',
-    }),
-  );
-  expect(within(nyk).queryByRole('columnheader', { name: 'Actual' })).not.toBeInTheDocument();
+  fireEvent.click(anunoby);
+  expect(rowOf(nyk, 'Jalen Brunson')).toHaveTextContent(/Brunson35$/);
 
   // A team without questionable players has one case, and it happened.
   const cha = screen.getByRole('region', { name: 'CHA minutes' });
-  expect(within(cha).getByRole('columnheader', { name: 'Actual' })).toBeInTheDocument();
+  expect(rowOf(cha, 'Naz Reid')).toHaveTextContent(/played 35\.734$/);
+});
+
+test('a player who did not play shows DNP', async () => {
+  fetchMinutesSlate.mockResolvedValue(decodeMinutesSlate(finishedSlate));
+  renderAt('/minutes?date=2026-12-10');
+  const card = await screen.findByRole('article', { name: 'CHI @ ORL' });
+  fireEvent.click(within(card).getByRole('button', { name: /^Show bench/ }));
+  const chi = within(card).getByRole('region', { name: 'CHI minutes' });
+  expect(rowOf(chi, 'Jordan Hawkins')).toHaveTextContent(/played DNP/);
 });

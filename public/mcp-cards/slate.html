@@ -1,0 +1,316 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<title>CourtAI Slate card</title>
+<style>
+/* Shared by every StatsPlus card. Inlined into each card at serve time.
+   Host theme variables (MCP Apps hostContext) come first; the fallbacks only
+   apply outside a host. StatsPlus voice carried from the web app's theme.css:
+   monospace numerals, green/red only for vs-average and W/L, one amber accent. */
+:root {
+  --fg: var(--color-text-primary, #1f1e1d);
+  --muted: var(--color-text-secondary, #5e5d59);
+  --faint: var(--color-text-tertiary, #8a887f);
+  --line: var(--color-border-tertiary, rgba(127, 127, 127, 0.2));
+  --line-strong: var(--color-border-secondary, rgba(127, 127, 127, 0.38));
+  --tint: var(--color-background-secondary, rgba(127, 127, 127, 0.07));
+  --mono: var(--font-mono, ui-monospace, "SF Mono", Menlo, Consolas, monospace);
+  --up-rgb: 46, 150, 98;
+  --down-rgb: 194, 70, 70;
+  --up: rgb(var(--up-rgb));
+  --down: rgb(var(--down-rgb));
+  --amber: #c98a28;
+}
+:root[data-theme="dark"] { --up-rgb: 92, 190, 138; --down-rgb: 226, 110, 110; --amber: #e8a33d; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --up-rgb: 92, 190, 138; --down-rgb: 226, 110, 110; --amber: #e8a33d; }
+}
+html, body { margin: 0; background: transparent; }
+body {
+  font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
+  font-size: var(--font-text-sm-size, 14px);
+  line-height: var(--font-text-sm-line-height, 1.45);
+  color: var(--fg);
+  -webkit-font-smoothing: antialiased;
+}
+.card { padding: 14px 16px 12px; }
+.empty { color: var(--muted); padding: 14px 16px; }
+
+/* Header: title left, brand + context right. */
+.head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; }
+.title { font-size: var(--font-heading-sm-size, 16px); font-weight: var(--font-weight-semibold, 600); }
+.sub { color: var(--muted); font-size: var(--font-text-xs-size, 12px); }
+.brand { font-size: 11px; font-weight: var(--font-weight-semibold, 600); letter-spacing: 0.02em; color: var(--faint); white-space: nowrap; }
+.brand::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); margin-right: 5px; vertical-align: 1px; }
+.fixture { color: var(--amber); font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase; margin-left: 6px; }
+/* A season chosen by name (crf04/statsplus#330), said under the title, line for line. */
+.season-choice { margin: 4px 0 0; color: var(--fg); font-size: var(--font-text-xs-size, 12px); }
+.season-choice::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); margin-right: 6px; vertical-align: 1px; }
+
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.up { color: var(--up); }
+.down { color: var(--down); }
+.pill { font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: var(--font-weight-semibold, 600); text-align: center; border-radius: var(--border-radius-sm, 6px); padding: 1px 6px; }
+.flag { display: inline-block; font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--faint); border: 1px solid var(--line-strong); border-radius: 4px; padding: 0 4px; line-height: 15px; }
+.rule { border-top: 1px solid var(--line); }
+.as-of { margin-top: 10px; padding-top: 8px; color: var(--muted); font-size: var(--font-text-xs-size, 12px); }
+.as-of p { margin: 4px 0 0; }
+.as-of summary { cursor: pointer; list-style: none; }
+.as-of summary::-webkit-details-marker { display: none; }
+.as-of summary::after { content: " ▸"; color: var(--faint); }
+.as-of[open] summary::after { content: " ▾"; }
+.as-of summary:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; border-radius: 3px; }
+.as-of .stale { color: var(--amber); font-weight: var(--font-weight-medium, 500); }
+.as-of p.warn { color: var(--fg); font-weight: var(--font-weight-medium, 500); }
+.as-of p.warn::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); margin-right: 6px; vertical-align: 1px; }
+
+  /* Two leaderboards of players by one market's Season Matchup Score: most and least favourable. Each Base is one strip of his
+     Diet: segment width = his share, colour = what the opponent allows in that slice. */
+  .legend { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-top: 8px; font-size: 11px; color: var(--faint); }
+  .legend .grad { width: 90px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, rgba(var(--down-rgb), 0.7), var(--tint), rgba(var(--up-rgb), 0.75)); }
+  /* The two lists sit side by side once the card is wide enough for two columns of rows. */
+  .lists { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 24px; }
+  @media (min-width: 600px) { .lists { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .col { container-type: inline-size; min-width: 0; }
+  .section { margin-top: 12px; font-weight: var(--font-weight-semibold, 600); color: var(--fg); }
+  .list { margin: 6px 0 0; padding: 0; list-style: none; }
+  .item { display: grid; grid-template-columns: 20px minmax(0, 190px) 1fr 54px; gap: 0 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+  .rank { font-family: var(--mono); font-size: 12px; color: var(--faint); text-align: right; }
+  .who { min-width: 0; }
+  .name { font-weight: var(--font-weight-semibold, 600); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ctx { color: var(--muted); font-size: var(--font-text-xs-size, 12px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ctx .opp { font-family: var(--mono); color: var(--fg); }
+  .strips { display: grid; gap: 4px; min-width: 0; }
+  .strip { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 6px; align-items: center; }
+  .strip .bl { font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--faint); }
+  .seg { display: flex; height: 18px; border-radius: 4px; overflow: hidden; gap: 1px; background: var(--line); }
+  .seg > span { display: flex; align-items: center; justify-content: center; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 10px; color: var(--fg); padding: 0; }
+  /* No padding or min-width on the segment itself: its width is exactly its share. */
+  .seg > span > i { font-style: normal; min-width: 0; padding: 0 3px; overflow: hidden; text-overflow: ellipsis; }
+  /* The share of his Diet a trimmed answer leaves out, drawn so every listed slice keeps its true width. */
+  .seg > span.rest { background: var(--color-background-primary, transparent); color: var(--faint); }
+  .seg > span[data-tip] { cursor: default; }
+  .seg > span[data-tip]:hover { box-shadow: inset 0 0 0 1.5px var(--fg); }
+  /* Hover text for every segment, labelled or not: the host iframe shows no native title tooltip. */
+  .tip { position: fixed; z-index: 1; max-width: 240px; padding: 4px 7px; border-radius: 6px; pointer-events: none;
+    font-size: 11px; line-height: 1.35; color: var(--color-background-primary, #fff); background: var(--fg); }
+  .tip[hidden] { display: none; }
+  .item .pill { line-height: 26px; }
+  /* A narrow column (phone, or each half of a side-by-side card): the strips drop under the name and score. */
+  @container (max-width: 520px) {
+    .item { grid-template-columns: 16px minmax(0, 1fr) 50px; }
+    .strips { grid-column: 1 / -1; grid-row: 2; margin-top: 8px; }
+  }
+</style>
+</head>
+<body>
+<div id="root" class="empty">Loading Slate…</div>
+<div id="tip" class="tip" role="tooltip" hidden></div>
+<script>
+  // Short slice names for the labels inside segments; any other slice shows its first word.
+  const SLICE_SHORT = {
+    "Restricted area": "Rim", "Paint (non-RA)": "Paint", "Mid-range": "Mid", "Corner 3": "Corner 3",
+    "Above-break 3": "Arc 3", "Catch & shoot": "C&S", "Less Than 10 ft": "<10 ft", "Pull-ups": "Pull-up",
+    "PnR ball handler": "PnR BH", "PnR roll man": "Roll man", "Isolation": "Iso", "Post up": "Post",
+    "Spot up": "Spot up", "Transition": "Trans", "Off screen": "Off scr", "Putback": "Putback",
+  };
+  const LABEL_MIN_SHARE = 24; // a segment this wide (percent of his Diet) names its slice and share
+  // No footnotes (crf04/statsplus#155): the tool text keeps the season, the score rule and the limits;
+  // the card ends with the one-line data-age footer.
+  const num = (text) => (text == null ? null : parseFloat(String(text).replace("\u2212", "-")));
+  // Fill for what the opponent allows in a slice (percent vs league): green = more, red = less.
+  const soft = (p) => p == null ? "var(--tint)"
+    : `rgba(var(${p >= 0 ? "--up-rgb" : "--down-rgb"}), ${Math.min(0.8, 0.12 + Math.abs(p) / 28).toFixed(2)})`;
+  // One floating tip, placed above the hovered (or tapped) segment and kept inside the card's frame.
+  const showTip = (el) => {
+    const tip = document.getElementById("tip");
+    if (!el) { tip.hidden = true; return; }
+    tip.textContent = el.dataset.tip;
+    tip.hidden = false;
+    const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    const left = Math.max(4, Math.min(r.left + r.width / 2 - w / 2, document.documentElement.clientWidth - w - 4));
+    tip.style.left = `${left}px`;
+    tip.style.top = `${r.top - h - 6 >= 4 ? r.top - h - 6 : r.bottom + 6}px`;
+  };
+  document.addEventListener("pointerover", (e) => showTip(e.target.closest && e.target.closest("[data-tip]")));
+  document.addEventListener("pointerout", (e) => { if (!e.relatedTarget) showTip(null); }); // left the frame
+  window.addEventListener("scroll", () => showTip(null), true);
+  window.renderCard = function (d) {
+    const { esc, pct, day, wash, ordinal, SHORT } = window.sp;
+    const root = document.getElementById("root");
+    if (!d || !d.games) { root.className = "empty"; root.innerHTML = "No Slate data."; return; }
+    root.className = "card";
+    const bottom = d.bottom || [];
+    if (!d.top.length && !bottom.length) {
+      root.innerHTML = `<div class="head"><div class="title">${esc(day(d.date))} Slate</div><div class="brand">CourtAI</div></div>${window.sp.seasonChoice(d)}
+        <div class="sub">${esc(d.score_window)} ${esc(d.market)} Matchup Score</div>
+        <p class="sub">${d.games.length ? `${d.games.length} games, but no scores that are not low confidence or exactly 0.` : "No games on this date."}</p>${window.sp.asOf(d)}`;
+      return;
+    }
+    const seg = (s, opp) => {
+      const share = num(s.share), vs = num(s.vs_league);
+      const rank = s.opponent_rank == null ? "no opponent row" : `${esc(opp)} ${ordinal(s.opponent_rank)} (${esc(s.vs_league)} vs league)`;
+      const label = share > LABEL_MIN_SHARE ? `<i>${esc(SLICE_SHORT[s.slice] || s.slice.split(" ")[0])} ${esc(s.share)}</i>` : "";
+      return `<span style="flex:${share};background:${soft(vs)}" data-tip="${esc(s.slice)}: ${esc(s.share)} of his ${esc(s.share_of || "Diet")} · ${rank}">${label}</span>`;
+    };
+    // A trimmed answer (d.diet_slices) lists only his largest slices: the rest of his Diet is one neutral segment.
+    const rest = (slices) => {
+      const left = +(100 - slices.reduce((sum, s) => sum + num(s.share), 0)).toFixed(1);
+      if (!d.diet_slices || !(left > 0)) return "";
+      const label = left > LABEL_MIN_SHARE ? `<i>other ${left}%</i>` : "";
+      return `<span class="rest" style="flex:${left}" data-tip="Other slices: ${left}% of his ${esc(slices[0].share_of || "Diet")}, not listed">${label}</span>`;
+    };
+    const items = (list) => list.map((t, i) => {
+      const strips = t.bases.filter((b) => b.slices.length).map((b) => `<div class="strip"><span class="bl">${esc(SHORT[b.base] || b.base)}</span><div class="seg">${b.slices.map((s) => seg(s, t.opponent)).join("")}${rest(b.slices)}</div></div>`).join("");
+      return `<li class="item">
+        <span class="rank">${i + 1}</span>
+        <div class="who">
+          <div class="name">${esc(t.player)}</div>
+          <div class="ctx">${esc(t.team)} ${t.home ? "vs" : "@"} <span class="opp">${esc(t.opponent)}</span>${t.season_scoring == null ? "" : ` · ${t.season_scoring.toFixed(1)} ppg`}</div>
+        </div>
+        <div class="strips">${strips}</div>
+        <span class="pill" style="${wash(t.score.value)}" title="${esc(t.score.label)}">${pct(t.score.value)}</span>
+      </li>`;
+    }).join("");
+    // FG3A/3PM/FG2A/FG2M: the Shot types bar is his share of 3PA or 2PA (crf04/statsplus#437).
+    const shareOf = [...d.top, ...bottom].flatMap((t) => t.bases.flatMap((b) => b.slices)).find((s) => s.share_of)?.share_of;
+    const section = (title, list) => `<div class="col"><div class="sub section">${title}</div>${list.length ? `<ol class="list">${items(list)}</ol>` : ""}</div>`;
+    root.innerHTML = `
+      <div class="head">
+        <div class="title">${esc(day(d.date))} Slate <span class="sub">${d.game_count} games</span></div>
+        <div class="brand">CourtAI</div>
+      </div>${window.sp.seasonChoice(d)}
+      <div class="sub">${esc(d.score_window)} ${esc(d.market)} Matchup Score · each bar is his Diet in that Base${shareOf ? ` (Shot types: his ${esc(shareOf)})` : ""}</div>
+      <div class="legend"><span>Width = his share · colour = opponent allows</span><span>less</span><span class="grad"></span><span>more than league</span>${d.diet_slices ? `<span>· his ${d.diet_slices} largest slices per Base; blank = the rest of his Diet</span>` : ""}</div>
+      <div class="lists">
+        ${section(d.top.length ? `Most favourable · top ${d.top.length}` : "Most favourable · none", d.top)}
+        ${section(bottom.length ? `Least favourable · bottom ${bottom.length}` : "Least favourable · none", bottom)}
+      </div>
+      ${window.sp.asOf(d)}`;
+  };
+</script>
+<script>
+// Shared by every StatsPlus card. Inlined into each card at serve time.
+// Minimal MCP Apps View bridge (spec 2026-01-26): JSON-RPC 2.0 over
+// postMessage. Only what a display-only card needs (#83): the ui/initialize
+// handshake, host theming, tool results and size reports. Each card defines
+// window.renderCard(structuredContent, meta) before this script runs; `meta` is the result's
+// `_meta`, which carries card-only data (the Targets and Backtest cards' per-game record).
+(function () {
+  const PROTOCOL = "2026-01-26";
+  let nextId = 1;
+  const pending = new Map();
+  const send = (msg) => window.parent.postMessage({ jsonrpc: "2.0", ...msg }, "*");
+  const request = (method, params) => new Promise((resolve, reject) => {
+    const id = nextId++;
+    pending.set(id, { resolve, reject });
+    send({ id, method, params });
+  });
+  const notify = (method, params) => send({ method, params });
+
+  function applyHost(ctx) {
+    if (!ctx) return;
+    const root = document.documentElement;
+    const vars = ctx.styles && ctx.styles.variables;
+    if (vars) for (const [k, v] of Object.entries(vars)) if (v) root.style.setProperty(k, v);
+    if (ctx.theme) { root.dataset.theme = ctx.theme; root.style.colorScheme = ctx.theme; }
+  }
+
+  window.addEventListener("message", (event) => {
+    if (event.source !== window.parent) return;
+    const msg = event.data;
+    if (!msg || msg.jsonrpc !== "2.0") return;
+    if (msg.id !== undefined && !msg.method && pending.has(msg.id)) {
+      const { resolve, reject } = pending.get(msg.id);
+      pending.delete(msg.id);
+      msg.error ? reject(msg.error) : resolve(msg.result);
+    } else if (msg.method === "ui/notifications/tool-result") {
+      window.renderCard(msg.params && msg.params.structuredContent, msg.params && msg.params._meta);
+    } else if (msg.method === "ui/notifications/host-context-changed") {
+      applyHost(msg.params);
+    } else if (msg.method === "ui/resource-teardown" && msg.id !== undefined) {
+      send({ id: msg.id, result: {} });
+    } else if (msg.id !== undefined && msg.method) {
+      send({ id: msg.id, error: { code: -32601, message: "Method not found" } });
+    }
+  });
+
+  // -1, so an empty card (height 0) still reports its size once instead of leaving the host's default.
+  let lastHeight = -1;
+  new ResizeObserver(() => {
+    const height = Math.ceil(document.documentElement.getBoundingClientRect().height);
+    if (height !== lastHeight) { lastHeight = height; notify("ui/notifications/size-changed", { height }); }
+  }).observe(document.documentElement);
+
+  request("ui/initialize", {
+    appInfo: { name: document.title || "CourtAI card", version: "0.1.0" },
+    appCapabilities: {},
+    protocolVersion: PROTOCOL,
+  }).then((result) => {
+    applyHost(result && result.hostContext);
+    notify("ui/notifications/initialized", {});
+  });
+})();
+
+// Formatting helpers shared by the cards.
+window.sp = {
+  esc: (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])),
+  minus: (s) => String(s).replace(/^-/, "−"),
+  // Same as the tool text (vocabulary._percent): one decimal below 1% so a small score never reads as "−0%".
+  pct: (v) => {
+    const p = v * 100;
+    if (window.sp.fixed(Math.abs(p), 1) === "0.0") return "0%";
+    return `${p > 0 ? "+" : "−"}${window.sp.fixed(Math.abs(p), Math.abs(p) < 0.95 ? 1 : 0)}%`;
+  },
+  // Python's format(a, f".{d}f") for 0 <= a < 1e21 and d <= 1 (card percents): round the exact binary value
+  // half to even, where toFixed rounds ties up. Below 0.01 it is zero at d <= 1, and toPrecision would go exponential.
+  fixed: (a, d) => {
+    if (a < 0.01) return (0).toFixed(d);
+    const [whole, frac = ""] = a.toPrecision(60).split(".");
+    const rest = frac.slice(d);
+    let n = BigInt(whole + frac.slice(0, d));
+    const tail = rest.slice(1).replace(/0+$/, "");
+    if (rest[0] > "5" || (rest[0] === "5" && (tail !== "" || n % 2n === 1n))) n += 1n;
+    const s = n.toString().padStart(d + 1, "0");
+    return d ? `${s.slice(0, -d)}.${s.slice(-d)}` : s;
+  },
+  ordinal: (n) => { const s = ["th", "st", "nd", "rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); },
+  // The web app's Selection-card wash: greener up, redder down, capped alpha.
+  wash: (v) => {
+    if (Math.round(v * 100) === 0) return "";
+    const a = Math.min(0.5, 0.12 + Math.abs(v) * 2.5).toFixed(2);
+    return `background: rgba(var(${v > 0 ? "--up-rgb" : "--down-rgb"}), ${a})`;
+  },
+  day: (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+  // The sentence the footer addresses to Claude (provenance.STALE_ADVICE): a card never shows it.
+  STALE_ADVICE: "State this once, in a closing line of any answer that uses them.",
+  // The as-of footer as one line (crf04/statsplus#155): "Data as of Aug 21 · stale" from the server's
+  // structured `data_age` (its oldest date and the backend's fresh/stale verdict, never read from the
+  // prose). Tapping it opens the tool text's own footer lines (`data_as_of`), verbatim but for the
+  // sentence addressed to Claude. Nothing from an older backend that sends no provenance.
+  asOf: (d) => {
+    const { esc, STALE_ADVICE } = window.sp;
+    const lines = d && Array.isArray(d.data_as_of) ? d.data_as_of : [];
+    if (!lines.length) return "";
+    const age = d.data_age || {};
+    const date = age.as_of
+      ? new Date(`${age.as_of}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })
+      : null;
+    const state = age.state === "stale" ? ' <span class="stale">· stale</span>' : age.state === "fresh" ? ' <span class="fresh">· fresh</span>' : "";
+    const shown = lines.map((l) => l.replace(` ${STALE_ADVICE}`, "").replace(STALE_ADVICE, "").trim()).filter(Boolean);
+    const p = (l) => `<p${/^(Stale|Unavailable):/.test(l) ? ' class="warn"' : ""}>${esc(l)}</p>`;
+    return `<details class="as-of rule"><summary>${date ? `Data as of ${esc(date)}` : "Data age"}${state}</summary>${shown.map(p).join("")}</details>`;
+  },
+  // A season chosen by name (crf04/statsplus#330): the tool text's own `season_choice.words`, one line
+  // each (chosen, the default, any sample, each trailing input). Nothing when no season was chosen.
+  seasonChoice: (d) => (d && d.season_choice ? d.season_choice.words : [])
+    .map((w) => `<p class="season-choice">${window.sp.esc(w)}</p>`).join(""),
+  // Short Base labels for narrow cards (Slate and Matchup both show these).
+  SHORT: { "Shot types": "Shot", "Shot zones": "Zone", "Play types": "Play", "Assist locations": "Assist", "Traditional": "Trad" },
+};
+
+</script>
+</body>
+</html>

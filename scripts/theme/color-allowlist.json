@@ -2,12 +2,12 @@
   "tailBaseline": 96,
   "entries": [
     {
-      "path": "src/connect/MatchupCardFrame.js",
+      "path": "src/connect/ReplayCardFrame.js",
       "reason": "Host variables for the MCP card iframe imitate Claude's own host palette, not CourtAI's; they stay as Claude paints them (crf04/statsplus#354, out of scope)."
     },
     {
       "path": "src/reports/ReportCard.js",
-      "reason": "Same Claude-host emulation as MatchupCardFrame, for report cards."
+      "reason": "Same Claude-host emulation as ReplayCardFrame, for report cards."
     },
     {
       "path": "src/components/Auth/LoginButton.js",

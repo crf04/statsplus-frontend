@@ -1,0 +1,357 @@
+{
+  "card": "game-logs",
+  "data": {
+    "player": { "name": "Kel'el Ware", "team": "MIA", "name_confirmed": true },
+    "applied": {
+      "summary": "ranked 21–30 of 30 in Restricted area field goals made allowed per 48 (the 10 that allow the most)",
+      "filters": [
+        {
+          "row": "sheet:shot_zones:Restricted Area:FGM",
+          "metric": "Restricted area field goals made allowed per 48",
+          "words": "ranked 21–30 of 30 in Restricted area field goals made allowed per 48 (the 10 that allow the most)",
+          "ranks": [21, 30]
+        }
+      ],
+      "teams_matched": ["ATL", "BKN", "CHI", "DAL", "IND", "LAL", "MEM", "NOP", "PHI", "WAS"],
+      "season": "2025-26",
+      "through": "2026-04-09",
+      "through_words": "through 2026-04-09 (inclusive), the day before the 2026-04-10 Slate",
+      "last_n": null,
+      "rankings_as_of": "2026-12-15"
+    },
+    "opp_rank_metric": "Points Allowed",
+    "rank_scale": "1-30, 30 = allows the most of the metric (1 = allows the fewest)",
+    "markets": ["PTS", "REB", "AST"],
+    "chart_stat": "PTS",
+    "averages": { "games": 26, "MIN": 22.5, "PTS": 13.81, "REB": 9.88, "AST": 0.81 },
+    "season_averages": { "games": 75, "MIN": 22.07, "PTS": 10.97, "REB": 9.05, "AST": 0.69 },
+    "games": [
+      {
+        "date": "2025-10-24",
+        "opp": "MEM",
+        "home": false,
+        "opp_rank": 26,
+        "MIN": 23,
+        "PTS": 19,
+        "REB": 9,
+        "AST": 1,
+        "vs_ranks": [{ "metric": "Restricted area field goals made allowed per 48", "rank": 25 }]
+      },
+      {
+        "date": "2025-11-02",
+        "opp": "LAL",
+        "home": false,
+        "opp_rank": 13,
+        "MIN": 12,
+        "PTS": 7,
+        "REB": 4,
+        "AST": 0,
+        "vs_ranks": [{ "metric": "Restricted area field goals made allowed per 48", "rank": 21 }]
+      },
+      {
+        "date": "2025-11-21",
+        "opp": "CHI",
+        "home": false,
+        "opp_rank": 28,
+        "MIN": 28,
+        "PTS": 20,
+        "REB": 14,
+        "AST": 1,
+        "vs_ranks": [{ "metric": "Restricted area field goals made allowed per 48", "rank": 29 }]
+      },
+      {
+        "date": "2025-11-23",
+        "opp": "PHI",
+        "home": false,
+        "opp_rank": 15,
+        "MIN": 26,
+        "PTS": 20,
+        "REB": 16,
+        "AST": 0,
+        "vs_ranks": [{ "metric": "Restricted area field goals made allowed per 48", "rank": 22 }]
+      },
+      {
+        "date": "2025-11-24",
+        "opp": "DAL",
+        "home": true,
+        "opp_rank": 23,
+        "MIN": 34,
+        "PTS": 20,
+        "REB": 18,
+        "AST": 0,
+        "vs_ranks": [{ "metric": "Restricted area field goals made allowed per 48", "rank": 28 }]
+      },
+      {
+        "date": "2025-12-03",
+        "opp": "DAL",
+        "home": false,
+        "opp_rank": 23,
+        "MIN": 25,
+        "PTS": 22,
+        "REB": 10,
+        "AST": 2,
+        "vs_ranks": [{ "metric": "Restricted area field goals made allowed per 48", "rank": 28 }]
+      },
+      {
+        "date": "2025-12-18",
+        "opp": "BKN",
+        "home": false,
+        "opp_rank": 19,
+        "MIN": 30,
+        "PTS": 22,
+        "REB": 12,
+        "AST": 1,
+        "vs_ranks": [{ "metric": "Restricted area field goals made allowed per 48", "rank": 24 }]
+      },
+      {
+        "date": "2025-12-26",
+        "opp": "ATL",
+        "home": false,
+        "opp_rank": 20,
+        "MIN": 33,
+        "PTS": 16,
+        "REB": 13,
+        "AST": 0,
+        "vs_ranks": [{ "metric": "Restricted area field goals made allowed per 48", "rank": 23 }]
+      },
+      {
+        "date": "2025-12-27",
+        "opp": "IND",
+        "home": true,
+        "opp_rank": 25,
+        "MIN": 28,
+        "PTS": 15,
+        "REB": 7,
+        "AST": 0,
+        "vs_ranks": [{ "metric": "Restricted area field goals made allowed per 48", "rank": 27 }]
+      },
+      {
+        "date": "2026-01-04",
+        "opp": "NOP",
+        "home": true,
+        "opp_rank": 24,
+        "MIN": 25,
+        "PTS": 16,
+        "REB": 12,
+        "AST": 1,
+        "vs_ranks": [{ "metric": "Restricted area field goals made allowed per 48", "rank": 26 }]
+      },
+      {
+        "date": "2026-01-10",
+        "opp": "IND",
+        "home": false,
+        "opp_rank": 25,
+        "MIN": 17,
+        "PTS": 2,
+        "REB": 3,
+        "AST": 0,
+        "vs_ranks": [{ "metric": "Restricted area field goals made allowed per 48", "rank": 27 }]
+      },
+      {
+        "date": "2026-01-29",
+        "opp": "CHI",
+        "home": false,
+        "opp_rank": 28,
+        "MIN": 12,
+        "PTS": 12,
+        "REB": 4,
+        "AST": 2,
+        "vs_ranks": [{ "metric": "Restricted area field goals made allowed per 48", "rank": 29 }]
+      },
+      {
+        "date": "2026-01-31",
+        "opp": "CHI",
+        "home": true,
+        "opp_rank": 28,
+        "MIN": 3,
+        "PTS": 2,
+        "REB": 1,
+        "AST": 1,
+        "vs_ranks": [{ "metric": "Restricted area field goals made allowed per 48", "rank": 29 }]
+      },
+      {
+        "date": "2026-02-01",
+        "opp": "CHI",
+        "home": true,
+        "opp_rank": 28,
+        "MIN": 18,
+        "PTS": 17,
+        "REB": 6,
+        "AST": 1,
+        "vs_ranks": [{ "metric": "Restricted area field goals made allowed per 48", "rank": 29 }]
+      },
+      {
+        "date": "2026-02-03",
+        "opp": "ATL",
+        "home": true,
+        "opp_rank": 20,
+        "MIN": 18,
+        "PTS": 9,
+        "REB": 8,
+        "AST": 0,
+        "vs_ranks": [{ "metric": "Restricted area field goals made allowed per 48", "rank": 23 }]
+      },
+      {
+        "date": "2026-02-08",
+        "opp": "WAS",
+        "home": false,
+        "opp_rank": 29,
+        "MIN": 30,
+        "PTS": 19,
+        "REB": 14,
+        "AST": 1,
+        "vs_ranks": [{ "metric": "Restricted area field goals made allowed per 48", "rank": 30 }]
+      },
+      {
+        "date": "2026-02-11",
+        "opp": "NOP",
+        "home": false,
+        "opp_rank": 24,
+        "MIN": 28,
+        "PTS": 16,
+        "REB": 12,
+        "AST": 0,
+        "vs_ranks": [{ "metric": "Restricted area field goals made allowed per 48", "rank": 26 }]
+      },
+      {
+        "date": "2026-02-20",
+        "opp": "ATL",
+        "home": false,
+        "opp_rank": 20,
+        "MIN": 18,
+        "PTS": 14,
+        "REB": 12,
+        "AST": 1,
+        "vs_ranks": [{ "metric": "Restricted area field goals made allowed per 48", "rank": 23 }]
+      },
+      {
+        "date": "2026-02-21",
+        "opp": "MEM",
+        "home": true,
+        "opp_rank": 26,
+        "MIN": 19,
+        "PTS": 11,
+        "REB": 15,
+        "AST": 0,
+        "vs_ranks": [{ "metric": "Restricted area field goals made allowed per 48", "rank": 25 }]
+      },
+      {
+        "date": "2026-02-26",
+        "opp": "PHI",
+        "home": false,
+        "opp_rank": 15,
+        "MIN": 12,
+        "PTS": 5,
+        "REB": 6,
+        "AST": 0,
+        "vs_ranks": [{ "metric": "Restricted area field goals made allowed per 48", "rank": 22 }]
+      },
+      {
+        "date": "2026-03-03",
+        "opp": "BKN",
+        "home": true,
+        "opp_rank": 19,
+        "MIN": 29,
+        "PTS": 11,
+        "REB": 13,
+        "AST": 1,
+        "vs_ranks": [{ "metric": "Restricted area field goals made allowed per 48", "rank": 24 }]
+      },
+      {
+        "date": "2026-03-05",
+        "opp": "BKN",
+        "home": true,
+        "opp_rank": 19,
+        "MIN": 32,
+        "PTS": 16,
+        "REB": 11,
+        "AST": 1,
+        "vs_ranks": [{ "metric": "Restricted area field goals made allowed per 48", "rank": 24 }]
+      },
+      {
+        "date": "2026-03-19",
+        "opp": "LAL",
+        "home": true,
+        "opp_rank": 13,
+        "MIN": 21,
+        "PTS": 14,
+        "REB": 9,
+        "AST": 1,
+        "vs_ranks": [{ "metric": "Restricted area field goals made allowed per 48", "rank": 21 }]
+      },
+      {
+        "date": "2026-03-29",
+        "opp": "IND",
+        "home": false,
+        "opp_rank": 25,
+        "MIN": 15,
+        "PTS": 5,
+        "REB": 3,
+        "AST": 2,
+        "vs_ranks": [{ "metric": "Restricted area field goals made allowed per 48", "rank": 27 }]
+      },
+      {
+        "date": "2026-03-30",
+        "opp": "PHI",
+        "home": true,
+        "opp_rank": 15,
+        "MIN": 13,
+        "PTS": 5,
+        "REB": 6,
+        "AST": 2,
+        "vs_ranks": [{ "metric": "Restricted area field goals made allowed per 48", "rank": 22 }]
+      },
+      {
+        "date": "2026-04-04",
+        "opp": "WAS",
+        "home": true,
+        "opp_rank": 29,
+        "MIN": 36,
+        "PTS": 24,
+        "REB": 19,
+        "AST": 2,
+        "vs_ranks": [{ "metric": "Restricted area field goals made allowed per 48", "rank": 30 }]
+      }
+    ],
+    "line": {
+      "source": "posted_line",
+      "label": "Line on Apr 10",
+      "value": 17.5,
+      "provider": "FanDuel",
+      "game_date": "2026-04-10",
+      "matchup": "MIA @ WAS",
+      "note": "No line was named, so every game is counted over his PTS line. Line on Apr 10 17.5 (FanDuel, MIA @ WAS on 2026-04-10), and the backend sent no provider prices or sportsbook lines for it; closing lines are not used.",
+      "prices": {
+        "matchup": "MIA @ WAS",
+        "game_date": "2026-04-10",
+        "providers": [],
+        "books": [],
+        "books_as_of": null,
+        "books_closing": null
+      }
+    },
+    "display": {
+      "per36": { "PTS": 22.1, "REB": 15.8, "AST": 1.3 },
+      "season_per36": { "PTS": 17.9, "REB": 14.8, "AST": 1.1 },
+      "line": 17.5,
+      "over_line": "8/26",
+      "over_line_last5": "1/5",
+      "over_line_last10": "1/10",
+      "raw_change_pct": 25.9,
+      "per36_change_pct": 23.5,
+      "over_line_pct": 30.8,
+      "others": {
+        "REB": { "current": 15.8, "season": 14.8, "direction": "up" },
+        "AST": { "current": 1.3, "season": 1.1, "direction": "up" },
+        "MIN": { "current": 22.5, "season": 22.07, "direction": null }
+      }
+    },
+    "limits": [
+      "Opponent ranks use the whole season as of 2026-12-15, not as of the Slate date. The backend does not report the matched teams he did not face."
+    ],
+    "url": "https://courtai.app/?player_name=Kel%27el+Ware&season_filter=2025-26&date_to=2026-04-09&teams_against%5B%5D=sheet%3Ashot_zones%3ARestricted+Area%3AFGM&rank_filter%5B%5D=1%2C10",
+    "url_limits": [
+      "The link cannot carry the line day 2026-04-10, so it opens on the web app's default line."
+    ]
+  }
+}

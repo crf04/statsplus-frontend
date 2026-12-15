@@ -1,0 +1,315 @@
+{
+  "card": "game-logs",
+  "data": {
+    "player": { "name": "Cade Cunningham", "team": "DET", "name_confirmed": true },
+    "applied": {
+      "summary": "ranked 21–30 of 30 in PnR ball handler points allowed per 48 (the 10 that allow the most)",
+      "filters": [
+        {
+          "row": "sheet:play_types:PRBallHandler:PTS",
+          "metric": "PnR ball handler points allowed per 48",
+          "words": "ranked 21–30 of 30 in PnR ball handler points allowed per 48 (the 10 that allow the most)",
+          "ranks": [21, 30]
+        }
+      ],
+      "teams_matched": ["BOS", "CHA", "DAL", "HOU", "IND", "ORL", "POR", "SAC", "TOR"],
+      "season": "2025-26",
+      "through": "2026-04-09",
+      "through_words": "through 2026-04-09 (inclusive), the day before the 2026-04-10 Slate",
+      "last_n": null,
+      "rankings_as_of": "2026-12-15"
+    },
+    "opp_rank_metric": "Points Allowed",
+    "rank_scale": "1-30, 30 = allows the most of the metric (1 = allows the fewest)",
+    "markets": ["PTS", "REB", "AST"],
+    "chart_stat": "PTS",
+    "averages": { "games": 21, "MIN": 35.71, "PTS": 26.05, "REB": 6.29, "AST": 9.62 },
+    "season_averages": { "games": 62, "MIN": 34.21, "PTS": 24.35, "REB": 5.56, "AST": 9.89 },
+    "games": [
+      {
+        "date": "2025-10-24",
+        "opp": "HOU",
+        "home": false,
+        "opp_rank": 3,
+        "MIN": 39,
+        "PTS": 21,
+        "REB": 7,
+        "AST": 9,
+        "vs_ranks": [{ "metric": "PnR ball handler points allowed per 48", "rank": 24 }],
+        "closing_line": { "value": 25.5, "book": "DraftKings" }
+      },
+      {
+        "date": "2025-10-26",
+        "opp": "BOS",
+        "home": true,
+        "opp_rank": 1,
+        "MIN": 38,
+        "PTS": 25,
+        "REB": 3,
+        "AST": 8,
+        "vs_ranks": [{ "metric": "PnR ball handler points allowed per 48", "rank": 27 }],
+        "closing_line": { "value": 27.5, "book": "DraftKings" }
+      },
+      {
+        "date": "2025-10-29",
+        "opp": "ORL",
+        "home": true,
+        "opp_rank": 12,
+        "MIN": 36,
+        "PTS": 30,
+        "REB": 6,
+        "AST": 10,
+        "vs_ranks": [{ "metric": "PnR ball handler points allowed per 48", "rank": 23 }],
+        "closing_line": { "value": 25.5, "book": "DraftKings" }
+      },
+      {
+        "date": "2025-11-01",
+        "opp": "DAL",
+        "home": true,
+        "opp_rank": 23,
+        "MIN": 37,
+        "PTS": 21,
+        "REB": 6,
+        "AST": 18,
+        "vs_ranks": [{ "metric": "PnR ball handler points allowed per 48", "rank": 22 }],
+        "closing_line": { "value": 25.5, "book": "DraftKings" }
+      },
+      {
+        "date": "2025-11-24",
+        "opp": "IND",
+        "home": false,
+        "opp_rank": 25,
+        "MIN": 36,
+        "PTS": 24,
+        "REB": 11,
+        "AST": 6,
+        "vs_ranks": [{ "metric": "PnR ball handler points allowed per 48", "rank": 28 }],
+        "closing_line": { "value": 26.5, "book": "DraftKings" }
+      },
+      {
+        "date": "2025-11-26",
+        "opp": "BOS",
+        "home": false,
+        "opp_rank": 1,
+        "MIN": 36,
+        "PTS": 42,
+        "REB": 8,
+        "AST": 5,
+        "vs_ranks": [{ "metric": "PnR ball handler points allowed per 48", "rank": 27 }],
+        "closing_line": { "value": 25.5, "book": "DraftKings" }
+      },
+      {
+        "date": "2025-11-28",
+        "opp": "ORL",
+        "home": true,
+        "opp_rank": 12,
+        "MIN": 40,
+        "PTS": 39,
+        "REB": 13,
+        "AST": 11,
+        "vs_ranks": [{ "metric": "PnR ball handler points allowed per 48", "rank": 23 }],
+        "closing_line": { "value": 28.5, "book": "DraftKings" }
+      },
+      {
+        "date": "2025-12-05",
+        "opp": "POR",
+        "home": true,
+        "opp_rank": 17,
+        "MIN": 36,
+        "PTS": 29,
+        "REB": 4,
+        "AST": 9,
+        "vs_ranks": [{ "metric": "PnR ball handler points allowed per 48", "rank": 29 }],
+        "closing_line": { "value": 27.5, "book": "DraftKings" }
+      },
+      {
+        "date": "2025-12-15",
+        "opp": "BOS",
+        "home": false,
+        "opp_rank": 1,
+        "MIN": 36,
+        "PTS": 32,
+        "REB": 4,
+        "AST": 10,
+        "vs_ranks": [{ "metric": "PnR ball handler points allowed per 48", "rank": 27 }],
+        "closing_line": { "value": 26.5, "book": "DraftKings" }
+      },
+      {
+        "date": "2025-12-18",
+        "opp": "DAL",
+        "home": false,
+        "opp_rank": 23,
+        "MIN": 45,
+        "PTS": 29,
+        "REB": 10,
+        "AST": 9,
+        "vs_ranks": [{ "metric": "PnR ball handler points allowed per 48", "rank": 22 }],
+        "closing_line": { "value": 27.5, "book": "DraftKings" }
+      },
+      {
+        "date": "2025-12-20",
+        "opp": "CHA",
+        "home": true,
+        "opp_rank": 7,
+        "MIN": 36,
+        "PTS": 22,
+        "REB": 10,
+        "AST": 10,
+        "vs_ranks": [{ "metric": "PnR ball handler points allowed per 48", "rank": 26 }],
+        "closing_line": { "value": 28.5, "book": "DraftKings" }
+      },
+      {
+        "date": "2025-12-22",
+        "opp": "POR",
+        "home": false,
+        "opp_rank": 17,
+        "MIN": 26,
+        "PTS": 14,
+        "REB": 6,
+        "AST": 9,
+        "vs_ranks": [{ "metric": "PnR ball handler points allowed per 48", "rank": 29 }],
+        "closing_line": { "value": 27.5, "book": "DraftKings" }
+      },
+      {
+        "date": "2025-12-23",
+        "opp": "SAC",
+        "home": false,
+        "opp_rank": 27,
+        "MIN": 39,
+        "PTS": 23,
+        "REB": 7,
+        "AST": 14,
+        "vs_ranks": [{ "metric": "PnR ball handler points allowed per 48", "rank": 21 }],
+        "closing_line": { "value": 26.5, "book": "DraftKings" }
+      },
+      {
+        "date": "2026-01-17",
+        "opp": "IND",
+        "home": true,
+        "opp_rank": 25,
+        "MIN": 21,
+        "PTS": 16,
+        "REB": 3,
+        "AST": 5,
+        "vs_ranks": [{ "metric": "PnR ball handler points allowed per 48", "rank": 28 }],
+        "closing_line": { "value": 26.5, "book": "DraftKings" }
+      },
+      {
+        "date": "2026-01-19",
+        "opp": "BOS",
+        "home": true,
+        "opp_rank": 1,
+        "MIN": 40,
+        "PTS": 16,
+        "REB": 3,
+        "AST": 14,
+        "vs_ranks": [{ "metric": "PnR ball handler points allowed per 48", "rank": 27 }],
+        "closing_line": { "value": 24.5, "book": "DraftKings" }
+      },
+      {
+        "date": "2026-01-23",
+        "opp": "HOU",
+        "home": true,
+        "opp_rank": 3,
+        "MIN": 38,
+        "PTS": 12,
+        "REB": 1,
+        "AST": 8,
+        "vs_ranks": [{ "metric": "PnR ball handler points allowed per 48", "rank": 24 }],
+        "closing_line": { "value": 23.5, "book": "DraftKings" }
+      },
+      {
+        "date": "2026-01-25",
+        "opp": "SAC",
+        "home": true,
+        "opp_rank": 27,
+        "MIN": 30,
+        "PTS": 29,
+        "REB": 5,
+        "AST": 11,
+        "vs_ranks": [{ "metric": "PnR ball handler points allowed per 48", "rank": 21 }],
+        "closing_line": { "value": 24.5, "book": "DraftKings" }
+      },
+      {
+        "date": "2026-02-09",
+        "opp": "CHA",
+        "home": false,
+        "opp_rank": 7,
+        "MIN": 37,
+        "PTS": 33,
+        "REB": 9,
+        "AST": 7,
+        "vs_ranks": [{ "metric": "PnR ball handler points allowed per 48", "rank": 26 }],
+        "closing_line": { "value": 24.5, "book": "DraftKings" }
+      },
+      {
+        "date": "2026-02-11",
+        "opp": "TOR",
+        "home": false,
+        "opp_rank": 8,
+        "MIN": 30,
+        "PTS": 28,
+        "REB": 7,
+        "AST": 9,
+        "vs_ranks": [{ "metric": "PnR ball handler points allowed per 48", "rank": 25 }],
+        "closing_line": { "value": 25.5, "book": "DraftKings" }
+      },
+      {
+        "date": "2026-03-01",
+        "opp": "ORL",
+        "home": false,
+        "opp_rank": 12,
+        "MIN": 37,
+        "PTS": 29,
+        "REB": 6,
+        "AST": 11,
+        "vs_ranks": [{ "metric": "PnR ball handler points allowed per 48", "rank": 23 }],
+        "closing_line": { "value": 26.5, "book": "DraftKings" }
+      },
+      {
+        "date": "2026-03-15",
+        "opp": "TOR",
+        "home": false,
+        "opp_rank": 8,
+        "MIN": 37,
+        "PTS": 33,
+        "REB": 3,
+        "AST": 9,
+        "vs_ranks": [{ "metric": "PnR ball handler points allowed per 48", "rank": 25 }],
+        "closing_line": { "value": 24.5, "book": "DraftKings" }
+      }
+    ],
+    "line": {
+      "source": "closing",
+      "value": null,
+      "note": "No line was named, so each game with a stored closing points line is counted against its own line and each game without one against his season average rounded to 1 decimal through 2026-04-09 (inclusive), as the web app draws it.",
+      "closing_games": 21,
+      "books": ["DraftKings"],
+      "season_average_games": 0,
+      "season_average_value": null
+    },
+    "display": {
+      "per36": { "PTS": 26.3, "REB": 6.3, "AST": 9.7 },
+      "season_per36": { "PTS": 25.6, "REB": 5.9, "AST": 10.4 },
+      "line": null,
+      "over_line": "11/21",
+      "over_line_last5": "5/5",
+      "over_line_last10": "5/10",
+      "raw_change_pct": 7.0,
+      "per36_change_pct": 2.5,
+      "over_line_pct": 52.4,
+      "others": {
+        "REB": { "current": 6.3, "season": 5.9, "direction": "up" },
+        "AST": { "current": 9.7, "season": 10.4, "direction": "down" },
+        "MIN": { "current": 35.71, "season": 34.21, "direction": null }
+      }
+    },
+    "limits": [
+      "Opponent ranks use the whole season as of 2026-12-15, not as of the Slate date. The backend does not report the matched teams he did not face."
+    ],
+    "url": "https://courtai.app/?player_name=Cade+Cunningham&season_filter=2025-26&date_to=2026-04-09&teams_against%5B%5D=sheet%3Aplay_types%3APRBallHandler%3APTS&rank_filter%5B%5D=1%2C10",
+    "url_limits": [
+      "The link cannot carry the line day 2026-04-10, so it opens on the web app's default line."
+    ]
+  }
+}

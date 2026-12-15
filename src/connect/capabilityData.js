@@ -3,7 +3,7 @@
 // 2026-10-20 on the completed 2025-26 season; Season stats, Board, Defense
 // ranks and Publish report were captured 2026-11-09. `card` marks answers drawn
 // as a card where the chat app supports it; `writes` marks the three
-// create-only tools.
+// create-only tools. Detroit on/off uses the Dec 15 recording from the demo.
 
 export const GROUPS = [
   { id: 'night', label: 'Read a night' },
@@ -179,7 +179,7 @@ export const CAPABILITIES = [
     what: "A team's per-36 rates and usage with chosen players on or off the floor.",
     prompt: 'How did Daniss Jenkins play with Cade Cunningham off the floor last season?',
     answer:
-      'Usage 22.5% over 1,164 minutes, against 16.6% beside Cade; assists per 36 rise from 4.1 to 7.5.',
+      'With Cade off the floor, Jenkins posted 22.5% usage and 7.5 assists per 36 in 1,197 minutes. Across all his minutes he had 21.3% usage and 6.9 assists per 36.',
     card: true,
   },
   {

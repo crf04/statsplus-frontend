@@ -1,7 +1,7 @@
 // Each run is one outcome prompt, the calls the model chose for it, and the
 // answer it gave. Every figure is a production connector answer captured
-// 2026-10-19 and re-checked 2026-10-20 (completed 2025-26 season; past dates,
-// so the figures stay fixed).
+// 2026-10-19 and re-checked 2026-10-20 for the completed 2025-26 season.
+// The March 20 rotation, Detroit on/off and April 10 slate use the Dec 15 replays.
 
 // The parts of an outcome prompt, then the first example prompt split into
 // plain text and marked parts (index into ANATOMY).
@@ -64,7 +64,7 @@ export const OUTCOMES = [
           <li>
             <strong>Daniss Jenkins, assists</strong> (Cade out). In the 18 games Cade missed he
             started 16, played 34.0 minutes and averaged 7.9 assists, against 2.5 with him. Per 36
-            with Cade off the floor: 7.5 against 4.1, over 1,164 minutes.
+            with Cade off the floor: 7.5 against 4.1.
           </li>
           <li>
             <strong>Bones Hyland, PRA</strong> (Edwards out). 20.4 minutes against 12.3, and 17.2
@@ -129,15 +129,15 @@ export const OUTCOMES = [
     calls: [
       {
         tool: 'Rotation',
-        args: 'DET, without Cade, 2025-26',
-        why: 'Find who started and whose minutes moved in the games he missed.',
-        got: 'Daniss Jenkins started 16 of 18 and played 34.0 minutes, up from 13.3.',
+        args: 'DET without Cade in 2025-26, then GSW @ DET on 2026-03-20',
+        why: 'Find who started in the games Cade missed and check one game in detail.',
+        got: 'Daniss Jenkins started and closed against Golden State on March 20. He played 38.4 minutes, including the entire third quarter.',
       },
       {
         tool: 'On/off',
         args: 'DET, Cade off the floor',
         why: 'Check whether the role changed, not just the minutes.',
-        got: 'Jenkins’ usage 22.5% over 1,164 minutes, against 16.6% beside Cade.',
+        got: 'Jenkins used 22.5% of possessions in 1,197 minutes with Cade off the floor, up from 21.3% across all his minutes. The split covers 81 of 82 games.',
       },
       {
         tool: 'Game logs',
@@ -150,7 +150,7 @@ export const OUTCOMES = [
       <>
         Daniss Jenkins takes Cade&apos;s job. In the <strong>18 games</strong> Cade missed, Jenkins
         started 16 and played <strong>34.0 minutes</strong> (13.3 otherwise). With Cade off the
-        floor his usage rose to <strong>22.5%</strong> from 16.6%, and in those games he averaged{' '}
+        floor his usage rose to <strong>22.5%</strong> and in those games he averaged{' '}
         <strong>17.3 points and 7.9 assists</strong>, against 9.3 and 3.9 for the season.
       </>
     ),
@@ -177,7 +177,7 @@ export const OUTCOMES = [
         tool: 'Slate',
         args: '2026-04-10',
         why: 'Find who on Miami fits that type that night.',
-        got: "Kel'el Ware: 48% of his shots in the restricted area, the Slate's top points Matchup (+11%).",
+        got: "Kel'el Ware took 48% of his shots at the rim and led the slate in points matchup score (+10% vs league).",
       },
       {
         tool: 'Game logs',

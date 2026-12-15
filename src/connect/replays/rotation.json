@@ -1,0 +1,330 @@
+{
+  "card": "rotation",
+  "data": {
+    "game": {
+      "label": "GSW @ DET",
+      "game_date": "2026-03-20",
+      "season": "2025-26",
+      "away": "GSW",
+      "home": "DET",
+      "periods": 4
+    },
+    "teams": [
+      {
+        "team": "GSW",
+        "players": [
+          {
+            "name": "Brandin Podziemski",
+            "started": true,
+            "minutes": 30.4,
+            "closed": false,
+            "minutes_by_period": { "OT": 0.0, "Q1": 8.3, "Q2": 8.3, "Q3": 9.6, "Q4": 4.3 },
+            "stints": [
+              { "in": "Q1 12:00", "out": "Q1 5:49", "minutes": 6.2 },
+              { "in": "Q1 2:07", "out": "Q2 8:35", "minutes": 5.5 },
+              { "in": "Q2 4:54", "out": "Q3 6:46", "minutes": 10.1 },
+              { "in": "Q3 4:19", "out": "Q3 0:00", "minutes": 4.3 },
+              { "in": "Q4 9:45", "out": "Q4 5:30", "minutes": 4.3 }
+            ]
+          },
+          {
+            "name": "Gui Santos",
+            "started": true,
+            "minutes": 29.8,
+            "closed": false,
+            "minutes_by_period": { "OT": 0.0, "Q1": 6.7, "Q2": 7.5, "Q3": 9.3, "Q4": 6.3 },
+            "stints": [
+              { "in": "Q1 12:00", "out": "Q1 9:15", "minutes": 2.8 },
+              { "in": "Q1 5:49", "out": "Q1 1:51", "minutes": 4.0 },
+              { "in": "Q2 12:00", "out": "Q2 6:17", "minutes": 5.7 },
+              { "in": "Q2 1:49", "out": "Q3 7:48", "minutes": 6.0 },
+              { "in": "Q3 5:03", "out": "Q3 0:00", "minutes": 5.1 },
+              { "in": "Q4 9:45", "out": "Q4 7:10", "minutes": 2.6 },
+              { "in": "Q4 5:30", "out": "Q4 1:48", "minutes": 3.7 }
+            ]
+          },
+          {
+            "name": "De'Anthony Melton",
+            "started": true,
+            "minutes": 22.7,
+            "closed": false,
+            "minutes_by_period": { "OT": 0.0, "Q1": 8.5, "Q2": 6.8, "Q3": 5.2, "Q4": 2.3 },
+            "stints": [
+              { "in": "Q1 12:00", "out": "Q1 5:49", "minutes": 6.2 },
+              { "in": "Q1 2:18", "out": "Q1 0:00", "minutes": 2.3 },
+              { "in": "Q2 8:35", "out": "Q2 1:49", "minutes": 6.8 },
+              { "in": "Q3 12:00", "out": "Q3 6:46", "minutes": 5.2 },
+              { "in": "Q4 12:00", "out": "Q4 9:45", "minutes": 2.3 }
+            ]
+          },
+          {
+            "name": "Draymond Green",
+            "started": true,
+            "minutes": 22.3,
+            "closed": false,
+            "minutes_by_period": { "OT": 0.0, "Q1": 7.5, "Q2": 9.5, "Q3": 5.2, "Q4": 0.0 },
+            "stints": [
+              { "in": "Q1 12:00", "out": "Q1 4:30", "minutes": 7.5 },
+              { "in": "Q2 12:00", "out": "Q2 7:23", "minutes": 4.6 },
+              { "in": "Q2 4:54", "out": "Q3 6:46", "minutes": 10.1 }
+            ]
+          },
+          {
+            "name": "Kristaps Porziņģis",
+            "started": true,
+            "minutes": 11.0,
+            "closed": false,
+            "minutes_by_period": { "OT": 0.0, "Q1": 8.5, "Q2": 2.5, "Q3": 0.0, "Q4": 0.0 },
+            "stints": [
+              { "in": "Q1 12:00", "out": "Q1 5:49", "minutes": 6.2 },
+              { "in": "Q1 2:18", "out": "Q1 0:00", "minutes": 2.3 },
+              { "in": "Q2 7:23", "out": "Q2 4:54", "minutes": 2.5 }
+            ]
+          },
+          {
+            "name": "Will Richard",
+            "started": false,
+            "minutes": 28.3,
+            "closed": true,
+            "minutes_by_period": { "OT": 0.0, "Q1": 4.5, "Q2": 6.6, "Q3": 7.8, "Q4": 9.4 },
+            "stints": [
+              { "in": "Q1 4:30", "out": "Q1 0:00", "minutes": 4.5 },
+              { "in": "Q2 9:39", "out": "Q2 4:54", "minutes": 4.8 },
+              { "in": "Q2 1:49", "out": "Q2 0:00", "minutes": 1.8 },
+              { "in": "Q3 7:48", "out": "Q4 9:45", "minutes": 10.1 },
+              { "in": "Q4 7:10", "out": "Q4 0:00", "minutes": 7.2 }
+            ]
+          },
+          {
+            "name": "Gary Payton II",
+            "started": false,
+            "minutes": 24.8,
+            "closed": true,
+            "minutes_by_period": { "OT": 0.0, "Q1": 6.3, "Q2": 6.8, "Q3": 6.2, "Q4": 5.5 },
+            "stints": [
+              { "in": "Q1 9:15", "out": "Q1 4:30", "minutes": 4.8 },
+              { "in": "Q1 1:51", "out": "Q1 0:16", "minutes": 1.6 },
+              { "in": "Q2 12:00", "out": "Q2 9:39", "minutes": 2.4 },
+              { "in": "Q2 6:17", "out": "Q2 1:49", "minutes": 4.5 },
+              { "in": "Q3 8:59", "out": "Q3 5:03", "minutes": 3.9 },
+              { "in": "Q3 2:15", "out": "Q3 0:00", "minutes": 2.3 },
+              { "in": "Q4 5:30", "out": "Q4 0:00", "minutes": 5.5 }
+            ]
+          },
+          {
+            "name": "Pat Spencer",
+            "started": false,
+            "minutes": 22.5,
+            "closed": true,
+            "minutes_by_period": { "OT": 0.0, "Q1": 3.5, "Q2": 6.8, "Q3": 2.8, "Q4": 9.4 },
+            "stints": [
+              { "in": "Q1 5:49", "out": "Q1 2:18", "minutes": 3.5 },
+              { "in": "Q2 8:35", "out": "Q2 1:49", "minutes": 6.8 },
+              { "in": "Q3 5:03", "out": "Q3 2:15", "minutes": 2.8 },
+              { "in": "Q4 12:00", "out": "Q4 9:45", "minutes": 2.3 },
+              { "in": "Q4 7:10", "out": "Q4 0:00", "minutes": 7.2 }
+            ]
+          },
+          {
+            "name": "Omer Yurtseven",
+            "started": false,
+            "minutes": 21.0,
+            "closed": true,
+            "minutes_by_period": { "OT": 0.0, "Q1": 2.2, "Q2": 0.0, "Q3": 6.8, "Q4": 12.0 },
+            "stints": [
+              { "in": "Q1 4:30", "out": "Q1 2:18", "minutes": 2.2 },
+              { "in": "Q3 6:46", "out": "Q4 0:00", "minutes": 18.8 }
+            ]
+          },
+          {
+            "name": "LJ Cryer",
+            "started": false,
+            "minutes": 16.0,
+            "closed": true,
+            "minutes_by_period": { "OT": 0.0, "Q1": 4.0, "Q2": 5.2, "Q3": 2.5, "Q4": 4.4 },
+            "stints": [
+              { "in": "Q1 5:49", "out": "Q1 2:07", "minutes": 3.7 },
+              { "in": "Q1 0:16", "out": "Q2 8:35", "minutes": 3.7 },
+              { "in": "Q2 1:49", "out": "Q2 0:00", "minutes": 1.8 },
+              { "in": "Q3 6:46", "out": "Q3 4:19", "minutes": 2.5 },
+              { "in": "Q4 9:45", "out": "Q4 7:10", "minutes": 2.6 },
+              { "in": "Q4 1:48", "out": "Q4 0:00", "minutes": 1.8 }
+            ]
+          },
+          {
+            "name": "Malevy Leons",
+            "started": false,
+            "minutes": 11.2,
+            "closed": false,
+            "minutes_by_period": { "OT": 0.0, "Q1": 0.0, "Q2": 0.0, "Q3": 4.7, "Q4": 6.5 },
+            "stints": [
+              { "in": "Q3 12:00", "out": "Q3 8:59", "minutes": 3.0 },
+              { "in": "Q3 6:46", "out": "Q3 5:03", "minutes": 1.7 },
+              { "in": "Q4 12:00", "out": "Q4 5:30", "minutes": 6.5 }
+            ]
+          }
+        ],
+        "dnp": [
+          "Al Horford",
+          "Jimmy Butler III",
+          "Moses Moody",
+          "Nate Williams",
+          "Quinten Post",
+          "Seth Curry",
+          "Stephen Curry"
+        ]
+      },
+      {
+        "team": "DET",
+        "players": [
+          {
+            "name": "Daniss Jenkins",
+            "started": true,
+            "minutes": 38.4,
+            "closed": true,
+            "minutes_by_period": { "OT": 0.0, "Q1": 8.5, "Q2": 8.9, "Q3": 12.0, "Q4": 9.0 },
+            "stints": [
+              { "in": "Q1 12:00", "out": "Q1 3:28", "minutes": 8.5 },
+              { "in": "Q2 12:00", "out": "Q2 4:54", "minutes": 7.1 },
+              { "in": "Q2 1:49", "out": "Q3 0:00", "minutes": 13.8 },
+              { "in": "Q4 8:58", "out": "Q4 0:00", "minutes": 9.0 }
+            ]
+          },
+          {
+            "name": "Duncan Robinson",
+            "started": true,
+            "minutes": 29.1,
+            "closed": false,
+            "minutes_by_period": { "OT": 0.0, "Q1": 9.4, "Q2": 7.4, "Q3": 9.3, "Q4": 2.9 },
+            "stints": [
+              { "in": "Q1 12:00", "out": "Q1 3:28", "minutes": 8.5 },
+              { "in": "Q1 0:54", "out": "Q1 0:00", "minutes": 0.9 },
+              { "in": "Q2 7:23", "out": "Q3 2:40", "minutes": 16.7 },
+              { "in": "Q4 12:00", "out": "Q4 10:45", "minutes": 1.3 },
+              { "in": "Q4 7:10", "out": "Q4 5:30", "minutes": 1.7 }
+            ]
+          },
+          {
+            "name": "Tobias Harris",
+            "started": true,
+            "minutes": 25.1,
+            "closed": false,
+            "minutes_by_period": { "OT": 0.0, "Q1": 7.5, "Q2": 7.4, "Q3": 7.7, "Q4": 2.6 },
+            "stints": [
+              { "in": "Q1 12:00", "out": "Q1 4:30", "minutes": 7.5 },
+              { "in": "Q2 7:23", "out": "Q3 4:19", "minutes": 15.1 },
+              { "in": "Q4 7:10", "out": "Q4 4:36", "minutes": 2.6 }
+            ]
+          },
+          {
+            "name": "Ausar Thompson",
+            "started": true,
+            "minutes": 24.5,
+            "closed": false,
+            "minutes_by_period": { "OT": 0.0, "Q1": 9.7, "Q2": 4.9, "Q3": 7.0, "Q4": 3.0 },
+            "stints": [
+              { "in": "Q1 12:00", "out": "Q1 5:49", "minutes": 6.2 },
+              { "in": "Q1 3:28", "out": "Q1 0:00", "minutes": 3.5 },
+              { "in": "Q2 4:54", "out": "Q3 5:03", "minutes": 11.9 },
+              { "in": "Q4 12:00", "out": "Q4 8:58", "minutes": 3.0 }
+            ]
+          },
+          {
+            "name": "Jalen Duren",
+            "started": true,
+            "minutes": 21.4,
+            "closed": false,
+            "minutes_by_period": { "OT": 0.0, "Q1": 8.0, "Q2": 3.4, "Q3": 7.0, "Q4": 3.0 },
+            "stints": [
+              { "in": "Q1 12:00", "out": "Q1 5:49", "minutes": 6.2 },
+              { "in": "Q1 2:07", "out": "Q1 0:16", "minutes": 1.8 },
+              { "in": "Q2 12:00", "out": "Q2 8:35", "minutes": 3.4 },
+              { "in": "Q3 12:00", "out": "Q3 5:03", "minutes": 7.0 },
+              { "in": "Q4 12:00", "out": "Q4 8:58", "minutes": 3.0 }
+            ]
+          },
+          {
+            "name": "Paul Reed",
+            "started": false,
+            "minutes": 23.0,
+            "closed": false,
+            "minutes_by_period": { "OT": 0.0, "Q1": 4.0, "Q2": 8.6, "Q3": 5.1, "Q4": 5.4 },
+            "stints": [
+              { "in": "Q1 5:49", "out": "Q1 2:07", "minutes": 3.7 },
+              { "in": "Q1 0:16", "out": "Q1 0:00", "minutes": 0.3 },
+              { "in": "Q2 8:35", "out": "Q2 0:00", "minutes": 8.6 },
+              { "in": "Q3 5:03", "out": "Q3 0:00", "minutes": 5.1 },
+              { "in": "Q4 8:58", "out": "Q4 3:36", "minutes": 5.4 }
+            ]
+          },
+          {
+            "name": "Ronald Holland II",
+            "started": false,
+            "minutes": 21.5,
+            "closed": true,
+            "minutes_by_period": { "OT": 0.0, "Q1": 3.6, "Q2": 4.6, "Q3": 4.3, "Q4": 9.0 },
+            "stints": [
+              { "in": "Q1 4:30", "out": "Q1 0:54", "minutes": 3.6 },
+              { "in": "Q2 12:00", "out": "Q2 7:23", "minutes": 4.6 },
+              { "in": "Q3 4:19", "out": "Q3 0:00", "minutes": 4.3 },
+              { "in": "Q4 8:58", "out": "Q4 0:00", "minutes": 9.0 }
+            ]
+          },
+          {
+            "name": "Caris LeVert",
+            "started": false,
+            "minutes": 21.1,
+            "closed": false,
+            "minutes_by_period": { "OT": 0.0, "Q1": 5.8, "Q2": 5.4, "Q3": 5.1, "Q4": 4.8 },
+            "stints": [
+              { "in": "Q1 5:49", "out": "Q2 9:39", "minutes": 8.2 },
+              { "in": "Q2 4:54", "out": "Q2 1:49", "minutes": 3.1 },
+              { "in": "Q3 5:03", "out": "Q4 7:10", "minutes": 9.9 }
+            ]
+          },
+          {
+            "name": "Javonte Green",
+            "started": false,
+            "minutes": 20.2,
+            "closed": true,
+            "minutes_by_period": { "OT": 0.0, "Q1": 3.5, "Q2": 4.6, "Q3": 2.7, "Q4": 9.4 },
+            "stints": [
+              { "in": "Q1 3:28", "out": "Q2 7:23", "minutes": 8.1 },
+              { "in": "Q3 2:40", "out": "Q4 7:10", "minutes": 7.5 },
+              { "in": "Q4 4:36", "out": "Q4 0:00", "minutes": 4.6 }
+            ]
+          },
+          {
+            "name": "Chaz Lanier",
+            "started": false,
+            "minutes": 12.0,
+            "closed": true,
+            "minutes_by_period": { "OT": 0.0, "Q1": 0.0, "Q2": 4.8, "Q3": 0.0, "Q4": 7.3 },
+            "stints": [
+              { "in": "Q2 9:39", "out": "Q2 4:54", "minutes": 4.8 },
+              { "in": "Q4 10:45", "out": "Q4 8:58", "minutes": 1.8 },
+              { "in": "Q4 5:30", "out": "Q4 0:00", "minutes": 5.5 }
+            ]
+          },
+          {
+            "name": "Tolu Smith",
+            "started": false,
+            "minutes": 3.6,
+            "closed": true,
+            "minutes_by_period": { "OT": 0.0, "Q1": 0.0, "Q2": 0.0, "Q3": 0.0, "Q4": 3.6 },
+            "stints": [{ "in": "Q4 3:36", "out": "Q4 0:00", "minutes": 3.6 }]
+          }
+        ],
+        "dnp": [
+          "Bobi Klintman",
+          "Cade Cunningham",
+          "Isaac Jones",
+          "Isaiah Stewart",
+          "Kevin Huerter",
+          "Marcus Sasser",
+          "Wendell Moore Jr."
+        ]
+      }
+    ]
+  }
+}

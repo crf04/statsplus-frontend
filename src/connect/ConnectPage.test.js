@@ -318,7 +318,7 @@ test('Ask one question shows the clip poster and its tweet, and plays the video 
   // Escape closes a native dialog without the Close button; the video goes with it.
   await userEvent.click(within(clip).getByRole('button', { name: 'Play: CourtAI in a chat' }));
   expect(document.querySelector('dialog[open] video')).not.toBeNull();
-  fireEvent(document.querySelector('dialog'), new Event('close'));
+  fireEvent(document.querySelector('dialog[open]'), new Event('close'));
   expect(document.querySelector('video')).toBeNull();
 });
 
@@ -378,10 +378,12 @@ test('a recorded question reveals its evidence and switches without old answers'
   const demo = within(screen.getByRole('region', { name: 'Try CourtAI' }));
   fireEvent.click(demo.getByRole('button', { name: 'Without Cade' }));
   expect(demo.getByText(/Daniss Jenkins takes/)).toBeVisible();
-  fireEvent.click(demo.getByRole('button', { name: 'How did his minutes change?' }));
-  expect(demo.getByText(/started 16 of 18 and played 34.0 minutes/)).toBeVisible();
+  fireEvent.click(
+    demo.getByRole('button', { name: 'How did Detroit use him against Golden State?' }),
+  );
+  expect(demo.getByText(/38\.4 minutes, including the entire third quarter/)).toBeVisible();
   fireEvent.click(demo.getByRole('button', { name: 'Miami at Washington' }));
-  expect(demo.queryByText(/started 16 of 18/)).not.toBeInTheDocument();
+  expect(demo.queryByText(/38\.4 minutes/)).not.toBeInTheDocument();
   expect(demo.getByText(/Bigs who live at the rim/)).toBeVisible();
 });
 

@@ -49,7 +49,7 @@ function PlayByPlaySummary({ averages }) {
 const GameLogsTable = ({ gameLogs, appliedFilters, isLoading, averages = [] }) => {
   const [showPlayByPlay, setShowPlayByPlay] = useState(false);
   const available = gameLogs?.some((game) =>
-    playByPlayColumns.some(({ key }) => Object.hasOwn(game, key)),
+    playByPlayColumns.some(({ key }) => game[key] != null),
   );
   const advanced = available && showPlayByPlay;
   const [sortField, setSortField] = useState('GAME_DATE');

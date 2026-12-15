@@ -138,3 +138,17 @@ test('play-by-play shows covered samples and separates missing values from zero'
   fireEvent.click(screen.getByRole('button', { name: 'Play-by-play' }));
   expect(screen.getByText('POT AST')).toBeVisible();
 });
+
+test('play-by-play stays hidden until some game has a value', () => {
+  const empty = {
+    PBP_SHOT_QUALITY: null,
+    PBP_SELF_FG_PCT: null,
+    PBP_AST_POINTS: null,
+    PBP_SHOOTING_FOULS_DRAWN: null,
+  };
+  const { rerender } = render(<GameLogsTable gameLogs={[{ ...gameLog, ...empty }]} />);
+  expect(screen.queryByRole('button', { name: 'Play-by-play' })).toBeNull();
+
+  rerender(<GameLogsTable gameLogs={[{ ...gameLog, ...empty, PBP_AST_POINTS: 0 }]} />);
+  expect(screen.getByRole('button', { name: 'Play-by-play' })).toBeVisible();
+});

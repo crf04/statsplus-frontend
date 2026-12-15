@@ -304,8 +304,9 @@ signedOutTest(
 
 signedOutTest(
   'try recorded research before loading the public slate',
-  async ({ app, screen, api }) => {
-    await app.open('/connect');
+  async ({ app, screen, api, browser }) => {
+    // Returning to setup from the demo must scroll even when the hash stays the same.
+    await app.open('/connect#guide-setup');
     const demo = screen.getByRole('region', 'Try CourtAI');
     await demo.getByRole('button', 'Without Cade').tap();
     await demo.getByRole('button', 'How did his minutes change?').tap();

@@ -149,8 +149,8 @@ function Setup({ client, children }) {
           )}
         </div>
         <p>
-          After you see a CourtAI result, check the time of your last successful call. Activity from
-          any chat app can take a moment to appear.
+          Check your latest successful CourtAI call in the past 24 hours. Calls from any chat app
+          can take a moment to appear.
         </p>
         <ConnectionCheck />
       </div>

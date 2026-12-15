@@ -318,6 +318,14 @@ signedOutTest(
     ]);
     await screen.getByRole('link', 'Set up ChatGPT ↓').tap();
     await expect(screen.getByRole('tabpanel', 'ChatGPT')).toBeVisible();
+    await expect
+      .poll(() =>
+        browser.evaluate(() => {
+          const top = document.getElementById('guide-setup')?.getBoundingClientRect().top;
+          return top !== undefined && top >= 0 && top < 200;
+        }),
+      )
+      .toBe(true);
     await screen.getByRole('button', 'Guide me step by step').tap();
     await screen.getByRole('button', 'Next step').tap();
     await expect(screen.getByText(/Name it CourtAI/)).toBeVisible();

@@ -18,7 +18,7 @@ async function lastSuccess() {
   const { data } = await apiClient.get(getApiUrl('MCP_STATUS'));
   const value = data?.last_success_at;
   if (value === null)
-    return 'No successful call recorded yet. Try the question in your chat, then check again.';
+    return 'No successful call recorded in the past 24 hours. Try the question in your chat, then check again.';
   if (
     typeof value !== 'string' ||
     !isCalendarDate(value.slice(0, 10)) ||

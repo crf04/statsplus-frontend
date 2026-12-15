@@ -16,7 +16,7 @@ test('only a recorded success confirms a call, and changing accounts clears it',
   const { rerender } = render(<ConnectionCheck />);
   const check = () => fireEvent.click(screen.getByRole('button', { name: 'Check activity' }));
   check();
-  expect(await screen.findByText(/No successful call recorded/)).toBeVisible();
+  expect(await screen.findByText(/No successful call recorded in the past 24 hours/)).toBeVisible();
   check();
   expect(await screen.findByText(/Couldn’t check activity/)).toBeVisible();
   check();

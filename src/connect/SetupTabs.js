@@ -68,7 +68,6 @@ function Steps({ steps, guided }) {
   const [step, setStep] = useState(null);
   return (
     <>
-      {' '}
       {guided && (
         <div className="demo-actions">
           <button

@@ -346,6 +346,7 @@ test('ChatGPT setup link opens the right steps and preserves them for desktop', 
   await renderConnectRoute('?app=chatgpt');
   const panel = screen.getByRole('tabpanel', { name: 'ChatGPT' });
   expect(within(panel).getByText(/Add custom MCP server/)).toBeVisible();
+  expect(screen.getByText(/latest successful CourtAI call in the past 24 hours/)).toBeVisible();
   fireEvent.click(screen.getByText(/Try the experimental/));
   expect(screen.getByRole('link', { name: /Download CourtAI/ })).toHaveAttribute(
     'href',
@@ -363,6 +364,7 @@ test('ChatGPT setup link opens the right steps and preserves them for desktop', 
   expect(screen.queryByText(/Add custom MCP server/)).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('tab', { name: 'Claude' }));
   expect(screen.getByRole('link', { name: 'Add CourtAI to Claude' })).toBeVisible();
+  expect(screen.queryByText(/Try the experimental/)).not.toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Email setup link' })).toHaveAttribute(
     'href',
     expect.stringContaining(

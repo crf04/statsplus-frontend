@@ -64,6 +64,12 @@ test.describe('P1 game-log analytics', () => {
       .getByRole('heading', { name: 'Per 36 Minutes Comparison' })
       .locator('..');
     await expect(per36Card.getByText('53.8%', { exact: true })).toHaveCount(2);
+    await page.getByRole('button', { name: 'Play-by-play', exact: true }).click();
+    await expect(januaryTenth.getByRole('cell').nth(4)).toHaveText('54.7%');
+    await expect(januaryEighth.nth(4)).toHaveText('–');
+    await expect(
+      page.getByRole('table', { name: 'Play-by-play averages' }).getByText('1/2 games'),
+    ).toHaveCount(8);
   });
 
   test('a range on a tracking stat leaves out a game that has no value for it', async ({

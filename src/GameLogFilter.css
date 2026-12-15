@@ -2479,3 +2479,45 @@ body {
     font-size: 0.75rem;
   }
 }
+
+.pbp-switch {
+  padding: 5px 12px;
+  border: 1px solid var(--ct-overlay-fg-10);
+  border-radius: 6px;
+  color: var(--ct-text-2);
+  background: transparent;
+  font-size: 0.85rem;
+}
+
+.pbp-switch:hover,
+.pbp-switch[aria-pressed='true'] {
+  border-color: var(--ct-gold);
+  color: var(--ct-gold);
+}
+
+.pbp-summary table {
+  width: 100%;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.pbp-summary th:first-child {
+  text-align: left;
+}
+.pbp-summary th,
+.pbp-summary td {
+  padding: 5px 4px;
+  border-bottom: 1px solid var(--ct-overlay-fg-10);
+}
+.pbp-summary small,
+.pbp-summary p {
+  display: block;
+  color: var(--ct-text-2);
+  font-size: 0.75rem;
+}
+.pbp-summary small {
+  white-space: nowrap;
+}
+.pbp-summary p {
+  margin: 8px 0 14px;
+}

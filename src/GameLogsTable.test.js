@@ -102,3 +102,39 @@ describe('GameLogsTable', () => {
     expect([cells(rows[2])[rc], cells(rows[2])[pa]]).toEqual(['0', '0']);
   });
 });
+
+test('play-by-play shows covered samples and separates missing values from zero', () => {
+  const metrics = {
+    PBP_SHOT_QUALITY: 0.547,
+    PBP_SELF_FG_PCT: 0.6,
+    PBP_AST_POINTS: 21,
+    PBP_SHOOTING_FOULS_DRAWN: 0,
+  };
+  const sample = {
+    ...metrics,
+    PBP_COVERAGE: {
+      TOTAL: 2,
+      PBP_SHOT_QUALITY: 1,
+      PBP_SELF_FG_PCT: 1,
+      PBP_AST_POINTS: 1,
+      PBP_SHOOTING_FOULS_DRAWN: 1,
+    },
+  };
+  render(
+    <GameLogsTable
+      gameLogs={[
+        { ...gameLog, ...metrics },
+        { ...gameLog, GAME_DATE: '2025-01-08', PBP_AST_POINTS: null },
+      ]}
+      averages={[sample, { ...sample, PBP_AST_POINTS: 18.2 }]}
+    />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Play-by-play' }));
+  expect(screen.getByText('18.2')).toBeVisible();
+  expect(screen.getAllByText('1/2 games')).toHaveLength(8);
+  const first = within(screen.getByText('1/10').closest('tr'));
+  for (const value of ['54.7%', '60.0%', '21', '0']) expect(first.getByText(value)).toBeVisible();
+  expect(within(screen.getByText('1/8').closest('tr')).getAllByText('–')).toHaveLength(4);
+  fireEvent.click(screen.getByRole('button', { name: 'Play-by-play' }));
+  expect(screen.getByText('POT AST')).toBeVisible();
+});

@@ -398,3 +398,24 @@ describe('gameLogsApi', () => {
     ).toBe('The request took too long. Please try again.');
   });
 });
+
+test('invalid play-by-play values cannot become real shots or a misleading sample', () => {
+  const decoded = decodeGameLogsResponse({
+    game_logs: [
+      {
+        PBP_SHOT_QUALITY: 1.12,
+        PBP_SELF_FG_PCT: 1.2,
+        PBP_AST_POINTS: '0',
+        PBP_SHOOTING_FOULS_DRAWN: 0,
+      },
+    ],
+    averages: [{ PBP_AST_POINTS: 4.5, PBP_COVERAGE: { TOTAL: 1, PBP_AST_POINTS: 2 } }],
+  });
+  expect(decoded.gameLogs[0]).toMatchObject({
+    PBP_SHOT_QUALITY: 1.12,
+    PBP_SELF_FG_PCT: null,
+    PBP_AST_POINTS: null,
+    PBP_SHOOTING_FOULS_DRAWN: 0,
+  });
+  expect(decoded.averages[0].PBP_COVERAGE?.PBP_AST_POINTS).toBeFalsy();
+});

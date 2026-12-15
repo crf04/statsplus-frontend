@@ -354,3 +354,9 @@ its baselines now follow the build, since the season match strip was removed
 tiers against a reduced ranked population, context-only stats, and no scheduled
 game. Only Own stat line reads the unfiltered season, when it opens; the
 `/api/players/next-opponent` read is independent and its absence hides that block.
+
+The Game Logs **Play-by-play** view uses optional PBPStats fields. The analytics
+journey covers a tracked game and an unavailable game, including the sample
+sizes in both summaries. Shot quality averages game-level expected eFG%.
+Unassisted FG% pools made shots. Assist points and shooting fouls drawn use
+game means. Missing values display as dashes. Older responses omit the toggle.

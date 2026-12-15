@@ -1,3 +1,4 @@
+import { decodePlayByPlay } from './playByPlay';
 import { apiClient, getApiUrl } from './config';
 import { GAME_LOGS_TIMEOUT } from './apiSettings';
 import { seasonRefusalOr, servingSeasonDecoders } from './servingSeason';
@@ -172,8 +173,10 @@ export const decodeGameLogsResponse = (payload = {}) => {
   const seasonAverages = parseJsonValue(payload.season_averages, [], 'season averages');
 
   return {
-    gameLogs: [...gameLogs].reverse(),
-    averages: [firstRecord(averages), firstRecord(seasonAverages)],
+    gameLogs: gameLogs.map((row) => decodePlayByPlay(row)).reverse(),
+    averages: [averages, seasonAverages].map((values) =>
+      decodePlayByPlay(firstRecord(values), true),
+    ),
     seasonGameCount: seasonGameCount(payload.season_game_count),
     nextGame: payload.next_game || null,
     playerId: playerId(payload.player_id),

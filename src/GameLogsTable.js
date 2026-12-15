@@ -2,10 +2,56 @@ import React, { useState } from 'react';
 import { Card } from 'react-bootstrap';
 import './GameLogFilter.css';
 import AppliedFilters from './AppliedFilters';
-import { numericOrZero, toFiniteNumber } from './numberUtils';
+import { playByPlayColumns } from './playByPlay';
+import { formatPercent, formatNumber, numericOrZero, toFiniteNumber } from './numberUtils';
 import { formatGameLogDate } from './calendarDate';
 
-const GameLogsTable = ({ gameLogs, appliedFilters, isLoading }) => {
+function PlayByPlaySummary({ averages }) {
+  return (
+    <div className="pbp-summary">
+      <table aria-label="Play-by-play averages">
+        <thead>
+          <tr>
+            <th scope="col">Metric</th>
+            <th scope="col">Filtered</th>
+            <th scope="col">Season</th>
+          </tr>
+        </thead>
+        <tbody>
+          {playByPlayColumns.map(({ key, label, max }) => (
+            <tr key={key}>
+              <th scope="row">{label}</th>
+              {averages.map((avg, i) => {
+                const n = avg?.PBP_COVERAGE?.[key];
+                return (
+                  <td key={i}>
+                    {max ? formatPercent(avg?.[key], 1, '–') : formatNumber(avg?.[key], 1, '–')}
+                    {Number.isInteger(n) && (
+                      <small>
+                        {n}/{avg.PBP_COVERAGE.TOTAL} games
+                      </small>
+                    )}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p>
+        Shot quality is the per-game mean of expected eFG%. Unassisted FG% is the share of made
+        shots without an assist. Counts are per game. Dashes indicate unavailable values.
+      </p>
+    </div>
+  );
+}
+
+const GameLogsTable = ({ gameLogs, appliedFilters, isLoading, averages = [] }) => {
+  const [showPlayByPlay, setShowPlayByPlay] = useState(false);
+  const available = gameLogs?.some((game) =>
+    playByPlayColumns.some(({ key }) => Object.hasOwn(game, key)),
+  );
+  const advanced = available && showPlayByPlay;
   const [sortField, setSortField] = useState('GAME_DATE');
   const [sortDirection, setSortDirection] = useState('desc');
 
@@ -137,7 +183,7 @@ const GameLogsTable = ({ gameLogs, appliedFilters, isLoading }) => {
   }
 
   // Define simplified columns that will fit on one row
-  const columns = [
+  const standardColumns = [
     { key: 'GAME_DATE', label: 'Date', width: '60px' },
     { key: 'MATCHUP', label: 'OPP', width: '50px' },
     { key: 'WL', label: 'W/L', width: '35px' },
@@ -164,14 +210,34 @@ const GameLogsTable = ({ gameLogs, appliedFilters, isLoading }) => {
     { key: 'AR', label: 'AR', width: '40px' },
   ];
 
+  const columns = advanced
+    ? [...standardColumns.slice(0, 4), ...playByPlayColumns]
+    : standardColumns;
   return (
     <Card className="dark-card">
       <Card.Body>
-        <h4 className="mb-2">Game Logs</h4>
+        <div className="d-flex justify-content-between align-items-center mb-2">
+          <h4 className="mb-0">Game Logs</h4>
+          {available && (
+            <button
+              type="button"
+              aria-pressed={advanced}
+              className="pbp-switch"
+              onClick={() => {
+                setShowPlayByPlay(!advanced);
+                setSortField('GAME_DATE');
+                setSortDirection('desc');
+              }}
+            >
+              Play-by-play
+            </button>
+          )}
+        </div>
         <div className="mb-2">
           <AppliedFilters filters={appliedFilters || {}} />
         </div>
 
+        {advanced && <PlayByPlaySummary averages={averages} />}
         <div className="table-scroll-container">
           <table className="game-logs-table-compact">
             <thead>
@@ -212,6 +278,12 @@ const GameLogsTable = ({ gameLogs, appliedFilters, isLoading }) => {
                 <tr key={index} className={`table-row ${index % 2 === 0 ? 'even' : 'odd'}`}>
                   {columns.map((col) => {
                     const value = game[col.key];
+                    if (col.key.startsWith('PBP_'))
+                      return (
+                        <td key={col.key} className="table-cell">
+                          {col.max ? formatPercent(value, 1, '–') : (value ?? '–')}
+                        </td>
+                      );
 
                     // Calculate combination stat values for color coding
                     let displayValue = value;

@@ -1083,6 +1083,7 @@ const GameLogFilter = ({ notice = null }) => {
 
               <div className="game-logs-main">
                 <GameLogsTable
+                  averages={averages}
                   gameLogs={gameLogs}
                   appliedFilters={appliedFilters}
                   isLoading={isGameLogsLoading}

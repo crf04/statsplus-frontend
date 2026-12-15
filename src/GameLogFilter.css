@@ -558,53 +558,6 @@ body {
   font-size: 0.8rem;
 }
 
-.minutes-card {
-  background: linear-gradient(135deg, var(--ct-gold-fill) 0%, var(--ct-x-d97706-fill) 100%);
-  border: none;
-  border-radius: 16px;
-  color: var(--ct-on-000000);
-  box-shadow: 0 4px 16px var(--ct-gold-bg-30);
-}
-
-.minutes-card h5 {
-  font-weight: 700;
-  margin-bottom: 16px;
-  color: var(--ct-on-000000);
-}
-
-.minutes-display {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 24px;
-}
-
-.minutes-stat {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.minutes-label {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--ct-on-000000-70);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.minutes-value {
-  font-size: 1.8rem;
-  font-weight: 800;
-  color: var(--ct-on-000000);
-}
-
-.minutes-divider {
-  font-size: 1.2rem;
-  font-weight: 600;
-  color: var(--ct-on-000000-60);
-}
-
 /* Side-by-side layout for per 36 and game logs */
 /* A bare 1fr track is minmax(auto, 1fr): it grows to the game-logs table's
    min-content width and pushes the page wider than a phone. minmax(0, 1fr)

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 
 // One tab per chat app, each panel a note and numbered steps (WAI-ARIA tabs pattern).
-const SetupTabs = ({ clients, label, idPrefix, selectedId, onSelect, guided = false }) => {
+const SetupTabs = ({ clients, label, idPrefix, selectedId, onSelect, children }) => {
   const [localIndex, setLocalIndex] = useState(0);
   const active = selectedId ? clients.findIndex((client) => client.id === selectedId) : localIndex;
   const select = (index) => {
@@ -52,64 +52,22 @@ const SetupTabs = ({ clients, label, idPrefix, selectedId, onSelect, guided = fa
           aria-labelledby={`${idPrefix}-tab-${c.id}`}
           hidden={index !== active}
         >
-          <p className="connect-note">{c.note}</p>
-          <Steps
-            key={index === active ? 'current' : 'inactive'}
-            steps={c.steps}
-            guided={guided && index === active}
-          />
+          {children ? (
+            index === active && children
+          ) : (
+            <>
+              <p className="connect-note">{c.note}</p>
+              <ol className="connect-steps">
+                {c.steps.map((step, i) => (
+                  <li key={i}>{step}</li>
+                ))}
+              </ol>
+            </>
+          )}
         </div>
       ))}
     </>
   );
 };
-
-function Steps({ steps, guided }) {
-  const [step, setStep] = useState(null);
-  return (
-    <>
-      {guided && (
-        <div className="demo-actions">
-          <button
-            type="button"
-            className="guide-copy"
-            onClick={() => setStep(step === null ? 0 : null)}
-          >
-            {step === null ? 'Guide me step by step' : 'Show all steps'}
-          </button>
-          {step !== null && (
-            <>
-              <button
-                type="button"
-                className="guide-copy"
-                disabled={step === 0}
-                onClick={() => setStep(step - 1)}
-              >
-                Back
-              </button>
-              <button
-                type="button"
-                className="guide-copy"
-                disabled={step === steps.length - 1}
-                onClick={() => setStep(step + 1)}
-              >
-                Next step
-              </button>
-            </>
-          )}
-        </div>
-      )}
-      <ol
-        className="connect-steps"
-        start={step === null ? 1 : step + 1}
-        aria-live={guided ? 'polite' : undefined}
-      >
-        {(step === null ? steps : [steps[step]]).map((step, stepIndex) => (
-          <li key={stepIndex}>{step}</li>
-        ))}
-      </ol>
-    </>
-  );
-}
 
 export default SetupTabs;

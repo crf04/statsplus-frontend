@@ -44,7 +44,7 @@ const ASKING = [
 // Opens a new Claude chat with the prompt in the composer.
 const claudeChatUrl = (prompt) => `https://claude.ai/new?q=${encodeURIComponent(prompt)}`;
 
-const Lesson = ({ id, children }) => {
+export const Lesson = ({ id, children }) => {
   const index = LESSONS.findIndex((lesson) => lesson.id === id);
   return (
     <section className="guide-lesson" id={id} aria-labelledby={`${id}-h`}>
@@ -103,7 +103,7 @@ const Replay = ({ label, children }) => (
   </details>
 );
 
-const ConnectGuide = ({ setup }) => (
+const ConnectGuide = () => (
   <div className="guide">
     <nav className="guide-toc" aria-label="In this guide">
       <p className="guide-toc-head">In this guide</p>
@@ -120,13 +120,6 @@ const ConnectGuide = ({ setup }) => (
     </nav>
 
     <div className="guide-body">
-      <Lesson id="guide-setup">
-        <p className="guide-p">
-          Pick your chat app. Use the same Google account you use for CourtAI.
-        </p>
-        <div id="connect-setup">{setup}</div>
-      </Lesson>
-
       <Lesson id="guide-ask">
         {CONNECT_CLIP ? (
           <div className="clip-intro">

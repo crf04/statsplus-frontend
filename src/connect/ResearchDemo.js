@@ -94,6 +94,10 @@ export default function ResearchDemo() {
   const [topic, setTopic] = useState(topics[0]);
   return (
     <section aria-label="Try CourtAI" className="demo" id="try">
+      <p className="connect-eyebrow">Try before connecting</p>
+      <p className="connect-lede">
+        Explore a recorded example or today’s slate. No sign-in or AI credits needed.
+      </p>
       <div className="demo-actions" role="group" aria-label="Choose a question">
         {topics.map((item) => (
           <button

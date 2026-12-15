@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import LoginButton from '../components/Auth/LoginButton';
 import { apiClient, getApiUrl } from '../config';
@@ -17,8 +17,7 @@ const time = new Intl.DateTimeFormat('en-US', {
 async function lastSuccess() {
   const { data } = await apiClient.get(getApiUrl('MCP_STATUS'));
   const value = data?.last_success_at;
-  if (value === null)
-    return 'No successful call recorded in the past 24 hours. Try the question in your chat, then check again.';
+  if (value === null) return null;
   if (
     typeof value !== 'string' ||
     !isCalendarDate(value.slice(0, 10)) ||
@@ -26,42 +25,85 @@ async function lastSuccess() {
   ) {
     throw new Error('Invalid connector activity');
   }
-  return (
-    'Last successful call on this account from any chat app was ' +
-    time.format(new Date(value)) +
-    ' ET.'
-  );
+  return Date.parse(value);
 }
 
-export default function ConnectionCheck() {
+export default function ConnectionCheck({ startedAt }) {
   const { currentUser } = useAuth();
   return currentUser ? (
-    <Activity key={currentUser.uid} />
+    <Activity key={currentUser.uid} startedAt={startedAt} />
   ) : (
     <LoginButton size="sm" label="Sign in to check activity" />
   );
 }
 
-function Activity() {
+function Activity({ startedAt }) {
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
-  async function check() {
+  const [success, setSuccess] = useState(false);
+  const pending = useRef(false);
+  const check = useCallback(async () => {
+    if (pending.current) return;
+    pending.current = true;
     setBusy(true);
-    setStatus('');
     try {
-      setStatus(await lastSuccess());
+      const last = await lastSuccess();
+      // This endpoint reports account-wide calls. An older call cannot prove
+      // this setup, nor can we identify which client made a fresh call.
+      if (last !== null && last >= startedAt && last <= Date.now()) {
+        setSuccess(true);
+        setStatus(
+          'New CourtAI activity! A request succeeded on this account at ' +
+            time.format(last) +
+            ' ET. This includes calls from any chat app.',
+        );
+      } else {
+        setStatus(
+          last === null
+            ? 'No successful call recorded in the past 24 hours. Send the question, then come back here.'
+            : 'Last successful call from any chat app was ' +
+                time.format(last) +
+                ' ET. Send the question to check for new activity.',
+        );
+      }
     } catch {
       setStatus('Couldn’t check activity. Try again or check for the CourtAI result in your chat.');
     } finally {
       setBusy(false);
+      pending.current = false;
     }
-  }
+  }, [startedAt]);
+
+  useEffect(() => {
+    if (success) return undefined;
+    // Only the last step mounts this check. Return trips from the chat can
+    // precede the usage event, so allow a short follow-up without polling.
+    let retry;
+    const onReturn = () => {
+      check();
+      clearTimeout(retry);
+      retry = setTimeout(() => {
+        if (!document.hidden) check();
+      }, 5000);
+    };
+    check();
+    window.addEventListener('focus', onReturn);
+    return () => {
+      window.removeEventListener('focus', onReturn);
+      clearTimeout(retry);
+    };
+  }, [check, success]);
+
   return (
     <>
-      <button className="guide-copy" type="button" disabled={busy} onClick={check}>
-        {busy ? 'Checking…' : 'Check activity'}
-      </button>
-      <p role="status">{status}</p>
+      {!success && (
+        <button className="guide-copy" type="button" disabled={busy} onClick={check}>
+          {busy ? 'Checking…' : 'Check activity'}
+        </button>
+      )}
+      <p className={success ? 'setup-success' : undefined} role="status">
+        {status}
+      </p>
     </>
   );
 }

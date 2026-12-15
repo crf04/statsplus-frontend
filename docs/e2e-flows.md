@@ -69,7 +69,7 @@ Routes are from `src/App.js`; the six research areas also match the coordination
 | `/`: ticker, Tonight (Best/Toughest, Try it), Your Targets, answered ladder; no games; signed out (sign-up card)                                                                                     | `flows/home.e2e.ts`, `flows/waitlist.e2e.ts` (waitlisted redirects) | `specs/waitlist.spec.js` (banner and refusal observation), `specs/core-flows.spec.js` (sign-up funnel)                          |
 | `/`: browse, structured filters, one request per Apply, pending rows, Back, refused URL, empty/error/reload                                                                                          | `flows/log-workspace.e2e.ts`                                        | `specs/core-flows.spec.js`, `filter-panel.spec.js`, `filter-panel-parity.spec.js`                                               |
 | Log Workspace analytics, charts, comparisons, date/timezone, player/season switching                                                                                                                 | `flows/log-workspace.e2e.ts` (rows, filtering, cards and averages)  | `specs/p1-analytics.spec.js`, `player-profile-matchup.spec.js`, `core-flows.spec.js`                                            |
-| `/connect`: copyable connector URL, setup lists, card layout, guide lessons, no API requests                                                                                                         | `flows/connect.e2e.ts`                                              | none                                                                                                                            |
+| `/connect`: first-time Claude and ChatGPT setup, mobile handoff, sign-in and fresh activity, recorded cards and lessons                                                                              | `flows/connect.e2e.ts`                                              | none                                                                                                                            |
 | Feedback widget: send with screenshot, refused send keeps the draft, focus inside modals, phone popover                                                                                              | none                                                                | `specs/feedback.spec.js`                                                                                                        |
 | `/reports/new`: the publish dialog stays open through fast Escapes while publishing, and shows a failed publish; an injuries Card previews, inserts and publishes through the card server            | none                                                                | `specs/report-builder.spec.js`                                                                                                  |
 | `/reports/:id`, `/research`, `/research/@handle`: signed-out and waitlisted reads, block reports, a missing report, the listing and author pages, choosing a handle                                  | `flows/reports.e2e.ts`                                              | `specs/theme.spec.js` (report card theme)                                                                                       |
@@ -179,7 +179,11 @@ fixture origin, as the persona instructs, and do not connect external accounts.
 flow checks selectable URL text, clipboard payload and feedback, feedback
 reset, numbered setup lists, the connector card's frame sizing and layout, the
 guide's six lessons, a folded replay opening and "Show all" revealing all 25
-capabilities, the home link, and absence of API or connector requests. e2e exposes no
+capabilities, the home link, and absence of API requests during recorded demos.
+The new visitor flows start at home, intercept the external chat links, confirm
+the selected app and exact copied text, and use the sign-in adapter with a
+simulated MCP activity result. They reload the page to cover returning from
+sign-in. They do not authorize a third-party account or send a prompt. e2e exposes no
 clipboard-permission grant, so it uses a local clipboard sink; no automated
 test reads the real browser clipboard since the Playwright Connect spec was
 retired (see `MIGRATION.md`).

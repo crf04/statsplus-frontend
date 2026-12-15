@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import ConnectGuide from './ConnectGuide';
+import { useLocation, useNavigate } from 'react-router-dom';
+import ConnectGuide, { Lesson } from './ConnectGuide';
 import ResearchDemo from './ResearchDemo';
-import ConnectionCheck from './ConnectionCheck';
+import SetupSteps from './SetupSteps';
 import CopyPrompt from './CopyPrompt';
 import SetupTabs from './SetupTabs';
 import './ConnectPage.css';
@@ -21,140 +21,28 @@ const CLAUDE_ORG_INSTALL_URL = claudeInstallLink('admin-settings/connectors');
 
 const COPIED_MS = 2000;
 
+const PLUGINS = 'https://chatgpt.com/plugins';
 const CLIENTS = [
-  {
-    id: 'claude',
-    name: 'Claude',
-    note: (
-      <>
-        Web or desktop app. On a Team or Enterprise plan, an Owner first adds CourtAI with the{' '}
-        <a href={CLAUDE_ORG_INSTALL_URL} target="_blank" rel="noreferrer">
-          organization install link
-        </a>
-        ; members then find it under <strong>Customize → Connectors</strong> and start at step 4.
-      </>
-    ),
-    steps: [
-      <>
-        Select{' '}
-        <a href={CLAUDE_INSTALL_URL} target="_blank" rel="noreferrer">
-          <strong>Add CourtAI to Claude</strong>
-        </a>
-        . Claude opens <strong>Add custom connector</strong> with the name and URL filled in; check
-        them and select Continue.
-      </>,
-      <>Review the authentication settings Claude detects and select Continue.</>,
-      <>
-        If asked for an OAuth client, choose <strong>Register automatically</strong>, then select
-        Add.
-      </>,
-      <>Select Connect and sign in with Google, using your CourtAI account.</>,
-      <>
-        In a chat, open the <strong>+</strong> menu, choose <strong>Connectors</strong> and turn
-        CourtAI on.
-      </>,
-    ],
-  },
-  {
-    id: 'chatgpt',
-    name: 'ChatGPT',
-    note: (
-      <>
-        Use ChatGPT on the web. Custom server setup isn’t available in the phone app. If you don’t
-        see the option, check your plan or workspace permissions.
-      </>
-    ),
-    steps: [
-      <>
-        Open{' '}
-        <a href="https://chatgpt.com/" target="_blank" rel="noreferrer">
-          ChatGPT
-        </a>{' '}
-        and select <strong>Plugins → Add → Add custom MCP server</strong>.
-      </>,
-      <>
-        Name it CourtAI, paste the connector URL into <strong>Server URL</strong> and choose{' '}
-        <strong>OAuth</strong> for authentication.
-      </>,
-      <>
-        Let ChatGPT discover the OAuth settings. If asked for a registration method, choose{' '}
-        <strong>Dynamic Client Registration (DCR)</strong>.
-      </>,
-      <>
-        Review the notice, check <strong>I understand and want to continue</strong>, then select{' '}
-        <strong>Create as a plugin</strong>.
-      </>,
-      <>
-        Select <strong>Continue to CourtAI</strong> and sign in with Google, using your CourtAI
-        account.
-      </>,
-      <>
-        Install CourtAI from Personal plugins if prompted. In a new chat, type <strong>@</strong>{' '}
-        and select CourtAI.
-      </>,
-    ],
-  },
+  { id: 'claude', name: 'Claude' },
+  { id: 'chatgpt', name: 'ChatGPT' },
 ];
 
-const TEST_PROMPT = 'Use CourtAI to show Cade Cunningham’s assists matchup against Charlotte.';
-const setupPath = (app) => '/connect?app=' + app + '#guide-setup';
-
-function Setup({ client, children }) {
-  const navigate = useNavigate();
-  const desktopUrl = 'https://www.courtai.app' + setupPath(client);
+function Handoff({ client }) {
+  const url = window.location.origin + '/connect?app=' + client + '#guide-setup';
   return (
-    <>
-      <SetupTabs
-        clients={CLIENTS}
-        label="Chat app"
-        idPrefix="connect"
-        selectedId={client}
-        onSelect={(id) => navigate('?app=' + id, { replace: true })}
-        guided
-      />
-      {children}
-      {client === 'chatgpt' && (
-        <details className="demo-zip">
-          <summary>Try the experimental ChatGPT download</summary>
-          <p>
-            If Plugins shows <strong>Add ZIP file</strong>, import this file and sign in with
-            Google. It contains CourtAI’s server settings and no credentials. Import support varies.
-            If it fails, use the steps above.
-          </p>
-          <a href="/courtai-chatgpt.zip" download>
-            Download CourtAI for ChatGPT (.zip)
-          </a>
-        </details>
-      )}
-      <div className="demo-handoff">
-        <span>Continue on your computer</span>
-        <CopyPrompt text={desktopUrl} label="Copy setup link" />
-        <a href={'mailto:?subject=Set%20up%20CourtAI&body=' + encodeURIComponent(desktopUrl)}>
+    <div className="demo-handoff">
+      <strong>Continue on your computer</strong>
+      <span>
+        Send yourself the {client === 'claude' ? 'Claude' : 'ChatGPT'} setup guide. Use the same
+        Google account you use for CourtAI.
+      </span>
+      <div className="demo-actions">
+        <CopyPrompt text={url} label="Copy setup link" />
+        <a href={'mailto:?subject=Set%20up%20CourtAI&body=' + encodeURIComponent(url)}>
           Email setup link
         </a>
       </div>
-      <div className="demo-test">
-        <strong>Try your first question</strong>
-        <p>{TEST_PROMPT}</p>
-        <div className="demo-actions">
-          <CopyPrompt text={TEST_PROMPT} label="Copy question" />
-          {client === 'claude' && (
-            <a
-              href={'https://claude.ai/new?q=' + encodeURIComponent(TEST_PROMPT)}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Open in Claude ↗
-            </a>
-          )}
-        </div>
-        <p>
-          Check your latest successful CourtAI call in the past 24 hours. Calls from any chat app
-          can take a moment to appear.
-        </p>
-        <ConnectionCheck />
-      </div>
-    </>
+    </div>
   );
 }
 
@@ -199,7 +87,9 @@ const ConnectPage = () => {
   const { search } = useLocation();
   const app = new URLSearchParams(search).get('app') === 'chatgpt' ? 'chatgpt' : 'claude';
   const headingRef = useRef(null);
-  const [copied, setCopied] = useState(false);
+  const navigate = useNavigate();
+  const [copyState, setCopyState] = useState('');
+  const [launch, setLaunch] = useState(0);
 
   // A client-side route change moves no focus on its own.
   useEffect(() => {
@@ -208,19 +98,32 @@ const ConnectPage = () => {
   useScrollToHash();
 
   useEffect(() => {
-    if (!copied) return undefined;
-    const timer = setTimeout(() => setCopied(false), COPIED_MS);
+    if (copyState !== 'copied') return undefined;
+    const timer = setTimeout(() => setCopyState(''), COPIED_MS);
     return () => clearTimeout(timer);
-  }, [copied]);
+  }, [copyState]);
 
   const copyUrl = async () => {
     try {
       await navigator.clipboard.writeText(CONNECTOR_URL);
-      setCopied(true);
+      setCopyState('copied');
     } catch {
-      // A blocked clipboard leaves the URL as selectable text beside the button.
+      setCopyState('blocked');
     }
   };
+
+  function select(client) {
+    setCopyState('');
+    navigate('?app=' + client + '#guide-setup', { replace: true });
+  }
+
+  // Keep the link's native new-tab action. The clipboard write must begin in
+  // the click, while this tab still has focus and a browser activation.
+  function start(client) {
+    select(client);
+    if (client === 'chatgpt') copyUrl();
+    setLaunch((n) => n + 1);
+  }
 
   return (
     <main className="connect-page">
@@ -231,39 +134,79 @@ const ConnectPage = () => {
             Ask CourtAI from your chat
           </h1>
           <p className="connect-lede">
-            Try a recorded NBA question or explore the latest slate. No sign-in or AI credits needed
-            for this demo.
+            Get NBA matchups, game logs and charts in the chat app you already use.
           </p>
+          <a className="try-link" href="#try">
+            Try before connecting ↓
+          </a>
         </div>
         <div className="demo-start">
-          <a href={CLAUDE_INSTALL_URL} target="_blank" rel="noreferrer">
-            Connect to Claude ↗
+          <a
+            href={CLAUDE_INSTALL_URL}
+            aria-label="Connect to Claude"
+            target="_blank"
+            rel="noreferrer"
+            onClick={() => start('claude')}
+          >
+            <strong>Connect to Claude ↗</strong>
+            <span>Opens a prefilled form</span>
           </a>
-          <Link to={setupPath('chatgpt')}>Set up ChatGPT ↓</Link>
-          <Link to={setupPath('claude')}>Walk me through Claude setup</Link>
+          <a
+            href={PLUGINS}
+            aria-label="Connect to ChatGPT"
+            target="_blank"
+            rel="noreferrer"
+            onClick={() => start('chatgpt')}
+          >
+            <strong>Connect to ChatGPT ↗</strong>
+            <span>Copies the URL and opens Plugins</span>
+          </a>
         </div>
       </div>
+      <Lesson id="guide-setup">
+        <div id="connect-setup">
+          <SetupTabs
+            clients={CLIENTS}
+            label="Chat app"
+            idPrefix="connect"
+            selectedId={app}
+            onSelect={select}
+          >
+            <SetupSteps
+              key={app + launch}
+              handoff={<Handoff client={app} />}
+              app={app}
+              claudeUrl={CLAUDE_INSTALL_URL}
+              orgUrl={CLAUDE_ORG_INSTALL_URL}
+              pluginsUrl={PLUGINS}
+              copyUrl={copyUrl}
+            >
+              <div className="connect-url" role="group" aria-label="Connector URL">
+                <code>{CONNECTOR_URL}</code>
+                <button type="button" className="connect-copy" onClick={copyUrl}>
+                  <span aria-live="polite">
+                    {copyState === 'copied' ? (
+                      'Copied'
+                    ) : (
+                      <>
+                        Copy<span className="visually-hidden"> connector URL</span>
+                      </>
+                    )}
+                  </span>
+                </button>
+              </div>
+              {copyState === 'blocked' && (
+                <p role="status">
+                  Clipboard blocked. Select and copy the URL above, then paste it into the server
+                  field.
+                </p>
+              )}
+            </SetupSteps>
+          </SetupTabs>
+        </div>
+      </Lesson>
       <ResearchDemo />
-      <ConnectGuide
-        setup={
-          <Setup client={app}>
-            <div className="connect-url" role="group" aria-label="Connector URL">
-              <code>{CONNECTOR_URL}</code>
-              <button type="button" className="connect-copy" onClick={copyUrl}>
-                <span aria-live="polite">
-                  {copied ? (
-                    'Copied'
-                  ) : (
-                    <>
-                      Copy<span className="visually-hidden"> connector URL</span>
-                    </>
-                  )}
-                </span>
-              </button>
-            </div>
-          </Setup>
-        }
-      />
+      <ConnectGuide />
     </main>
   );
 };

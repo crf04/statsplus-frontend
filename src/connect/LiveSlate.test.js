@@ -43,3 +43,16 @@ test('retry a failed slate, name the fallback day and explain the available matc
   );
   expect(screen.queryByText('Toughest')).not.toBeInTheDocument();
 });
+
+test('the current Eastern slate shows the date without an alternate day label', async () => {
+  jest.useFakeTimers({ now: new Date('2026-04-11T02:00:00Z'), advanceTimers: true });
+  apiClient.get.mockResolvedValueOnce({
+    data: { slate_date: '2026-04-10', games: [], spotlight: { best: null, toughest: null } },
+  });
+  render(
+    <MemoryRouter>
+      <LiveSlate />
+    </MemoryRouter>,
+  );
+  expect(await screen.findByText('Friday, April 10, 2026 · Eastern')).toBeVisible();
+});

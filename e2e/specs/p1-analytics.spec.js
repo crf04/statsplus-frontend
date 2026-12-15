@@ -91,9 +91,7 @@ test.describe('P1 game-log analytics', () => {
         await page.goto('/?player_name=LeBron+James');
 
         await expect(page.getByRole('heading', { name: 'Game Logs', exact: true })).toBeVisible();
-        const gameLogsCard = page
-          .getByRole('heading', { name: 'Game Logs', exact: true })
-          .locator('..');
+        const gameLogsCard = page.getByRole('table', { name: 'Game Logs' });
         await expect(gameLogsCard.getByRole('cell', { name: '4/12', exact: true })).toHaveCount(3);
         await expect(gameLogsCard.getByRole('cell', { name: '-', exact: true })).toBeVisible();
       });

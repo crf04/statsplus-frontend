@@ -239,7 +239,7 @@ const GameLogsTable = ({ gameLogs, appliedFilters, isLoading, averages = [] }) =
 
         {advanced && <PlayByPlaySummary averages={averages} />}
         <div className="table-scroll-container">
-          <table className="game-logs-table-compact">
+          <table className="game-logs-table-compact" aria-label="Game Logs">
             <thead>
               <tr className="table-header-row">
                 {columns.map((col) => (

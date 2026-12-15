@@ -101,8 +101,8 @@ function setupSteps(client, launch) {
         body: (
           <>
             Type <strong>@</strong> in Gemini, choose <strong>CourtAI</strong> and send this
-            question. Gemini may ask you to preview the chart. If the chart doesn’t appear, open the
-            CourtAI link in the answer. You can also use CourtAI in the Gemini mobile app.
+            question. Gemini may ask you to preview the chart. If you only get a link, open it to
+            see the chart in CourtAI. You can also use CourtAI in the Gemini mobile app.
           </>
         ),
         example: ['New chat', '@   Choose an app', 'CourtAI'],

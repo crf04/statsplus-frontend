@@ -236,6 +236,8 @@ test('Gemini starter examples copy the chart request and switch back with the ap
   const ask = within(screen.getByRole('region', { name: 'Ask one question' }));
   const examples = ask.getAllByRole('listitem');
   expect(examples).toHaveLength(4);
+  expect(ask.getByText(/Copy a question and open Gemini/)).toBeVisible();
+  expect(ask.getByText(/Compare teams by the number of players listed as out/)).toBeVisible();
   expect(ask.queryByRole('link', { name: 'Ask Claude' })).toBeNull();
   for (const example of examples) {
     const row = within(example);
@@ -527,6 +529,7 @@ test('Gemini recovers from denied copy and keeps its staging address and illustr
   );
   const question =
     'Show Daniss Jenkins’s assists by game without Cade Cunningham in 2025-26. Draw an interactive bar chart right here in chat with a line for his full-season average. Use only CourtAI data and include the CourtAI chart link.';
+  expect(panel.getByText(/If you only get a link/)).toBeVisible();
   expect(panel.getByText(question)).toBeVisible();
   fireEvent.click(panel.getByRole('button', { name: 'Copy question' }));
   expect(await panel.findByRole('button', { name: 'Copied' })).toBeVisible();

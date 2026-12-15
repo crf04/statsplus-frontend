@@ -29,6 +29,7 @@ const ASKING = [
     rule: 'Give a date when you mean one',
     why: 'Dates default to today in US Eastern time. On a day with no games, the Slate and Matchups use the next game day and say so.',
     prompt: "What's on the slate for April 10, 2026?",
+    chartDetail: 'Compare teams by the number of players listed as out.',
   },
   {
     rule: 'Say the stat',
@@ -75,10 +76,15 @@ const Asking = ({ gemini }) => (
       </p>
     )}
     <ol className="guide-ask">
-      {ASKING.map(({ rule, why, prompt }) => {
+      {ASKING.map(({ rule, why, prompt, chartDetail }) => {
         const question = gemini
-          ? prompt +
-            ' Visualize the results with an interactive chart right here in chat using only CourtAI data.'
+          ? [
+              prompt,
+              chartDetail,
+              'Visualize the results with an interactive chart right here in chat using only CourtAI data.',
+            ]
+              .filter(Boolean)
+              .join(' ')
           : prompt;
         return (
           <li key={question}>

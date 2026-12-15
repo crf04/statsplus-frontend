@@ -418,7 +418,9 @@
 }
 
 .minutes-board .minutes-q.is-out {
-  background: var(--ct-miss-bg-15);
+  /* Outlined: the miss tint under miss text falls short of 4.5:1 in light. */
+  background: transparent;
+  box-shadow: inset 0 0 0 1px currentColor;
   color: var(--ct-miss);
 }
 

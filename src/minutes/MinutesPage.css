@@ -571,3 +571,13 @@
     font-size: 0;
   }
 }
+
+/* A finished date adds the played minutes; on a phone the badges give way so
+   names stay readable. The read's colour still marks a flag. */
+@media (max-width: 560px) {
+  .minutes-col.has-actual .minutes-gain,
+  .minutes-col.has-actual .minutes-gap,
+  .minutes-col.has-actual .minutes-role {
+    display: none;
+  }
+}

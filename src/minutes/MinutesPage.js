@@ -175,7 +175,10 @@ function TeamColumn({ side, finished, benchOpen, onToggle, focus }) {
   const starters = rows.filter(({ player }) => player.start);
   const bench = rows.filter(({ player }) => !player.start);
   return (
-    <section className="minutes-col" aria-label={`${code} minutes`}>
+    <section
+      className={`minutes-col${showActual ? ' has-actual' : ''}`}
+      aria-label={`${code} minutes`}
+    >
       <ul className="minutes-list">{starters.map(render)}</ul>
       {bench.length > 0 &&
         (benchOpen ? (

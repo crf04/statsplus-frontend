@@ -118,37 +118,36 @@ test('reads an absent actual as null before the games finish', () => {
   ]);
 });
 
-// Every form Python's datetime.fromisoformat reads with an offset, as the backend does.
+// The backend accepts exactly the form build.py writes: YYYY-MM-DDTHH:MM:SS±HH:MM.
 test.each([
   '2026-12-10T11:35:00-05:00',
-  '2026-12-10T11:35:00-0500',
-  '2026-12-10T11:35-05',
-  '20261210T113500-0500',
-  '2026-12-10 11:35:00,000-05:00',
-  '2026-W50-4T11:35:00-05:00',
-  '2026-12-10T16:35:00Z',
+  '2026-12-10T16:35:00+00:00',
   '2026-12-10T22:05:00+05:30',
+  '2026-12-11T06:34:00+13:59',
 ])('reads the update time %s as one instant', (updatedAt) => {
   const doc = clone(finishedSlate);
   doc.updated_at = updatedAt;
   expect(decodeMinutesSlate(doc).updatedAt).toBe('2026-12-10T16:35:00.000Z');
 });
 
-test('reads an ISO week date in a year whose first week starts in January', () => {
-  const doc = clone(finishedSlate);
-  doc.games[0].tip_at = '2027-W01-1T00:00:00Z';
-  doc.games[1].tip_at = '2027-W01-1T00:00:00Z';
-  doc.games[2].tip_at = '2027-W01-1T00:00:00Z';
-  expect(decodeMinutesSlate(doc).games[0].tipAt).toBe('2027-01-04T00:00:00.000Z');
-});
-
 test.each([
   ['2026-12-10T11:35:00'],
   ['2026-12-10'],
   ['Dec 10, 11:35 AM ET'],
+  ['2026-12-10T16:35:00Z'],
+  ['2026-12-10T11:35:00-0500'],
+  ['2026-12-10T11:35-05:00'],
+  ['2026-12-10T11:35.5-05:00'],
+  ['2026-12-10T11:35:00.5-05:00'],
+  ['2026-12-10T11:35:00+00:00:00.5'],
+  ['2026-W50-4T11:35:00-05:00'],
+  ['2026-12-10 11:35:00-05:00'],
   ['2026-02-29T11:35:00-05:00'],
+  ['0000-12-10T11:35:00-05:00'],
   ['2026-12-10T24:00:00-05:00'],
+  ['2026-12-10T11:60:00-05:00'],
   ['2026-12-10T11:35:00+24:00'],
+  ['2026-12-10T11:35:00-05:60'],
   ['2026-12-10T11:35:00-05:00 '],
 ])('refuses the update time %s', (updatedAt) => {
   const doc = clone(finishedSlate);

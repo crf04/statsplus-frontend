@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import LoginButton from '../components/Auth/LoginButton';
@@ -6,17 +6,30 @@ import ErrorMessage from '../feedback/ErrorMessage';
 import { getRequestErrorMessage, isRequestCancelled } from '../gameLogsApi';
 import { formatCalendarDate, formatTip, isCalendarDate } from '../calendarDate';
 import useDocumentTitle from '../useDocumentTitle';
-import { fetchMinutesIndex, fetchMinutesSlate, initialToggles, selectScenario } from './minutesApi';
+import {
+  fetchMinutesIndex,
+  fetchMinutesSlate,
+  initialToggles,
+  selectScenario,
+  teamRows,
+} from './minutesApi';
 import '../SlatePage.css';
 import './MinutesPage.css';
 
 // A flag and a read's colour share one threshold: 4+ minutes off the last five.
 const FLAG_GAP = 4;
+// A row's bar is tonight's minutes out of a full game.
+const FULL_GAME = 48;
 
 const fmt = (value) => (value === null ? '–' : String(Math.round(value * 10) / 10));
-const fmtMiss = (value) => (value === null ? '–' : value.toFixed(2));
 const fmtActual = (value) => (value === 0 ? 'DNP' : fmt(value));
-const signed = (value) => `${value > 0 ? '+' : ''}${fmt(value)}`;
+const whole = (value) => Math.round(Math.abs(value));
+const arrow = (gap) => `${gap > 0 ? '↑' : '↓'}${whole(gap)}`;
+const tone = (gap) => (gap > 0 ? 'is-up' : 'is-down');
+const shortName = (name) => {
+  const [first, ...rest] = name.split(' ');
+  return rest.length ? `${first[0]}. ${rest.join(' ')}` : name;
+};
 
 const formatUpdated = (iso) =>
   new Intl.DateTimeFormat(undefined, {
@@ -26,259 +39,351 @@ const formatUpdated = (iso) =>
     minute: '2-digit',
   }).format(new Date(iso));
 
-const direction = (read, l5) => {
-  if (l5 === null) return '';
-  if (read - l5 >= FLAG_GAP) return ' is-up';
-  if (l5 - read >= FLAG_GAP) return ' is-down';
-  return '';
-};
+const gapOf = (player) => (player.l5 === null ? 0 : player.min - player.l5);
+const isFlag = (player) => Math.abs(gapOf(player)) >= FLAG_GAP;
+// A role tag needs a real move: the read's role change plus 2+ minutes off his
+// last five, or no last five at all.
+const roleShift = (player) =>
+  player.changed && (player.l5 === null || Math.abs(gapOf(player)) >= 2);
 
-/*
- * The running record against the honest baseline: how far the read missed a
- * player's minutes, beside how far his last-five average missed them.
- */
-function TrackRecord({ record, score }) {
-  const beat = record.read !== null && record.l5 !== null && record.read < record.l5;
-  return (
-    <section className="minutes-record" aria-label="Track record">
-      <div className="minutes-record-head">
-        <h2>Track record</h2>
-        <p>
-          {record.players.toLocaleString()} player-games · average miss in minutes, players at 10+
-          who played
-        </p>
-      </div>
-      <dl className="minutes-record-stats">
-        <div className={beat ? 'is-lead' : undefined}>
-          <dt>Read</dt>
-          <dd>{fmtMiss(record.read)}</dd>
-        </div>
-        <div>
-          <dt>Last five</dt>
-          <dd>{fmtMiss(record.l5)}</dd>
-        </div>
-        <div>
-          <dt>Flags right</dt>
-          <dd>
-            {record.flagHits} <span>of {record.flags}</span>
-          </dd>
-        </div>
-      </dl>
-      {score && (
-        <p className="minutes-record-date">
-          This date: read missed by {fmtMiss(score.read)}, last five by {fmtMiss(score.l5)} · flags
-          right {score.flagHits} of {score.flags}
-        </p>
-      )}
-    </section>
-  );
-}
-
-const FLAGS_SHOWN = 8;
-
-function Flags({ flags }) {
-  const [showAll, setShowAll] = useState(false);
-  const shown = showAll ? flags : flags.slice(0, FLAGS_SHOWN);
-  return (
-    <section className="minutes-section" aria-labelledby="minutes-flags">
-      <h2 id="minutes-flags">
-        Flags <span>read 4+ minutes off the last five</span>
-      </h2>
-      {flags.length === 0 ? (
-        <p className="minutes-empty">No flags on this date.</p>
-      ) : (
-        <ul className="minutes-flags">
-          {shown.map((flag) => (
-            <li key={`${flag.team}-${flag.name}`} aria-label={`${flag.name} flag`}>
-              <div className="minutes-flag-top">
-                <span>
-                  <b>{flag.name}</b> <span className="minutes-team">{flag.team}</span>
-                </span>
-                <span className={`minutes-gap${flag.gap > 0 ? ' is-up' : ' is-down'}`}>
-                  {signed(flag.gap)}
-                </span>
-              </div>
-              <p className="minutes-flag-figures">
-                read {fmt(flag.min)} · last 5 {fmt(flag.l5)}
-                {flag.actual !== null && ` · played ${fmtActual(flag.actual)}`}
-              </p>
-              {flag.why && <p className="minutes-why">{flag.why}</p>}
-            </li>
-          ))}
-        </ul>
-      )}
-      {flags.length > FLAGS_SHOWN && (
-        <button type="button" className="minutes-more" onClick={() => setShowAll(!showAll)}>
-          {showAll ? 'Show fewer flags' : `Show all ${flags.length} flags`}
-        </button>
-      )}
-    </section>
-  );
-}
-
-function Swings({ swings }) {
-  if (swings.length === 0) return null;
-  return (
-    <section className="minutes-section" aria-labelledby="minutes-swings">
-      <h2 id="minutes-swings">
-        If they sit <span>teammates who gain 4+ minutes</span>
-      </h2>
-      <ul className="minutes-swings">
-        {swings.map((swing) => (
-          <li key={`${swing.team}-${swing.out}`}>
-            <p className="minutes-swing-head">
-              <b>{swing.out}</b> sits <span className="minutes-team">{swing.team}</span>
-            </p>
-            {swing.gainers.map((gainer) => (
-              <p className="minutes-swing-gainer" key={gainer.name}>
-                <span>{gainer.name}</span>
-                <span className="minutes-num">
-                  <span className="minutes-dim">{fmt(gainer.from)} →</span> <b>{fmt(gainer.to)}</b>
-                </span>
-              </p>
-            ))}
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function PlayerRow({ player, showActual }) {
+function Row({ row, showActual, onToggle, focusAt }) {
+  const { player, sits, questionable, gain } = row;
   const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!focusAt) return;
+    setOpen(true);
+    ref.current?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+  }, [focusAt]);
+  const gap = gapOf(player);
+  const flag = !sits && isFlag(player);
+  const className = [
+    'minutes-row',
+    player.start ? '' : 'is-bench',
+    sits ? 'is-sits' : '',
+    focusAt ? 'is-focus' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
   return (
-    <>
-      <tr className={player.start ? undefined : 'is-bench'}>
-        <th scope="row">
+    <li ref={ref} className={className}>
+      <div
+        className={`minutes-line${sits ? '' : ' has-bar'}`}
+        style={
+          sits
+            ? undefined
+            : {
+                '--minutes-w': `${(player.min / FULL_GAME) * 100}%`,
+                '--minutes-l5': player.l5 === null ? 'none' : `${(player.l5 / FULL_GAME) * 100}%`,
+              }
+        }
+      >
+        <button
+          type="button"
+          className="minutes-name"
+          aria-label={player.name}
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          <span className="minutes-full">{player.name}</span>
+          <span className="minutes-short">{shortName(player.name)}</span>
+        </button>
+        {roleShift(player) && !sits && (
+          <span className="minutes-role" title="Expected role change">
+            role
+          </span>
+        )}
+        {questionable && (
           <button
             type="button"
-            className="minutes-player"
-            aria-expanded={open}
-            disabled={!player.why}
-            onClick={() => setOpen((value) => !value)}
+            className={`minutes-q${sits ? ' is-out' : ''}`}
+            aria-label={`${player.name} sits`}
+            aria-pressed={sits}
+            onClick={() => onToggle(player.name, sits)}
           >
-            {player.name}
-            {player.start && <abbr title="Starter">S</abbr>}
-            {player.changed && <span className="minutes-role">Role</span>}
+            {sits ? 'Sits' : 'Q'}
           </button>
-        </th>
-        <td className={`minutes-read${direction(player.min, player.l5)}`}>{fmt(player.min)}</td>
-        <td className="minutes-dim">
-          {fmt(player.lo)}–{fmt(player.hi)}
-        </td>
-        <td className="minutes-dim">{fmt(player.l5)}</td>
-        {showActual && <td>{player.actual === null ? '–' : fmtActual(player.actual)}</td>}
-      </tr>
+        )}
+        {gain > 0 && (
+          <span className="minutes-gain" title="Minutes gained with a teammate sitting">
+            ↑{whole(gain)}
+          </span>
+        )}
+        {showActual && !sits && (
+          <span className="minutes-actual">
+            <span className="visually-hidden">played </span>
+            {player.actual === null ? '–' : fmtActual(player.actual)}
+          </span>
+        )}
+        {flag && gain === 0 && (
+          <span className={`minutes-gap ${tone(gap)}`} title="Versus his last 5 games">
+            {arrow(gap)}
+          </span>
+        )}
+        <span className={`minutes-min${flag ? ` ${tone(gap)}` : ''}`}>
+          {sits ? '–' : fmt(player.min)}
+        </span>
+      </div>
       {open && (
-        <tr className="minutes-reason">
-          <td colSpan={showActual ? 5 : 4}>{player.why}</td>
-        </tr>
+        <div className="minutes-detail">
+          <p className="minutes-sentence">
+            Projected <b>{fmt(player.min)}</b>
+            {player.l5 !== null && (
+              <>
+                {' '}
+                · averaged <b>{fmt(player.l5)}</b> his last 5 games
+                {whole(gap) > 0 && (
+                  <span className={flag ? tone(gap) : undefined}>
+                    {' '}
+                    ({whole(gap)} {gap > 0 ? 'more' : 'fewer'})
+                  </span>
+                )}
+              </>
+            )}
+          </p>
+          <p className="minutes-range">
+            Likely range {fmt(player.lo)}–{fmt(player.hi)}
+          </p>
+          {player.why && <p className="minutes-why">{player.why}</p>}
+        </div>
       )}
-    </>
+    </li>
   );
 }
 
-function TeamPanel({ code, team, toggles, onToggle, finished }) {
+function TeamColumn({ side, finished, benchOpen, onToggle, focus }) {
+  const { code, team, rows, index } = side;
   if (!team) {
     return (
-      <section className="minutes-team-panel" aria-label={`${code} minutes`}>
-        <h4>{code}</h4>
-        <p className="minutes-empty">No read for this team.</p>
+      <section className="minutes-col" aria-label={`${code} minutes`}>
+        <p className="minutes-empty">No read for {code}</p>
       </section>
     );
   }
-  const index = selectScenario(team, toggles);
-  const { players } = team.scenarios[index];
-  const shown = players.filter((player) => player.min > 0 || (player.actual ?? 0) > 0);
   // Actual minutes belong to the case that happened.
   const happened = team.questionable.length === 0 || team.happened === index;
-  const showActual = finished && happened && players.some((player) => player.actual !== null);
+  const showActual = finished && happened && rows.some(({ player }) => player.actual !== null);
+  const render = (row) => (
+    <Row
+      key={row.player.name}
+      row={row}
+      showActual={showActual}
+      onToggle={onToggle}
+      focusAt={focus?.name === row.player.name ? focus.at : 0}
+    />
+  );
+  const starters = rows.filter(({ player }) => player.start);
+  const bench = rows.filter(({ player }) => !player.start);
   return (
-    <section className="minutes-team-panel" aria-label={`${code} minutes`}>
-      <div className="minutes-team-head">
-        <h4>{code}</h4>
-        {finished && team.happened === index && team.questionable.length > 0 && (
-          <span className="minutes-happened">What happened</span>
-        )}
-      </div>
-      {team.questionable.length > 0 && (
-        <div className="minutes-cases">
-          {team.questionable.map((name) => {
-            const plays = toggles[name] ?? true;
-            return (
-              <div className="minutes-case" role="group" aria-label={name} key={name}>
-                <span>{name}</span>
-                <span className="minutes-case-switch">
-                  <button type="button" aria-pressed={plays} onClick={() => onToggle(name, true)}>
-                    Plays
-                  </button>
-                  <button type="button" aria-pressed={!plays} onClick={() => onToggle(name, false)}>
-                    Sits
-                  </button>
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      )}
-      <table className="minutes-table">
-        <thead>
-          <tr>
-            <th scope="col">Player</th>
-            <th scope="col">Read</th>
-            <th scope="col">Range</th>
-            <th scope="col">
-              <abbr title="Last five games">L5</abbr>
-            </th>
-            {showActual && <th scope="col">Actual</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {shown.map((player) => (
-            <PlayerRow key={player.name} player={player} showActual={showActual} />
-          ))}
-        </tbody>
-      </table>
+    <section
+      className={`minutes-col${showActual ? ' has-actual' : ''}`}
+      aria-label={`${code} minutes`}
+    >
+      <ul className="minutes-list">{starters.map(render)}</ul>
+      {bench.length > 0 &&
+        (benchOpen ? (
+          <ul className="minutes-list minutes-bench">{bench.map(render)}</ul>
+        ) : (
+          <div className="minutes-bench-dots" aria-hidden="true">
+            {bench.map(({ player, sits }) => (
+              <i
+                key={player.name}
+                className={!sits && isFlag(player) ? tone(gapOf(player)) : undefined}
+              />
+            ))}
+          </div>
+        ))}
     </section>
   );
 }
 
-function Games({ slate }) {
+function GameCard({ game, slate, togglesFor, onToggle, focus }) {
+  const [benchOpen, setBenchOpen] = useState(false);
+  const sides = [game.away, game.home].map((code) => {
+    const team = slate.teams[code];
+    if (!team) return { code, team: null, rows: [], index: 0 };
+    const toggles = togglesFor(code);
+    return { code, team, rows: teamRows(team, toggles), index: selectScenario(team, toggles) };
+  });
+  const benchCounts = sides.map(({ rows }) => rows.filter(({ player }) => !player.start).length);
+  // A Biggest changes pick on a bench player opens the bench to show him.
+  const focusOnBench =
+    focus &&
+    sides.some(
+      ({ code, rows }) =>
+        code === focus.team &&
+        rows.some(({ player }) => player.name === focus.name && !player.start),
+    )
+      ? focus.at
+      : 0;
+  useEffect(() => {
+    if (focusOnBench) setBenchOpen(true);
+  }, [focusOnBench]);
+  return (
+    <article className="minutes-card" aria-label={`${game.away} @ ${game.home}`}>
+      <header className="minutes-card-head">
+        <h3>
+          <span>{game.away}</span>
+          <span className="minutes-at">@</span>
+          <span>{game.home}</span>
+        </h3>
+        <span className="minutes-time">
+          {slate.finished ? 'Final' : game.tipAt ? formatTip(game.tipAt) : ''}
+        </span>
+      </header>
+      <div className="minutes-cols">
+        {sides.map((side) => (
+          <TeamColumn
+            key={side.code}
+            side={side}
+            finished={slate.finished}
+            benchOpen={benchOpen}
+            onToggle={onToggle(side.code)}
+            focus={focus?.team === side.code ? focus : null}
+          />
+        ))}
+      </div>
+      {benchCounts.some((n) => n > 0) && (
+        <button
+          type="button"
+          className={`minutes-bench-toggle${benchOpen ? ' is-open' : ''}`}
+          aria-expanded={benchOpen}
+          onClick={() => setBenchOpen(!benchOpen)}
+        >
+          <span>{benchOpen ? 'Hide bench' : 'Show bench'}</span>
+          {!benchOpen && <span className="minutes-bench-n"> {benchCounts.join(' · ')}</span>}
+          <span className="minutes-chev" aria-hidden="true" />
+        </button>
+      )}
+    </article>
+  );
+}
+
+function BiggestChanges({ flags, onPick }) {
+  if (flags.length === 0) return null;
+  const ranked = [...flags].sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap));
+  return (
+    <section className="minutes-changes" aria-labelledby="minutes-changes">
+      <h2 id="minutes-changes">
+        Biggest changes <span>{flags.length}</span>
+      </h2>
+      <div className="minutes-strip">
+        {ranked.map((flag) => (
+          <button
+            type="button"
+            key={`${flag.team}-${flag.name}`}
+            className="minutes-change"
+            aria-label={`${flag.name}: ${Math.round(flag.min)} tonight vs ${Math.round(flag.l5)} usual`}
+            onClick={() => onPick(flag.team, flag.name)}
+          >
+            <span className="minutes-change-top">
+              <span className="minutes-change-name">{shortName(flag.name)}</span>
+              <span className={`minutes-change-gap ${tone(flag.gap)}`}>{arrow(flag.gap)}</span>
+            </span>
+            <span className="minutes-change-nums">
+              {flag.team} · {Math.round(flag.min)} tonight vs {Math.round(flag.l5)} usual
+            </span>
+            {flag.why && <span className="minutes-change-why">{flag.why}</span>}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+const missTitle = (record) =>
+  `Average miss over ${record.players.toLocaleString()} player-games: read ${record.read.toFixed(2)} min, last-five average ${record.l5 === null ? '–' : record.l5.toFixed(2)} min. Flags right ${record.flagHits} of ${record.flags}.`;
+
+function Board({ slate, record }) {
   // Toggles start where initialToggles puts them and live only for this date.
   const [picked, setPicked] = useState({});
+  const [withNews, setWithNews] = useState(false);
+  const [focus, setFocus] = useState(null);
   const togglesFor = (code) =>
     picked[code] ?? (slate.teams[code] ? initialToggles(slate.teams[code], slate.finished) : {});
   const toggle = (code) => (name, plays) =>
     setPicked((current) => ({ ...current, [code]: { ...togglesFor(code), [name]: plays } }));
-
+  const hasNews = (code) => {
+    const team = slate.teams[code];
+    return Boolean(
+      team &&
+      (team.questionable.length > 0 ||
+        team.scenarios[0].players.some((player) => player.min > 0 && isFlag(player))),
+    );
+  };
+  const games = withNews
+    ? slate.games.filter((game) => hasNews(game.away) || hasNews(game.home))
+    : slate.games;
   return (
-    <section className="minutes-section" aria-labelledby="minutes-games">
-      <h2 id="minutes-games">
-        Every team <span>tap a player for the reason</span>
-      </h2>
-      <div className="minutes-games">
-        {slate.games.map((game) => (
-          <article className="minutes-game" key={`${game.away}-${game.home}`}>
-            <h3>
-              {game.away} @ {game.home}
-              {game.tipAt && <span>{formatTip(game.tipAt)}</span>}
-            </h3>
-            <div className="minutes-sides">
-              {[game.away, game.home].map((code) => (
-                <TeamPanel
-                  key={code}
-                  code={code}
-                  team={slate.teams[code]}
-                  toggles={togglesFor(code)}
-                  onToggle={toggle(code)}
-                  finished={slate.finished}
-                />
-              ))}
-            </div>
-          </article>
+    <div className="minutes-board">
+      <div className="minutes-bar">
+        <div className="minutes-seg" role="group" aria-label="Games">
+          <button type="button" aria-pressed={!withNews} onClick={() => setWithNews(false)}>
+            All <span>{slate.games.length}</span>
+          </button>
+          <button type="button" aria-pressed={withNews} onClick={() => setWithNews(true)}>
+            With news
+          </button>
+        </div>
+        {record?.read != null && (
+          <span className="minutes-miss" title={missTitle(record)}>
+            Typical miss ±{record.read.toFixed(1)} min
+          </span>
+        )}
+      </div>
+      <p className="minutes-key">
+        <span>
+          <b className="is-up">↑6</b> more minutes than usual
+        </span>
+        <span>
+          <b className="is-down">↓5</b> fewer than usual
+        </span>
+        <span>
+          <i className="minutes-key-bar" />
+          tonight
+          <i className="minutes-key-tick" />
+          usual
+        </span>
+        <span>
+          <b className="minutes-key-gold">↑3</b> gain if a teammate sits
+        </span>
+        <span>
+          <b className="minutes-role">role</b> expected role change
+        </span>
+        <span className="minutes-key-note">
+          Usual = his last 5 games. Coloured when 4+ min apart.
+        </span>
+      </p>
+      <BiggestChanges
+        flags={slate.flags}
+        onPick={(code, name) => {
+          // A change is read in the everyone-plays case; if the current toggles
+          // leave him out, return his team there so the pick has a row to open.
+          const team = slate.teams[code];
+          const present =
+            team && teamRows(team, togglesFor(code)).some((row) => row.player.name === name);
+          if (team && !present) {
+            setPicked((current) => ({
+              ...current,
+              [code]: Object.fromEntries(team.questionable.map((q) => [q, true])),
+            }));
+          }
+          setFocus({ team: code, name, at: Date.now() });
+        }}
+      />
+      <div className="minutes-grid">
+        {games.map((game) => (
+          <GameCard
+            key={`${game.away}-${game.home}`}
+            game={game}
+            slate={slate}
+            togglesFor={togglesFor}
+            onToggle={toggle}
+            focus={focus && [game.away, game.home].includes(focus.team) ? focus : null}
+          />
         ))}
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -431,10 +536,7 @@ export default function MinutesPage() {
             </span>
             <span className="minutes-dim">Updated {formatUpdated(doc.updatedAt)}</span>
           </p>
-          {index.data && <TrackRecord record={index.data.record} score={doc.score} />}
-          <Flags flags={doc.flags} />
-          <Swings swings={doc.swings} />
-          <Games key={doc.date} slate={doc} />
+          <Board key={doc.date} slate={doc} record={index.data?.record} />
         </>
       )}
     </main>

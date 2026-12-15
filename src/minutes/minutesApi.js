@@ -261,6 +261,45 @@ export const selectScenario = (team, toggles) =>
     team.questionable.every((name) => plays[name] === (toggles[name] ?? true)),
   );
 
+/*
+ * A team's lineup for the toggles, in scenario 0's order: a sitting player
+ * keeps his place, and players who appear only once someone sits come last.
+ * `gain` is the minutes a player takes over scenario 0 while a teammate sits,
+ * kept only at a minute or more.
+ */
+export const teamRows = (team, toggles) => {
+  const { players } = team.scenarios[selectScenario(team, toggles)];
+  const base = team.scenarios[0].players;
+  const baseMinutes = new Map(base.map((player) => [player.name, player.min]));
+  const current = new Map(players.map((player) => [player.name, player]));
+  const anySits = team.questionable.some((name) => toggles[name] === false);
+  const plays = (player) => player.min > 0 || (player.actual ?? 0) > 0;
+  const row = (player, sits, gained) => {
+    const gain = anySits && !sits ? Math.round(gained * 10) / 10 : 0;
+    return {
+      player,
+      sits,
+      questionable: team.questionable.includes(player.name),
+      gain: gain >= 1 ? gain : 0,
+    };
+  };
+  return [
+    // A questionable player keeps his row in every case, so he can be toggled back.
+    ...base.flatMap((first) => {
+      const sits = toggles[first.name] === false;
+      if (team.questionable.includes(first.name)) {
+        const player = sits ? first : (current.get(first.name) ?? first);
+        return [row(player, sits, player.min - first.min)];
+      }
+      const player = current.get(first.name);
+      return player && plays(player) ? [row(player, false, player.min - first.min)] : [];
+    }),
+    ...players
+      .filter((player) => !baseMinutes.has(player.name) && plays(player))
+      .map((player) => row(player, false, player.min)),
+  ];
+};
+
 export const fetchMinutesIndex = async ({ signal } = {}) => {
   const response = await apiClient.get(getApiUrl('MINUTES_SLATES'), { signal });
   return decodeMinutesIndex(response.data);

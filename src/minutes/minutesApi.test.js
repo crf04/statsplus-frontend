@@ -6,6 +6,7 @@ import {
   fetchMinutesSlate,
   initialToggles,
   selectScenario,
+  teamRows,
 } from './minutesApi';
 import { apiClient } from '../config';
 
@@ -338,6 +339,105 @@ describe('scenario selection', () => {
       chi.scenarios[index].players.find((player) => player.name === 'Jordan Hawkins').min;
     expect(hawkins(selectScenario(chi, { 'Norman Powell': true }))).toBe(6);
     expect(hawkins(selectScenario(chi, { 'Norman Powell': false }))).toBe(20);
+  });
+});
+
+describe('team rows', () => {
+  const finished = decodeMinutesSlate(finishedSlate);
+  const tonight = decodeMinutesSlate(tonightSlate);
+  const brief = (rows) =>
+    rows.map(({ player, sits, questionable, gain }) => [
+      player.name,
+      player.min,
+      sits,
+      questionable,
+      gain,
+    ]);
+
+  test('with everyone playing, the lineup is scenario 0 and nobody gains', () => {
+    expect(
+      brief(teamRows(tonight.teams.TOR, { 'Scottie Barnes': true, 'RJ Barrett': true })),
+    ).toEqual([
+      ['Scottie Barnes', 35, false, true, 0],
+      ["Ja'Kobe Walter", 34, false, false, 0],
+      ['Immanuel Quickley', 33, false, false, 0],
+      ['Jakob Poeltl', 30, false, false, 0],
+      ['RJ Barrett', 30, false, true, 0],
+      ['Jamal Shead', 21, false, false, 0],
+      ['Jamison Battle', 19, false, false, 0],
+      ['Alijah Martin', 16, false, false, 0],
+      ['Allen Graves', 15, false, false, 0],
+      ['Nate Bittle', 5, false, false, 0],
+    ]);
+  });
+
+  test('a sitting player keeps his place, teammates show their gain, and new players come last', () => {
+    expect(brief(teamRows(tonight.teams.TOR, { 'RJ Barrett': false }))).toEqual([
+      ['Scottie Barnes', 37, false, true, 2],
+      ["Ja'Kobe Walter", 34, false, false, 0],
+      ['Immanuel Quickley', 34, false, false, 1],
+      ['Jakob Poeltl', 32, false, false, 2],
+      ['RJ Barrett', 30, true, true, 0],
+      ['Jamal Shead', 25, false, false, 4],
+      ['Jamison Battle', 25, false, false, 6],
+      ['Alijah Martin', 19, false, false, 3],
+      ['Allen Graves', 22, false, false, 7],
+      ['Nate Bittle', 7, false, false, 2],
+      ['Kyle Anderson', 5, false, false, 5],
+    ]);
+  });
+
+  test('a gain under a minute is not shown', () => {
+    const doc = JSON.parse(JSON.stringify(tonightSlate));
+    const sits = doc.teams.TOR.scenarios.find(
+      (scenario) => scenario.if['Scottie Barnes'] && !scenario.if['RJ Barrett'],
+    );
+    sits.players.find((player) => player.name === "Ja'Kobe Walter").min = 34.9;
+    sits.players.find((player) => player.name === 'Immanuel Quickley').min = 34;
+    const rows = teamRows(decodeMinutesSlate(doc).teams.TOR, { 'RJ Barrett': false });
+    const gain = (name) => rows.find((row) => row.player.name === name).gain;
+    expect(gain("Ja'Kobe Walter")).toBe(0);
+    expect(gain('Immanuel Quickley')).toBe(1);
+  });
+
+  test('a case with no read keeps only the questionable players', () => {
+    expect(
+      brief(teamRows(finished.teams.CLE, { 'Evan Mobley': false, 'Meleek Thomas': true })),
+    ).toEqual([
+      ['Evan Mobley', 28, true, true, 0],
+      ['Meleek Thomas', 16, false, true, 0],
+    ]);
+  });
+
+  test("rows carry the selected case's actual minutes; a sitting player has none", () => {
+    const nyk = teamRows(finished.teams.NYK, { 'OG Anunoby': false });
+    expect(nyk.map(({ player }) => [player.name, player.actual])).toEqual([
+      ['Jalen Brunson', 36.6],
+      ['Karl-Anthony Towns', 37.6],
+      ['Josh Hart', 26.9],
+      ['OG Anunoby', null],
+      ['Mikal Bridges', 33.2],
+      ['Landry Shamet', 34.9],
+      ['Miles McBride', 30.2],
+      ['Andre Drummond', 10.4],
+      ['Mohamed Diawara', 12],
+      ['Jose Alvarado', 11.4],
+      ['James Wiseman', 0],
+      ['Pacôme Dadiet', 3.7],
+    ]);
+  });
+
+  test('a player read at zero keeps his row only when he played', () => {
+    const doc = clone(finishedSlate);
+    const dadiet = doc.teams.NYK.scenarios[1].players.find((p) => p.name === 'Pacôme Dadiet');
+    Object.assign(dadiet, { min: 0, lo: 0 });
+    const names = () =>
+      teamRows(decodeMinutesSlate(doc).teams.NYK, { 'OG Anunoby': false }).map(
+        ({ player }) => player.name,
+      );
+    expect(names()).toContain('Pacôme Dadiet');
+    dadiet.actual = 0;
+    expect(names()).not.toContain('Pacôme Dadiet');
   });
 });
 

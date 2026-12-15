@@ -1,5 +1,6 @@
 /* The Minutes page borrows the Slate page's heading and date pill; the rest
-   is a reading surface: record, flags, swings, then every team's table. */
+   is a lineup board: a filter bar, a key, the biggest changes, then one card
+   per game. */
 
 .date-controls select {
   min-height: 40px;
@@ -33,431 +34,552 @@
   color: var(--ct-dim);
 }
 
-.minutes-team {
-  color: var(--ct-dim);
-  font-family: var(--ct-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.06em;
-}
-
 .minutes-empty {
-  color: var(--ct-dim);
-  font-size: 0.86rem;
-}
-
-/* ---------- track record ---------- */
-
-.minutes-record {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px 28px;
-  margin-top: 18px;
-  border: 1px solid var(--ct-line);
-  border-radius: var(--ct-radius-card);
-  background: var(--ct-surface);
-  padding: 16px 20px;
-}
-
-.minutes-record-head h2 {
-  margin: 0 0 4px;
-  color: var(--ct-gold);
-  font-family: var(--ct-mono);
-  font-size: 0.7rem;
-  font-weight: 400;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.minutes-record-head p,
-.minutes-record-date {
-  margin: 0;
+  margin: 4px 0;
   color: var(--ct-dim);
   font-size: 0.82rem;
 }
 
-.minutes-record-date {
-  grid-column: 1 / -1;
-  border-top: 1px solid var(--ct-line);
-  padding-top: 8px;
+.minutes-board {
+  margin-top: 18px;
+  padding-bottom: 72px;
 }
 
-.minutes-record-stats {
-  display: flex;
-  gap: 28px;
-  margin: 0;
+.minutes-board button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
 }
 
-.minutes-record-stats dt {
-  color: var(--ct-dim);
-  font-family: var(--ct-mono);
-  font-size: 0.66rem;
-  font-weight: 400;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+.minutes-board button:focus-visible {
+  outline: 2px solid var(--ct-gold);
+  outline-offset: 2px;
 }
 
-.minutes-record-stats dd {
-  margin: 2px 0 0;
-  color: var(--ct-text);
-  font-family: var(--ct-mono);
-  font-size: 1.5rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.minutes-record-stats dd span {
-  color: var(--ct-dim);
-  font-size: 0.9rem;
-}
-
-.minutes-record-stats .is-lead dd {
+.minutes-board .is-up {
   color: var(--ct-hit);
 }
 
-/* ---------- sections ---------- */
-
-.minutes-section {
-  margin-top: 32px;
+.minutes-board .is-down {
+  color: var(--ct-miss);
 }
 
-.minutes-section h2 {
+/* ---------- bar and key ---------- */
+
+.minutes-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.minutes-seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--ct-surface-2);
+}
+
+.minutes-board .minutes-seg button {
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  color: var(--ct-dim);
+}
+
+.minutes-seg button span {
+  margin-left: 4px;
+  opacity: 0.7;
+}
+
+.minutes-board .minutes-seg button[aria-pressed='true'] {
+  background: var(--ct-surface-3);
+  color: var(--ct-text);
+}
+
+.minutes-miss {
+  font-size: 0.76rem;
+  color: var(--ct-dim);
+  cursor: help;
+  text-decoration: underline dotted var(--ct-line-strong);
+  text-underline-offset: 3px;
+}
+
+.minutes-key {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
-  margin: 0 0 12px;
-  font-size: 1.15rem;
+  align-items: center;
+  gap: 6px 18px;
+  margin: -4px 0 18px;
+  font-size: 0.78rem;
+  color: var(--ct-text-2);
 }
 
-.minutes-section h2 span {
+.minutes-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.minutes-key b {
+  font-family: var(--ct-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.minutes-key .minutes-key-gold {
+  color: var(--ct-gold);
+}
+
+.minutes-key-bar {
+  width: 22px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ct-gold-bg-40);
+}
+
+.minutes-key-tick {
+  width: 2px;
+  height: 8px;
+  margin-left: 6px;
+  background: var(--ct-text-2);
+}
+
+.minutes-key-note {
   color: var(--ct-dim);
+  font-size: 0.74rem;
+}
+
+/* ---------- biggest changes ---------- */
+
+.minutes-changes {
+  margin: 0 0 20px;
+}
+
+.minutes-changes h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.minutes-changes h2 span {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--ct-surface-3);
+  color: var(--ct-text-2);
   font-family: var(--ct-mono);
   font-size: 0.7rem;
-  font-weight: 400;
-  letter-spacing: 0.06em;
+  font-weight: 500;
 }
 
-.minutes-flags,
-.minutes-swings {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+.minutes-strip {
+  display: flex;
   gap: 10px;
+  margin: 0 -2px;
+  padding: 2px 2px 8px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+}
+
+.minutes-board .minutes-change {
+  display: flex;
+  flex: 0 0 236px;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--ct-line);
+  border-radius: 12px;
+  background: var(--ct-surface);
+  scroll-snap-align: start;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+
+.minutes-board .minutes-change:hover {
+  border-color: var(--ct-line-strong);
+  background: var(--ct-surface-2);
+}
+
+.minutes-change-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.minutes-change-name {
+  overflow: hidden;
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.minutes-change-gap {
+  font-family: var(--ct-mono);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.minutes-change-nums {
+  color: var(--ct-dim);
+  font-family: var(--ct-mono);
+  font-size: 0.72rem;
+}
+
+.minutes-change-why {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ct-text-2);
+  font-size: 0.78rem;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* ---------- game cards ---------- */
+
+.minutes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr));
+  align-items: start;
+  gap: 14px;
+}
+
+.minutes-card {
+  overflow: hidden;
+  border: 1px solid var(--ct-line);
+  border-radius: 14px;
+  background: var(--ct-surface);
+}
+
+.minutes-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 16px 18px 12px;
+}
+
+.minutes-card-head h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  font-family: var(--ct-display, var(--ct-sans));
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.minutes-at {
+  color: var(--ct-dim);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.minutes-time {
+  color: var(--ct-dim);
+  font-family: var(--ct-mono);
+  font-size: 0.74rem;
+}
+
+.minutes-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 18px;
+  padding: 0 18px 12px;
+}
+
+.minutes-list {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.minutes-flags li,
-.minutes-swings li {
-  border: 1px solid var(--ct-line);
-  border-radius: var(--ct-radius-card);
-  background: var(--ct-surface);
-  padding: 12px 14px;
+.minutes-bench {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--ct-line);
 }
 
-.minutes-flag-top {
+.minutes-line {
+  position: relative;
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 10px;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+}
+
+/* The bar is tonight's minutes out of 48; the tick is his last-five average. */
+.minutes-line.has-bar::before,
+.minutes-line.has-bar::after {
+  position: absolute;
+  bottom: 2px;
+  left: 0;
+  height: 2px;
+  content: '';
+  pointer-events: none;
+}
+
+.minutes-line.has-bar::before {
+  width: var(--minutes-w);
+  border-radius: 2px;
+  background: var(--ct-gold-bg-40);
+}
+
+.minutes-line.has-bar::after {
+  bottom: 0;
+  left: var(--minutes-l5);
+  width: 2px;
+  height: 6px;
+  background: var(--ct-text-2);
+}
+
+.minutes-board .minutes-name {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 0;
+  overflow: hidden;
+  font-size: 0.9rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.minutes-row.is-bench .minutes-name {
+  color: var(--ct-text-2);
+}
+
+.minutes-row.is-sits .minutes-name {
+  color: var(--ct-dim);
+  text-decoration: line-through;
+  text-decoration-color: var(--ct-line-strong);
+}
+
+.minutes-row.is-focus .minutes-name {
+  color: var(--ct-gold);
+}
+
+.minutes-short {
+  display: none;
+}
+
+.minutes-min {
+  min-width: 2.2em;
+  font-family: var(--ct-mono);
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: right;
+}
+
+.minutes-row.is-sits .minutes-min {
+  color: var(--ct-dim);
+  font-weight: 400;
+}
+
+.minutes-actual {
+  color: var(--ct-dim);
+  font-family: var(--ct-mono);
+  font-size: 0.78rem;
+}
+
+.minutes-gain {
+  color: var(--ct-gold);
+  font-family: var(--ct-mono);
+  font-size: 0.72rem;
 }
 
 .minutes-gap {
   font-family: var(--ct-mono);
-  font-size: 0.95rem;
-  font-variant-numeric: tabular-nums;
+  font-size: 0.7rem;
+  font-weight: 500;
 }
 
-.minutes-gap.is-up,
-.minutes-read.is-up {
-  color: var(--ct-hit);
+.minutes-board .minutes-q {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--ct-gold-bg-15);
+  color: var(--ct-gold);
+  font-family: var(--ct-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  line-height: 1.5;
 }
 
-.minutes-gap.is-down,
-.minutes-read.is-down {
+.minutes-board .minutes-q.is-out {
+  /* Outlined: the miss tint under miss text falls short of 4.5:1 in light. */
+  background: transparent;
+  box-shadow: inset 0 0 0 1px currentColor;
   color: var(--ct-miss);
 }
 
-.minutes-flag-figures {
-  margin: 6px 0 0;
-  color: var(--ct-text-2);
-  font-family: var(--ct-mono);
-  font-size: 0.76rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.minutes-why {
-  margin: 6px 0 0;
-  color: var(--ct-dim);
-  font-size: 0.8rem;
-  line-height: 1.4;
-}
-
-.minutes-swing-head {
-  margin: 0 0 6px;
-}
-
-.minutes-swing-gainer {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  margin: 2px 0 0;
-  font-size: 0.86rem;
-}
-
-.minutes-num,
-.minutes-swing-gainer b {
-  font-family: var(--ct-mono);
-  font-variant-numeric: tabular-nums;
-}
-
-.minutes-swing-gainer b {
-  color: var(--ct-hit);
-}
-
-/* ---------- games ---------- */
-
-.minutes-games {
-  display: grid;
-  gap: 14px;
-}
-
-.minutes-game {
-  border: 1px solid var(--ct-line);
-  border-radius: var(--ct-radius-card);
-  background: var(--ct-surface);
-  overflow: hidden;
-}
-
-.minutes-game h3 {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  margin: 0;
-  border-bottom: 1px solid var(--ct-line);
-  background: var(--ct-surface-2);
-  padding: 10px 16px;
-  font-size: 1rem;
-}
-
-.minutes-game h3 span {
-  color: var(--ct-gold);
-  font-family: var(--ct-mono);
-  font-size: 0.74rem;
-  font-weight: 400;
-}
-
-.minutes-sides {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.minutes-team-panel {
-  min-width: 0;
-  padding: 12px 16px 14px;
-}
-
-.minutes-team-panel + .minutes-team-panel {
-  border-left: 1px solid var(--ct-line);
-}
-
-.minutes-team-head {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-}
-
-.minutes-team-panel h4 {
-  margin: 0 0 8px;
-  font-family: var(--ct-mono);
-  font-size: 0.86rem;
-  letter-spacing: 0.08em;
-}
-
-.minutes-happened {
-  color: var(--ct-hit);
-  font-family: var(--ct-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.minutes-cases {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-  margin-bottom: 10px;
-}
-
-.minutes-case {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.8rem;
-}
-
-.minutes-case-switch {
-  display: inline-flex;
-  border: 1px solid var(--ct-line-strong);
-  border-radius: var(--ct-radius-ctl);
-  overflow: hidden;
-}
-
-.minutes-case-switch button {
-  min-height: 28px;
-  border: 0;
-  background: transparent;
-  padding: 0 10px;
-  color: var(--ct-dim);
-  font-family: var(--ct-mono);
-  font-size: 0.72rem;
-  cursor: pointer;
-}
-
-.minutes-case-switch button + button {
-  border-left: 1px solid var(--ct-line);
-}
-
-.minutes-case-switch button[aria-pressed='true'] {
-  background: var(--ct-gold-soft);
-  color: var(--ct-gold);
-}
-
-.minutes-case-switch button:focus-visible {
-  outline: 2px solid var(--ct-gold);
-  outline-offset: -2px;
-}
-
-.minutes-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.84rem;
-}
-
-.minutes-table th,
-.minutes-table td {
-  border-bottom: 1px solid var(--ct-line);
-  padding: 5px 4px;
-  text-align: right;
-  font-family: var(--ct-mono);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.minutes-table thead th {
-  color: var(--ct-dim);
-  font-size: 0.66rem;
-  font-weight: 400;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.minutes-table th:first-child {
-  width: 100%;
-  text-align: left;
-}
-
-.minutes-table abbr {
-  text-decoration: none;
-}
-
-.minutes-read {
-  font-weight: 700;
-}
-
-.is-bench .minutes-player {
-  color: var(--ct-text-2);
-}
-
-.minutes-player {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  max-width: 100%;
-  border: 0;
-  background: none;
-  padding: 0;
-  color: var(--ct-text);
-  font-family: var(--ct-sans);
-  font-size: 0.86rem;
-  text-align: left;
-  white-space: normal;
-  cursor: pointer;
-}
-
-.minutes-player:disabled {
-  cursor: default;
-}
-
-.minutes-player:hover:not(:disabled) {
-  color: var(--ct-gold);
-}
-
-.minutes-player abbr,
 .minutes-role {
-  color: var(--ct-dim);
+  padding: 0 6px;
+  border: 1px solid var(--ct-line-strong);
+  border-radius: 999px;
+  color: var(--ct-text-2);
   font-family: var(--ct-mono);
   font-size: 0.6rem;
-  letter-spacing: 0.08em;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  line-height: 1.6;
 }
 
-.minutes-role {
-  color: var(--ct-gold);
-  text-transform: uppercase;
+.minutes-detail {
+  margin: 0 -8px 6px;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--ct-surface-2);
+  font-size: 0.78rem;
 }
 
-.minutes-reason td {
+.minutes-detail p {
+  margin: 0;
+}
+
+.minutes-sentence {
+  margin-bottom: 2px;
+  color: var(--ct-text-2);
+}
+
+.minutes-sentence b {
+  color: var(--ct-text);
+  font-family: var(--ct-mono);
+}
+
+.minutes-range {
   color: var(--ct-dim);
-  font-family: var(--ct-sans);
-  font-size: 0.8rem;
+}
+
+.minutes-detail .minutes-why {
+  margin-top: 4px;
+  color: var(--ct-text-2);
   line-height: 1.4;
-  text-align: left;
-  white-space: normal;
 }
 
-@media (max-width: 760px) {
-  .minutes-record {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 14px;
+/* ---------- bench ---------- */
+
+.minutes-bench-dots {
+  display: flex;
+  gap: 3px;
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ct-line);
+}
+
+.minutes-bench-dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ct-dim);
+  opacity: 0.45;
+}
+
+.minutes-bench-dots i.is-up,
+.minutes-bench-dots i.is-down {
+  background: currentColor;
+  opacity: 1;
+}
+
+.minutes-board .minutes-bench-toggle {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 18px;
+  border-top: 1px solid var(--ct-line);
+  color: var(--ct-text-2);
+  font-size: 0.82rem;
+}
+
+.minutes-board .minutes-bench-toggle:hover {
+  background: var(--ct-surface-2);
+  color: var(--ct-text);
+}
+
+.minutes-bench-n {
+  color: var(--ct-dim);
+  font-family: var(--ct-mono);
+}
+
+.minutes-chev {
+  width: 7px;
+  height: 7px;
+  margin: 0 2px 3px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.2s;
+}
+
+.is-open > .minutes-chev {
+  margin-bottom: -3px;
+  transform: rotate(-135deg);
+}
+
+@media (max-width: 560px) {
+  .minutes-key {
+    gap: 4px 14px;
   }
 
-  .minutes-record-stats {
-    justify-content: space-between;
-    gap: 12px;
+  .minutes-board .minutes-change {
+    flex-basis: 76%;
   }
 
-  .minutes-record-stats dd {
-    font-size: 1.25rem;
+  .minutes-card-head {
+    padding: 14px 14px 10px;
   }
 
-  .minutes-sides {
-    grid-template-columns: minmax(0, 1fr);
+  .minutes-cols {
+    gap: 0 14px;
+    padding: 0 14px 10px;
   }
 
-  .minutes-team-panel + .minutes-team-panel {
-    border-top: 1px solid var(--ct-line);
-    border-left: 0;
+  .minutes-board .minutes-name {
+    font-size: 0.84rem;
   }
 
-  .minutes-game h3,
-  .minutes-team-panel {
-    padding-right: 12px;
-    padding-left: 12px;
+  .minutes-full {
+    display: none;
+  }
+
+  .minutes-short {
+    display: inline;
+  }
+
+  .minutes-gap {
+    font-size: 0.64rem;
+  }
+
+  /* On a phone the role tag shrinks to a hollow dot. */
+  .minutes-row .minutes-role {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    padding: 0;
+    border: 1.5px solid var(--ct-text-2);
+    font-size: 0;
   }
 }
 
-.minutes-more {
-  margin-top: 10px;
-  border: 1px solid var(--ct-line);
-  border-radius: var(--ct-radius-card);
-  background: transparent;
-  color: inherit;
-  padding: 6px 12px;
-  font: inherit;
-  cursor: pointer;
-}
-
-.minutes-more:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
+/* A finished date adds the played minutes; on a phone the badges give way so
+   names stay readable. The read's colour still marks a flag. */
+@media (max-width: 560px) {
+  .minutes-col.has-actual .minutes-gain,
+  .minutes-col.has-actual .minutes-gap,
+  .minutes-col.has-actual .minutes-role {
+    display: none;
+  }
 }

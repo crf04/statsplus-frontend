@@ -134,8 +134,8 @@ test('Claude and ChatGPT steps sit behind tabs, Claude first, and arrow keys swi
     'true',
   );
   panel = within(setup).getByRole('tabpanel', { name: 'ChatGPT' });
-  expect(within(panel).getByText(/Plus, Pro, Business, Enterprise/)).toBeInTheDocument();
-  expect(within(panel).getByText(/only add MCP servers on desktop/)).toBeInTheDocument();
+  expect(within(panel).getByText(/plan or workspace permissions/)).toBeVisible();
+  expect(within(panel).getByText(/setup isn’t available in the phone app/)).toBeInTheDocument();
   expect(within(panel).getByText(/Add custom MCP server/)).toBeInTheDocument();
   expect(within(panel).getByText(/sign in with google/i)).toBeInTheDocument();
   expect(within(setup).getByText(/Add custom connector/)).not.toBeVisible();
@@ -340,4 +340,37 @@ test('Ask Claude opens a new Claude chat with exactly that prompt filled in', as
 it('opens at the page for a malformed fragment instead of failing the route', async () => {
   await renderConnectRoute('#%E0%A4%A');
   expect(screen.queryByText('Could not load this page')).not.toBeInTheDocument();
+});
+
+test('ChatGPT setup link opens the right steps and preserves them for desktop', async () => {
+  await renderConnectRoute('?app=chatgpt');
+  const panel = screen.getByRole('tabpanel', { name: 'ChatGPT' });
+  expect(within(panel).getByText(/Add custom MCP server/)).toBeVisible();
+  fireEvent.click(screen.getByText(/Try the experimental/));
+  expect(screen.getByRole('link', { name: /Download CourtAI/ })).toHaveAttribute(
+    'href',
+    '/courtai-chatgpt.zip',
+  );
+  expect(screen.getByRole('link', { name: 'Email setup link' })).toHaveAttribute(
+    'href',
+    expect.stringContaining(
+      encodeURIComponent('https://www.courtai.app/connect?app=chatgpt#guide-setup'),
+    ),
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Guide me step by step' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Next step' }));
+  expect(screen.getByText(/Name it CourtAI/)).toBeVisible();
+  expect(screen.queryByText(/Add custom MCP server/)).not.toBeInTheDocument();
+});
+
+test('a recorded question reveals its evidence and switches without old answers', async () => {
+  await renderConnectRoute();
+  const demo = within(screen.getByRole('region', { name: 'Try CourtAI' }));
+  fireEvent.click(demo.getByRole('button', { name: 'Without Cade' }));
+  expect(demo.getByText(/Daniss Jenkins takes/)).toBeVisible();
+  fireEvent.click(demo.getByRole('button', { name: 'How did his minutes change?' }));
+  expect(demo.getByText(/started 16 of 18 and played 34.0 minutes/)).toBeVisible();
+  fireEvent.click(demo.getByRole('button', { name: 'Miami at Washington' }));
+  expect(demo.queryByText(/started 16 of 18/)).not.toBeInTheDocument();
+  expect(demo.getByText(/Bigs who live at the rim/)).toBeVisible();
 });

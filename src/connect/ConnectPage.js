@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import ConnectGuide from './ConnectGuide';
-import MatchupCardFrame from './MatchupCardFrame';
+import ResearchDemo from './ResearchDemo';
+import ConnectionCheck from './ConnectionCheck';
+import CopyPrompt from './CopyPrompt';
 import SetupTabs from './SetupTabs';
 import './ConnectPage.css';
 
@@ -58,14 +60,17 @@ const CLIENTS = [
     name: 'ChatGPT',
     note: (
       <>
-        On the web, with a Plus, Pro, Business, Enterprise or Education plan. You can only add MCP
-        servers on desktop, not in the ChatGPT phone app. Availability may depend on your workspace
-        settings. If ChatGPT asks for Developer mode, enable it before adding the connector.
+        Use ChatGPT on the web. Custom server setup isn’t available in the phone app. If you don’t
+        see the option, check your plan or workspace permissions.
       </>
     ),
     steps: [
       <>
-        Open <strong>Plugins → Add → Add custom MCP server</strong>.
+        Open{' '}
+        <a href="https://chatgpt.com/" target="_blank" rel="noreferrer">
+          ChatGPT
+        </a>{' '}
+        and select <strong>Plugins → Add → Add custom MCP server</strong>.
       </>,
       <>
         Name it CourtAI, paste the connector URL into <strong>Server URL</strong> and choose{' '}
@@ -84,13 +89,74 @@ const CLIENTS = [
         account.
       </>,
       <>
-        On the CourtAI plugin page, select <strong>Try in chat</strong> and ask a question.
+        Install CourtAI from Personal plugins if prompted. In a new chat, type <strong>@</strong>{' '}
+        and select CourtAI.
       </>,
     ],
   },
 ];
 
-const ClientTabs = () => <SetupTabs clients={CLIENTS} label="Chat app" idPrefix="connect" />;
+const TEST_PROMPT = 'Use CourtAI to show Cade Cunningham’s assists matchup against Charlotte.';
+const setupPath = (app) => '/connect?app=' + app + '#guide-setup';
+
+function Setup({ client, children }) {
+  const navigate = useNavigate();
+  const desktopUrl = 'https://www.courtai.app' + setupPath(client);
+  return (
+    <>
+      <SetupTabs
+        clients={CLIENTS}
+        label="Chat app"
+        idPrefix="connect"
+        selectedId={client}
+        onSelect={(id) => navigate('?app=' + id, { replace: true })}
+        guided
+      />
+      {children}
+      {client === 'chatgpt' && (
+        <details className="demo-zip">
+          <summary>Try the experimental ChatGPT download</summary>
+          <p>
+            If Plugins shows <strong>Add ZIP file</strong>, import this file and sign in with
+            Google. It contains CourtAI’s server settings and no credentials. Import support varies.
+            If it fails, use the steps above.
+          </p>
+          <a href="/courtai-chatgpt.zip" download>
+            Download CourtAI for ChatGPT (.zip)
+          </a>
+        </details>
+      )}
+      <div className="demo-handoff">
+        <span>Continue on your computer</span>
+        <CopyPrompt text={desktopUrl} label="Copy setup link" />
+        <a href={'mailto:?subject=Set%20up%20CourtAI&body=' + encodeURIComponent(desktopUrl)}>
+          Email setup link
+        </a>
+      </div>
+      <div className="demo-test">
+        <strong>Try your first question</strong>
+        <p>{TEST_PROMPT}</p>
+        <div className="demo-actions">
+          <CopyPrompt text={TEST_PROMPT} label="Copy question" />
+          {client === 'claude' && (
+            <a
+              href={'https://claude.ai/new?q=' + encodeURIComponent(TEST_PROMPT)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Open in Claude ↗
+            </a>
+          )}
+        </div>
+        <p>
+          After you see a CourtAI result, check the time of your last successful call. Activity from
+          any chat app can take a moment to appear.
+        </p>
+        <ConnectionCheck />
+      </div>
+    </>
+  );
+}
 
 // A link from another page to a lesson (/connect#guide-tutorials) arrives before this
 // lazy page renders, so the browser never scrolls to it. Scroll once rendered, and
@@ -109,7 +175,7 @@ const lessonFor = (hash) => {
 };
 
 const useScrollToHash = () => {
-  const { hash } = useLocation();
+  const { hash, key } = useLocation();
   useEffect(() => {
     const target = lessonFor(hash);
     if (!target) return undefined;
@@ -126,14 +192,12 @@ const useScrollToHash = () => {
       clearTimeout(timer);
       STOP_EVENTS.forEach((type) => window.removeEventListener(type, stop));
     };
-  }, [hash]);
+  }, [hash, key]);
 };
 
-/**
- * Public setup guide for the CourtAI MCP connector. It makes no API calls,
- * so a signed-out visitor can read it before creating an account.
- */
 const ConnectPage = () => {
+  const { search } = useLocation();
+  const app = new URLSearchParams(search).get('app') === 'chatgpt' ? 'chatgpt' : 'claude';
   const headingRef = useRef(null);
   const [copied, setCopied] = useState(false);
 
@@ -167,51 +231,39 @@ const ConnectPage = () => {
             Ask CourtAI from your chat
           </h1>
           <p className="connect-lede">
-            Add CourtAI to Claude or ChatGPT and ask about matchups in your own words. Answers come
-            from your CourtAI account, with the date their data is as of.
+            Try a recorded NBA question or explore the latest slate. No sign-in or AI credits needed
+            for this demo.
           </p>
         </div>
-        <div className="connect-start">
-          <div className="connect-url" role="group" aria-label="Connector URL">
-            <code>{CONNECTOR_URL}</code>
-            <button type="button" className="connect-copy" onClick={copyUrl}>
-              <span aria-live="polite">
-                {copied ? (
-                  'Copied'
-                ) : (
-                  <>
-                    Copy<span className="visually-hidden"> connector URL</span>
-                  </>
-                )}
-              </span>
-            </button>
-          </div>
-          <p className="connect-jump">
-            Then follow the steps for <a href="#connect-setup">Claude or ChatGPT</a>.
-          </p>
+        <div className="demo-start">
+          <a href={CLAUDE_INSTALL_URL} target="_blank" rel="noreferrer">
+            Connect to Claude ↗
+          </a>
+          <Link to={setupPath('chatgpt')}>Set up ChatGPT ↓</Link>
+          <Link to={setupPath('claude')}>Walk me through Claude setup</Link>
         </div>
       </div>
-
-      {/* The card runs side by side (court beside the Bases) once it is wider
-          than 520px, so the example gets the page's width, not a hero column. */}
-      <figure className="connect-chat" aria-label="An example conversation">
-        <div className="connect-chat-talk">
-          <p className="connect-bubble connect-bubble-user">
-            Show Cade Cunningham&apos;s matchup against Charlotte.
-          </p>
-          <p className="connect-bubble connect-bubble-answer">
-            Cade&apos;s points Matchup against Charlotte is <strong>+0.4% vs league</strong>,
-            slightly favourable. The edge is his pick-and-roll: 37% of his plays, and Charlotte
-            ranks 26th against it.
-          </p>
-          <figcaption>
-            The connector&apos;s own Matchup card, with data from the completed 2025-26 season.
-          </figcaption>
-        </div>
-        <MatchupCardFrame />
-      </figure>
-
-      <ConnectGuide setup={<ClientTabs />} />
+      <ResearchDemo />
+      <ConnectGuide
+        setup={
+          <Setup client={app}>
+            <div className="connect-url" role="group" aria-label="Connector URL">
+              <code>{CONNECTOR_URL}</code>
+              <button type="button" className="connect-copy" onClick={copyUrl}>
+                <span aria-live="polite">
+                  {copied ? (
+                    'Copied'
+                  ) : (
+                    <>
+                      Copy<span className="visually-hidden"> connector URL</span>
+                    </>
+                  )}
+                </span>
+              </button>
+            </div>
+          </Setup>
+        }
+      />
     </main>
   );
 };

@@ -309,8 +309,8 @@ signedOutTest(
     await app.open('/connect#guide-setup');
     const demo = screen.getByRole('region', 'Try CourtAI');
     await demo.getByRole('button', 'Without Cade').tap();
-    await demo.getByRole('button', 'How did his minutes change?').tap();
-    await expect(demo.getByText(/started 16 of 18 and played 34.0 minutes/)).toBeVisible();
+    await demo.getByRole('button', 'How did Detroit use him against Golden State?').tap();
+    await expect(demo.getByText(/38\.4 minutes, including the entire third quarter/)).toBeVisible();
     expect(api.requests).toEqual([]);
     await demo.getByRole('button', 'Explore today’s slate').tap();
     await expect(demo.getByRole('link', 'Explore this slate')).toBeVisible();
@@ -355,7 +355,7 @@ signedOutTest(
     await select('Without Cade');
     await expect(card.getByText('Daniss Jenkins').first()).toBeVisible();
     await expect(card.locator('svg rect.hit')).toHaveCount(18);
-    await select('How did his minutes change?');
+    await select('How did Detroit use him against Golden State?');
     const layout = await browser.evaluate(() =>
       window.innerWidth <= 520 ? '.only-phone' : '.only-desk',
     );

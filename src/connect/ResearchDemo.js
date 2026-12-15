@@ -23,14 +23,12 @@ const topics = [
     date: '2025–26 season',
     card: 'jenkins',
     follow: [
-      { tool: 'Rotation', question: 'How did his minutes change?', card: 'rotation' },
       {
-        tool: 'On/off',
-        question: 'Did his usage rise?',
-        card: 'usage',
-        finding:
-          'Jenkins used 22.5% of possessions in 1,197 minutes with Cade off the floor, up from 21.3% across all his minutes. The split covers 81 of 82 games.',
+        tool: 'Rotation',
+        question: 'How did Detroit use him against Golden State?',
+        card: 'rotation',
       },
+      { tool: 'On/off', question: 'Did his usage rise?', card: 'usage' },
       { tool: 'Game logs', question: 'How did he compare with his season?', card: 'jenkins' },
     ],
   },
@@ -43,13 +41,7 @@ const topics = [
     follow: [
       { tool: 'Matchup', question: 'Where was Washington weakest?', card: 'ware' },
       { tool: 'Backtest', question: 'How did similar players do?', card: 'rim' },
-      {
-        tool: 'Slate',
-        question: 'Who fits that profile?',
-        card: 'slate',
-        finding:
-          "Kel'el Ware took 48% of his shots at the rim and led the slate in points matchup score (+10% vs league).",
-      },
+      { tool: 'Slate', question: 'Who fits that profile?', card: 'slate' },
       { tool: 'Game logs', question: 'What do his game logs show?', card: 'wareGames' },
     ],
   },
@@ -87,8 +79,7 @@ function Replay({ topic }) {
         <div aria-live="polite" ref={finding} className="demo-evidence">
           {step && (
             <p key={step.tool} className="demo-finding">
-              <strong>{step.tool}</strong> ·{' '}
-              {step.finding ?? run.calls.find((c) => c.tool === step.tool).got}
+              <strong>{step.tool}</strong> · {run.calls.find((c) => c.tool === step.tool).got}
             </p>
           )}
         </div>

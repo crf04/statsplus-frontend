@@ -149,6 +149,59 @@ test('a Biggest changes card opens that player on his game card', async () => {
   );
 });
 
+test('the role tag needs a role change and 2+ minutes off the last five', async () => {
+  const doc = clone(tonightSlate);
+  const players = doc.teams.ATL.scenarios[0].players;
+  const set = (name, fields) =>
+    Object.assign(
+      players.find((p) => p.name === name),
+      fields,
+    );
+  set('Dyson Daniels', { changed: true, min: 33, l5: 31 }); // changed, 2 off → tag
+  set('Onyeka Okongwu', { changed: true, min: 31, l5: 30 }); // changed, 1 off → none
+  set('Aaron Wiggins', { changed: false, min: 28, l5: 20 }); // 8 off, unchanged → none
+  set('Corey Kispert', { changed: true, min: 17, l5: null }); // no last five → tag
+  set('Luguentz Dort', { changed: true, min: 25, l5: 20 }); // questionable too → Q and tag
+  fetchMinutesSlate.mockResolvedValue(decodeMinutesSlate(doc));
+  renderAt('/minutes?date=2026-12-14');
+  const card = await screen.findByRole('article', { name: 'ATL @ PHX' });
+  fireEvent.click(within(card).getByRole('button', { name: /^Show bench/ }));
+  const atl = within(card).getByRole('region', { name: 'ATL minutes' });
+  const tagged = (name) => within(rowOf(atl, name)).queryByText('role') !== null;
+
+  expect(tagged('Dyson Daniels')).toBe(true);
+  expect(tagged('Onyeka Okongwu')).toBe(false);
+  expect(tagged('Aaron Wiggins')).toBe(false);
+  expect(tagged('Corey Kispert')).toBe(true);
+  expect(tagged('Luguentz Dort')).toBe(true);
+  expect(within(atl).getByRole('button', { name: 'Luguentz Dort sits' })).toBeInTheDocument();
+});
+
+test('a Biggest changes card brings back a player the current toggles left out', async () => {
+  // Graves has no row in TOR's cases where Barnes sits.
+  const doc = clone(tonightSlate);
+  doc.teams.TOR.scenarios
+    .filter((scenario) => !scenario.if['Scottie Barnes'])
+    .forEach((scenario) => {
+      scenario.players = scenario.players.filter((p) => p.name !== 'Allen Graves');
+    });
+  fetchMinutesSlate.mockResolvedValue(decodeMinutesSlate(doc));
+  renderAt('/minutes?date=2026-12-14');
+  const card = await screen.findByRole('article', { name: 'TOR @ CHA' });
+  const barnes = within(card).getByRole('button', { name: 'Scottie Barnes sits' });
+  fireEvent.click(barnes);
+  fireEvent.click(within(card).getByRole('button', { name: /^Show bench/ }));
+  expect(within(card).queryByRole('button', { name: 'Allen Graves' })).not.toBeInTheDocument();
+
+  const changes = screen.getByRole('region', { name: /^Biggest changes/ });
+  fireEvent.click(within(changes).getByRole('button', { name: /^Allen Graves/ }));
+  expect(barnes).toHaveAttribute('aria-pressed', 'false');
+  expect(within(card).getByRole('button', { name: 'Allen Graves' })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+});
+
 test('With news keeps only games with a questionable or flagged player', async () => {
   // Quiet TOR @ CHA: nobody questionable and every read at his last five.
   const doc = clone(tonightSlate);
@@ -160,6 +213,12 @@ test('With news keeps only games with a questionable or flagged player', async (
     doc.teams[code] = { questionable: [], happened: null, scenarios: [{ if: {}, players }] };
   });
   doc.swings = doc.swings.filter((swing) => !['TOR', 'CHA'].includes(swing.team));
+  // ATL @ PHX keeps its news only through a flag: nobody questionable, Landale 6 over.
+  ['ATL', 'PHX'].forEach((code) => {
+    const players = doc.teams[code].scenarios[0].players;
+    doc.teams[code] = { questionable: [], happened: null, scenarios: [{ if: {}, players }] };
+  });
+  doc.swings = doc.swings.filter((swing) => !['ATL', 'PHX'].includes(swing.team));
   fetchMinutesSlate.mockResolvedValue(decodeMinutesSlate(doc));
   renderAt('/minutes?date=2026-12-14');
   await screen.findByRole('article', { name: 'TOR @ CHA' });

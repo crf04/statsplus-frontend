@@ -387,6 +387,19 @@ describe('team rows', () => {
     ]);
   });
 
+  test('a gain under a minute is not shown', () => {
+    const doc = JSON.parse(JSON.stringify(tonightSlate));
+    const sits = doc.teams.TOR.scenarios.find(
+      (scenario) => scenario.if['Scottie Barnes'] && !scenario.if['RJ Barrett'],
+    );
+    sits.players.find((player) => player.name === "Ja'Kobe Walter").min = 34.9;
+    sits.players.find((player) => player.name === 'Immanuel Quickley').min = 34;
+    const rows = teamRows(decodeMinutesSlate(doc).teams.TOR, { 'RJ Barrett': false });
+    const gain = (name) => rows.find((row) => row.player.name === name).gain;
+    expect(gain("Ja'Kobe Walter")).toBe(0);
+    expect(gain('Immanuel Quickley')).toBe(1);
+  });
+
   test('a case with no read keeps only the questionable players', () => {
     expect(
       brief(teamRows(finished.teams.CLE, { 'Evan Mobley': false, 'Meleek Thomas': true })),

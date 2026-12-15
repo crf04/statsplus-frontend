@@ -88,7 +88,7 @@ function Row({ row, showActual, onToggle, focusAt }) {
           <span className="minutes-full">{player.name}</span>
           <span className="minutes-short">{shortName(player.name)}</span>
         </button>
-        {roleShift(player) && !sits && !questionable && (
+        {roleShift(player) && !sits && (
           <span className="minutes-role" title="Expected role change">
             role
           </span>
@@ -353,7 +353,20 @@ function Board({ slate, record }) {
       </p>
       <BiggestChanges
         flags={slate.flags}
-        onPick={(team, name) => setFocus({ team, name, at: Date.now() })}
+        onPick={(code, name) => {
+          // A change is read in the everyone-plays case; if the current toggles
+          // leave him out, return his team there so the pick has a row to open.
+          const team = slate.teams[code];
+          const present =
+            team && teamRows(team, togglesFor(code)).some((row) => row.player.name === name);
+          if (team && !present) {
+            setPicked((current) => ({
+              ...current,
+              [code]: Object.fromEntries(team.questionable.map((q) => [q, true])),
+            }));
+          }
+          setFocus({ team: code, name, at: Date.now() });
+        }}
       />
       <div className="minutes-grid">
         {games.map((game) => (

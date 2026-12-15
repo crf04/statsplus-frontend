@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../App';
+import { geminiAvailable } from './gemini';
 
 let mockSignedIn = false;
 
@@ -112,12 +113,12 @@ test('a blocked clipboard leaves the URL on the page and the button ready to ret
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
 
-test('Claude and ChatGPT steps sit behind tabs, Claude first, and arrow keys switch them', async () => {
+test('Chat app steps sit behind tabs, Claude first, and arrow keys switch them', async () => {
   await renderConnectRoute();
 
   const setup = screen.getByRole('region', { name: 'Connect CourtAI' });
   const tabs = within(setup).getAllByRole('tab');
-  expect(tabs.map((tab) => tab.textContent)).toEqual(['Claude', 'ChatGPT']);
+  expect(tabs.map((tab) => tab.textContent)).toEqual(['Claude', 'ChatGPT', 'Gemini']);
 
   let panel = within(setup).getByRole('tabpanel', { name: 'Claude' });
   expect(within(panel).getByRole('list').tagName).toBe('OL');
@@ -148,9 +149,14 @@ test('Claude and ChatGPT steps sit behind tabs, Claude first, and arrow keys swi
   expect(within(setup).queryByText(/Add custom connector/)).toBeNull();
 
   fireEvent.keyDown(document.activeElement, { key: 'ArrowRight' });
+  expect(within(setup).getByRole('tab', { name: 'Gemini' })).toHaveFocus();
+  expect(within(setup).getByRole('tabpanel', { name: 'Gemini' })).toBeVisible();
+  fireEvent.keyDown(document.activeElement, { key: 'ArrowRight' });
   expect(within(setup).getByRole('tab', { name: 'Claude' })).toHaveFocus();
   expect(within(setup).getByRole('tabpanel', { name: 'Claude' })).toBeInTheDocument();
 
+  fireEvent.keyDown(document.activeElement, { key: 'ArrowLeft' });
+  expect(within(setup).getByRole('tab', { name: 'Gemini' })).toHaveFocus();
   fireEvent.keyDown(document.activeElement, { key: 'ArrowLeft' });
   expect(within(setup).getByRole('tab', { name: 'ChatGPT' })).toHaveFocus();
   expect(within(setup).getByRole('tab', { name: 'ChatGPT' })).toHaveAttribute(
@@ -443,4 +449,58 @@ test('a visitor can reach the first question without signing in and restart with
   fireEvent.click(screen.getByRole('link', { name: 'Connect to Claude' }));
   expect(await screen.findByRole('link', { name: 'Add CourtAI to Claude' })).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Copy question' })).toBeNull();
+});
+
+test('the Gemini guide stays on the staging site and local QA hosts', () => {
+  expect(geminiAvailable('staging.courtai.app')).toBe(true);
+  for (const host of [
+    'www.courtai.app',
+    'courtai.app',
+    'staging.courtai.app.example',
+    'preview.vercel.app',
+  ]) {
+    expect(geminiAvailable(host)).toBe(false);
+  }
+});
+
+test('Gemini recovers from denied copy and keeps its staging address and illustrations across steps', async () => {
+  installClipboard(async () => {
+    throw new Error('blocked');
+  });
+  await renderConnectRoute('?app=chatgpt&step=3#guide-setup');
+  const link = screen.getByRole('link', { name: 'Connect to Gemini' });
+  expect(link).toHaveAttribute('href', 'https://gemini.google.com/customize/connectors');
+  expect(link).toHaveAttribute('target', '_blank');
+  fireEvent.click(link);
+  const panel = within(screen.getByRole('tabpanel', { name: 'Gemini' }));
+  expect(await panel.findByText(/select and copy the URL/i)).toBeVisible();
+  expect(window.location.search).toBe('?app=gemini');
+  expect(panel.getByText('Gemini · Illustration')).toBeVisible();
+  expect(panel.getByText(/personal US account/)).toBeVisible();
+  expect(panel.queryByText(/experimental ChatGPT/)).toBeNull();
+  expect(panel.getByText('https://mcp-staging.courtai.app/mcp')).toBeVisible();
+  let copied;
+  installClipboard(async (text) => {
+    copied = text;
+  });
+  fireEvent.click(panel.getByRole('button', { name: 'Copy connector URL' }));
+  expect(await panel.findByRole('button', { name: 'Copied' })).toBeVisible();
+  expect(copied).toBe('https://mcp-staging.courtai.app/mcp');
+  const next = () => fireEvent.click(panel.getByRole('button', { name: 'Next step' }));
+  next();
+  expect(panel.getByRole('listitem')).toHaveTextContent('MCP server URL');
+  expect(panel.getByText('Next', { selector: '.setup-window strong' })).toBeVisible();
+  next();
+  expect(panel.queryByRole('group', { name: 'Connector URL' })).toBeNull();
+  expect(panel.getByRole('listitem')).toHaveTextContent('Review what Gemini can share');
+  next();
+  expect(panel.getByRole('link', { name: 'Open Gemini ↗' })).toHaveAttribute(
+    'href',
+    'https://gemini.google.com/app',
+  );
+  expect(panel.getByText(/Follow the link in the answer/)).toBeVisible();
+  expect(panel.getByRole('button', { name: 'Copy question' })).toBeEnabled();
+  fireEvent.click(screen.getByRole('tab', { name: 'ChatGPT' }));
+  expect(screen.getByText(CONNECTOR_URL)).toBeVisible();
+  expect(screen.queryByText('https://mcp-staging.courtai.app/mcp')).toBeNull();
 });

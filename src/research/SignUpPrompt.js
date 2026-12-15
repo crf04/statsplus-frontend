@@ -1,3 +1,4 @@
+import { chatApps } from '../connect/gemini';
 import { useAuth } from '../contexts/AuthContext';
 import LoginButton from '../components/Auth/LoginButton';
 
@@ -10,7 +11,7 @@ const SignUpPrompt = ({ title = 'Run the same research on any player' }) => {
       <div>
         <h2>{title}</h2>
         <p>
-          Connect CourtAI to Claude or ChatGPT and ask about any player, game or injury: game logs,
+          Connect CourtAI to {chatApps} and ask about any player, game or injury: game logs,
           matchups, rotations and lines, the same facts these cards are built from.
         </p>
       </div>

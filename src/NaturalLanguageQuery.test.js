@@ -177,7 +177,7 @@ describe('NaturalLanguageQuery', () => {
       </MemoryRouter>,
     );
 
-    const pill = screen.getByRole('link', { name: 'New Ask CourtAI in Claude or ChatGPT' });
+    const pill = screen.getByRole('link', { name: 'New Ask CourtAI in Claude, ChatGPT or Gemini' });
     expect(pill).toHaveAttribute('href', '/connect');
     const headline = screen.getByRole('heading', { name: 'Ask the box score' });
     expect(pill.compareDocumentPosition(headline) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

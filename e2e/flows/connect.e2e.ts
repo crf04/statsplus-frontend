@@ -52,10 +52,10 @@ signedOutTest(
 );
 
 signedOutTest(
-  'setup steps render as numbered lists in both tabs',
+  'setup steps render as numbered lists in all tabs',
   async ({ app, screen, browser }) => {
     await app.open('/connect');
-    for (const client of ['Claude', 'ChatGPT']) {
+    for (const client of ['Claude', 'ChatGPT', 'Gemini']) {
       await screen.getByRole('tab', client).tap();
       await expect(screen.getByRole('tabpanel', client).getByRole('list')).toBeVisible();
       // The visible list, not both: a list styled only while hidden must not pass.
@@ -194,7 +194,7 @@ signedOutTest(
 signedOutTest('the home page points to the Connect page', async ({ app, screen, browser }) => {
   await app.open('/');
 
-  await screen.getByRole('link', 'New Ask CourtAI in Claude or ChatGPT').tap();
+  await screen.getByRole('link', 'New Ask CourtAI in Claude, ChatGPT or Gemini').tap();
   await expect(browser).toHaveURL(/\/connect$/);
   await expect(
     screen.getByRole('heading', 'Ask CourtAI from your chat', { level: 1 }),
@@ -317,7 +317,7 @@ signedOutTest(
     expect(api.requests.map((r) => [r.method, r.path, r.search.get('fallback')])).toEqual([
       ['GET', '/api/games/slate/edges', 'next_game_day'],
     ]);
-    await demo.getByRole('link', 'Ask your own question in Claude or ChatGPT →').tap();
+    await demo.getByRole('link', 'Ask your own question in Claude, ChatGPT or Gemini →').tap();
     await screen.getByRole('tab', 'ChatGPT').tap();
     await expect(screen.getByRole('tabpanel', 'ChatGPT')).toBeVisible();
     await expect
@@ -395,7 +395,45 @@ signedOutTest(
   },
 );
 
-for (const client of ['Claude', 'ChatGPT']) {
+const matchupQuestion = 'Use CourtAI to show Cade Cunningham’s assists matchup against Charlotte.';
+for (const guide of [
+  {
+    client: 'Claude',
+    launch: 'Add CourtAI to Claude',
+    setupUrl:
+      'https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=CourtAI&connectorUrl=https%3A%2F%2Fmcp.courtai.app%2Fmcp',
+    details: 'Review sign-in settings',
+    consent: 'Sign in to CourtAI',
+    question: matchupQuestion,
+    chat: 'Open in Claude ↗',
+    chatUrl:
+      'https://claude.ai/new?q=Use%20CourtAI%20to%20show%20Cade%20Cunningham%E2%80%99s%20assists%20matchup%20against%20Charlotte.',
+  },
+  {
+    client: 'ChatGPT',
+    launch: 'Copy URL and open Plugins',
+    setupUrl: 'https://chatgpt.com/plugins',
+    connector: CONNECTOR_URL,
+    details: 'Enter the server details',
+    consent: 'Review and sign in',
+    question: matchupQuestion,
+    chat: 'Open ChatGPT ↗',
+    chatUrl: 'https://chatgpt.com/',
+  },
+  {
+    client: 'Gemini',
+    launch: 'Copy URL and open Connectors',
+    setupUrl: 'https://gemini.google.com/customize/connectors',
+    connector: 'https://mcp-staging.courtai.app/mcp',
+    details: 'Paste the CourtAI URL',
+    consent: 'Review and connect',
+    question:
+      'Show Daniss Jenkins’s assists in the 2025-26 season without Cade Cunningham. Include the interactive CourtAI chart link.',
+    chat: 'Open Gemini ↗',
+    chatUrl: 'https://gemini.google.com/app',
+  },
+]) {
+  const { client } = guide;
   signedOutTest(
     'new visitor sets up ' + client + ' and confirms a first request',
     async ({ app, screen, browser, api }) => {
@@ -421,7 +459,7 @@ for (const client of ['Claude', 'ChatGPT']) {
       let latest: string | null = null;
       await api.override({ [endpoint]: () => ({ body: { last_success_at: latest } }) });
       await app.open('/');
-      await screen.getByRole('link', 'New Ask CourtAI in Claude or ChatGPT').tap();
+      await screen.getByRole('link', 'New Ask CourtAI in Claude, ChatGPT or Gemini').tap();
       const phone = await browser.evaluate(() => window.innerWidth <= 760);
       const setup = screen.getByRole('region', 'Connect CourtAI');
       const chatgpt = client === 'ChatGPT';
@@ -439,21 +477,17 @@ for (const client of ['Claude', 'ChatGPT']) {
         expect(mail).toContain(encodeURIComponent(href));
         await app.open('/connect?app=' + client.toLowerCase() + '#guide-setup');
         await expect(setup.getByRole('tabpanel', client)).toBeVisible();
-        await setup
-          .getByRole('link', chatgpt ? 'Copy URL and open Plugins' : 'Add CourtAI to Claude')
-          .tap();
+        await setup.getByRole('link', guide.launch).tap();
       } else {
         await expect(setup.getByRole('button', 'Copy setup link')).toBeHidden();
         await screen.getByRole('link', 'Connect to ' + client).tap();
       }
-      expect(await browser.evaluate(() => sessionStorage.getItem('opened'))).toBe(
-        chatgpt
-          ? 'https://chatgpt.com/plugins'
-          : 'https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=CourtAI&connectorUrl=https%3A%2F%2Fmcp.courtai.app%2Fmcp',
-      );
-      if (chatgpt)
-        expect(await browser.evaluate(() => sessionStorage.getItem('copied'))).toBe(CONNECTOR_URL);
-      // Someone may finish in Claude immediately, before reading the remaining steps.
+      expect(await browser.evaluate(() => sessionStorage.getItem('opened'))).toBe(guide.setupUrl);
+      if (guide.connector)
+        expect(await browser.evaluate(() => sessionStorage.getItem('copied'))).toBe(
+          guide.connector,
+        );
+      // A visitor may finish before reading the remaining steps. Exercise both timings.
       if (!chatgpt) latest = new Date().toISOString().replace('Z', '+00:00');
       const panel = setup.getByRole('tabpanel', client);
       const next = panel.getByRole('button', 'Next step');
@@ -461,21 +495,15 @@ for (const client of ['Claude', 'ChatGPT']) {
       await expect(panel.getByRole('listitem')).toHaveCount(1);
       await next.tap();
       await expect(panel.getByText('Step 2 of 4')).toBeVisible();
-      await expect(
-        panel.getByText(chatgpt ? 'Enter the server details' : 'Review sign-in settings'),
-      ).toBeVisible();
+      await expect(panel.getByText(guide.details)).toBeVisible();
       await panel.getByRole('button', 'Back').tap();
       await expect(panel.getByText('Step 1 of 4')).toBeVisible();
       await next.tap();
       await next.tap();
-      await expect(
-        panel.getByText(chatgpt ? 'Review and sign in' : 'Sign in to CourtAI'),
-      ).toBeVisible();
+      await expect(panel.getByText(guide.consent)).toBeVisible();
       await next.tap();
       await panel.getByRole('button', 'Copy question').tap();
-      expect(await browser.evaluate(() => sessionStorage.getItem('copied'))).toBe(
-        'Use CourtAI to show Cade Cunningham’s assists matchup against Charlotte.',
-      );
+      expect(await browser.evaluate(() => sessionStorage.getItem('copied'))).toBe(guide.question);
       expect(api.sent(endpoint)).toHaveLength(0);
       await panel.getByRole('button', 'Sign in to check activity').tap();
       if (chatgpt) await expect(panel.getByText(/No successful call recorded/)).toBeVisible();
@@ -485,13 +513,8 @@ for (const client of ['Claude', 'ChatGPT']) {
         await next.tap();
         await expect(panel.getByText(/New CourtAI activity/)).toBeVisible();
       }
-      await panel.getByRole('link', chatgpt ? 'Open ChatGPT ↗' : 'Open in Claude ↗').tap();
-      const opened = await browser.evaluate(() => sessionStorage.getItem('opened'));
-      expect(opened).toBe(
-        chatgpt
-          ? 'https://chatgpt.com/'
-          : 'https://claude.ai/new?q=Use%20CourtAI%20to%20show%20Cade%20Cunningham%E2%80%99s%20assists%20matchup%20against%20Charlotte.',
-      );
+      await panel.getByRole('link', guide.chat).tap();
+      expect(await browser.evaluate(() => sessionStorage.getItem('opened'))).toBe(guide.chatUrl);
       if (chatgpt) latest = new Date().toISOString().replace('Z', '+00:00');
       await browser.evaluate(() => {
         window.dispatchEvent(new Event('focus'));

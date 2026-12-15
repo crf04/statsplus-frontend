@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { geminiAvailable } from './gemini';
 import ConnectGuide, { Lesson } from './ConnectGuide';
 import ResearchDemo from './ResearchDemo';
 import SetupSteps from './SetupSteps';
@@ -7,8 +8,7 @@ import CopyPrompt from './CopyPrompt';
 import SetupTabs from './SetupTabs';
 import './ConnectPage.css';
 
-// The page always describes the production connector, so this is not an
-// environment setting. The copy button reads the same constant the page shows.
+// The existing Claude and ChatGPT guides always point to the public server.
 export const CONNECTOR_URL = 'https://mcp.courtai.app/mcp';
 
 // Claude's install links open its Add custom connector dialog with the name and URL filled in;
@@ -21,20 +21,40 @@ const CLAUDE_ORG_INSTALL_URL = claudeInstallLink('admin-settings/connectors');
 
 const COPIED_MS = 2000;
 
-const PLUGINS = 'https://chatgpt.com/plugins';
 const CLIENTS = [
-  { id: 'claude', name: 'Claude' },
-  { id: 'chatgpt', name: 'ChatGPT' },
+  {
+    id: 'claude',
+    name: 'Claude',
+    setupUrl: CLAUDE_INSTALL_URL,
+    connector: CONNECTOR_URL,
+    hint: 'Opens a prefilled form',
+  },
+  {
+    id: 'chatgpt',
+    name: 'ChatGPT',
+    setupUrl: 'https://chatgpt.com/plugins',
+    connector: CONNECTOR_URL,
+    hint: 'Copies the URL and opens Plugins',
+  },
 ];
+if (geminiAvailable()) {
+  CLIENTS.push({
+    id: 'gemini',
+    name: 'Gemini',
+    setupUrl: 'https://gemini.google.com/customize/connectors',
+    connector: 'https://mcp-staging.courtai.app/mcp',
+    hint: 'Copies the URL and opens Connectors',
+  });
+}
 
 function Handoff({ client }) {
-  const url = window.location.origin + '/connect?app=' + client + '#guide-setup';
+  const url = window.location.origin + '/connect?app=' + client.id + '#guide-setup';
   return (
     <div className="demo-handoff">
       <strong>Continue on your computer</strong>
       <span>
-        Send yourself the {client === 'claude' ? 'Claude' : 'ChatGPT'} setup guide. Use the same
-        Google account you use for CourtAI.
+        Send yourself the {client.name} setup guide. Use the same Google account you use for
+        CourtAI.
       </span>
       <div className="demo-actions">
         <CopyPrompt text={url} label="Copy setup link" />
@@ -85,7 +105,9 @@ const useScrollToHash = () => {
 
 const ConnectPage = () => {
   const { search } = useLocation();
-  const app = new URLSearchParams(search).get('app') === 'chatgpt' ? 'chatgpt' : 'claude';
+  const requested = new URLSearchParams(search).get('app');
+  const client = CLIENTS.find(({ id }) => id === requested) ?? CLIENTS[0];
+  const app = client.id;
   const headingRef = useRef(null);
   const navigate = useNavigate();
   const [copyState, setCopyState] = useState('');
@@ -103,9 +125,9 @@ const ConnectPage = () => {
     return () => clearTimeout(timer);
   }, [copyState]);
 
-  const copyUrl = async () => {
+  const copyUrl = async (url) => {
     try {
-      await navigator.clipboard.writeText(CONNECTOR_URL);
+      await navigator.clipboard.writeText(url);
       setCopyState('copied');
     } catch {
       setCopyState('blocked');
@@ -119,9 +141,9 @@ const ConnectPage = () => {
 
   // Keep the link's native new-tab action. The clipboard write must begin in
   // the click, while this tab still has focus and a browser activation.
-  function start(client) {
-    select(client);
-    if (client === 'chatgpt') copyUrl();
+  function start(choice) {
+    select(choice.id);
+    if (choice.id !== 'claude') copyUrl(choice.connector);
     setLaunch((n) => n + 1);
   }
 
@@ -134,33 +156,26 @@ const ConnectPage = () => {
             Ask CourtAI from your chat
           </h1>
           <p className="connect-lede">
-            Get NBA matchups, game logs and charts in the chat app you already use.
+            Ask about NBA matchups and game logs, then explore the numbers in interactive charts.
           </p>
           <a className="try-link" href="#try">
             Try before connecting ↓
           </a>
         </div>
         <div className="demo-start">
-          <a
-            href={CLAUDE_INSTALL_URL}
-            aria-label="Connect to Claude"
-            target="_blank"
-            rel="noreferrer"
-            onClick={() => start('claude')}
-          >
-            <strong>Connect to Claude ↗</strong>
-            <span>Opens a prefilled form</span>
-          </a>
-          <a
-            href={PLUGINS}
-            aria-label="Connect to ChatGPT"
-            target="_blank"
-            rel="noreferrer"
-            onClick={() => start('chatgpt')}
-          >
-            <strong>Connect to ChatGPT ↗</strong>
-            <span>Copies the URL and opens Plugins</span>
-          </a>
+          {CLIENTS.map((choice) => (
+            <a
+              key={choice.id}
+              href={choice.setupUrl}
+              aria-label={`Connect to ${choice.name}`}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => start(choice)}
+            >
+              <strong>Connect to {choice.name} ↗</strong>
+              <span>{choice.hint}</span>
+            </a>
+          ))}
         </div>
       </div>
       <Lesson id="guide-setup">
@@ -174,16 +189,18 @@ const ConnectPage = () => {
           >
             <SetupSteps
               key={app + launch}
-              handoff={<Handoff client={app} />}
-              app={app}
-              claudeUrl={CLAUDE_INSTALL_URL}
+              handoff={<Handoff client={client} />}
+              client={client}
               orgUrl={CLAUDE_ORG_INSTALL_URL}
-              pluginsUrl={PLUGINS}
-              copyUrl={copyUrl}
+              copyUrl={() => copyUrl(client.connector)}
             >
               <div className="connect-url" role="group" aria-label="Connector URL">
-                <code>{CONNECTOR_URL}</code>
-                <button type="button" className="connect-copy" onClick={copyUrl}>
+                <code>{client.connector}</code>
+                <button
+                  type="button"
+                  className="connect-copy"
+                  onClick={() => copyUrl(client.connector)}
+                >
                   <span aria-live="polite">
                     {copyState === 'copied' ? (
                       'Copied'

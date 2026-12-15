@@ -1,3 +1,4 @@
+import { chatApps } from './gemini';
 import { useRef, useState } from 'react';
 import ReplayCard from './ReplayCard';
 import LiveSlate from './LiveSlate';
@@ -114,7 +115,7 @@ export default function ResearchDemo() {
       <div className={topic.id === 'live' ? 'connect-chat demo-single' : 'connect-chat'}>
         {topic.id === 'live' ? <LiveSlate /> : <Replay key={topic.id} topic={topic} />}
       </div>
-      <a href="#guide-setup">Ask your own question in Claude or ChatGPT →</a>
+      <a href="#guide-setup">Ask your own question in {chatApps} →</a>
     </section>
   );
 }

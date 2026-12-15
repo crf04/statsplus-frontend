@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import PerformanceAverages from './PerformanceAverages';
 
 describe('PerformanceAverages', () => {
@@ -21,6 +22,30 @@ describe('PerformanceAverages', () => {
 
     const pointsCard = screen.getByText('PTS').closest('.compact-stat-card');
     expect(within(pointsCard).getAllByText('18.0')).toHaveLength(2);
+  });
+
+  test('leaves play-by-play metrics to the Game Logs view instead of Misc', async () => {
+    const playByPlay = {
+      PBP_SHOT_QUALITY: 0.52,
+      PBP_SELF_FG_PCT: 0.4,
+      PBP_AST_POINTS: 12,
+      PBP_SHOOTING_FOULS_DRAWN: 3,
+      PBP_COVERAGE: { TOTAL: 5, PBP_SHOT_QUALITY: 5 },
+    };
+    render(
+      <PerformanceAverages
+        averages={[
+          { MIN: 20, PTS: 10, PLUS_MINUS: 4, ...playByPlay },
+          { MIN: 40, PTS: 20, PLUS_MINUS: 2, ...playByPlay },
+        ]}
+        appliedFilters={{}}
+      />,
+    );
+
+    await userEvent.click(screen.getByText('Misc'));
+
+    expect(screen.getByText('PLUS_MINUS')).toBeVisible();
+    expect(screen.queryByText(/^PBP_/)).toBeNull();
   });
 
   const averages = [

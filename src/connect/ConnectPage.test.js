@@ -38,6 +38,13 @@ const renderConnectRoute = async (hash = '') => {
   await waitFor(() => expect(heading).toHaveFocus());
 };
 
+const scrollIntoView = Element.prototype.scrollIntoView;
+beforeAll(() => {
+  Element.prototype.scrollIntoView = jest.fn();
+});
+afterAll(() => {
+  Element.prototype.scrollIntoView = scrollIntoView;
+});
 afterEach(() => {
   mockSignedIn = false;
   delete navigator.clipboard;
@@ -115,7 +122,7 @@ test('Claude and ChatGPT steps sit behind tabs, Claude first, and arrow keys swi
   let panel = within(setup).getByRole('tabpanel', { name: 'Claude' });
   expect(within(panel).getByRole('list').tagName).toBe('OL');
   expect(within(panel).getByText(/Team or Enterprise.*Owner/)).toBeInTheDocument();
-  expect(within(panel).getByText(/Add custom connector/)).toBeInTheDocument();
+  expect(within(panel).getByRole('listitem')).toHaveTextContent(/Add custom connector/);
   expect(within(panel).getByRole('link', { name: 'Add CourtAI to Claude' })).toHaveAttribute(
     'href',
     'https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=CourtAI&connectorUrl=https%3A%2F%2Fmcp.courtai.app%2Fmcp',
@@ -136,9 +143,9 @@ test('Claude and ChatGPT steps sit behind tabs, Claude first, and arrow keys swi
   panel = within(setup).getByRole('tabpanel', { name: 'ChatGPT' });
   expect(within(panel).getByText(/plan or workspace permissions/)).toBeVisible();
   expect(within(panel).getByText(/setup isn’t available in the phone app/)).toBeInTheDocument();
-  expect(within(panel).getByText(/Add custom MCP server/)).toBeInTheDocument();
-  expect(within(panel).getByText(/sign in with google/i)).toBeInTheDocument();
-  expect(within(setup).getByText(/Add custom connector/)).not.toBeVisible();
+  expect(within(panel).getByRole('listitem')).toHaveTextContent(/Add custom MCP server/);
+  expect(within(panel).queryByText(/OAuth/)).toBeNull();
+  expect(within(setup).queryByText(/Add custom connector/)).toBeNull();
 
   fireEvent.keyDown(document.activeElement, { key: 'ArrowRight' });
   expect(within(setup).getByRole('tab', { name: 'Claude' })).toHaveFocus();
@@ -342,34 +349,67 @@ it('opens at the page for a malformed fragment instead of failing the route', as
   expect(screen.queryByText('Could not load this page')).not.toBeInTheDocument();
 });
 
-test('ChatGPT setup link opens the right steps and preserves them for desktop', async () => {
+test('ChatGPT opens Plugins, copies the server address and switches the guide in one click', async () => {
+  let clipboard = '';
+  installClipboard(async (text) => {
+    clipboard = text;
+  });
+  await renderConnectRoute();
+  const launch = screen.getByRole('link', { name: 'Connect to ChatGPT' });
+  expect(launch).toHaveAttribute('href', 'https://chatgpt.com/plugins');
+  expect(launch).toHaveAttribute('target', '_blank');
+  expect(screen.getByRole('link', { name: 'Connect to Claude' })).toHaveAttribute(
+    'href',
+    'https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=CourtAI&connectorUrl=https%3A%2F%2Fmcp.courtai.app%2Fmcp',
+  );
+  fireEvent.click(launch);
+  expect(await screen.findByRole('button', { name: 'Copied' })).toBeVisible();
+  expect(clipboard).toBe(CONNECTOR_URL);
+  expect(screen.getByRole('tabpanel', { name: 'ChatGPT' })).toBeVisible();
+  expect(window.location.search).toBe('?app=chatgpt');
+});
+
+test('denied automatic copy explains how to continue and offers a working retry', async () => {
+  installClipboard(async () => {
+    throw new Error('blocked');
+  });
+  await renderConnectRoute();
+  fireEvent.click(screen.getByRole('link', { name: 'Connect to ChatGPT' }));
+  expect(await screen.findByText(/select and copy the URL/i)).toBeVisible();
+  expect(screen.getByText(CONNECTOR_URL)).toBeVisible();
+  installClipboard(async () => {});
+  fireEvent.click(screen.getByRole('button', { name: 'Copy connector URL' }));
+  expect(await screen.findByRole('button', { name: 'Copied' })).toBeVisible();
+  expect(screen.queryByText(/select and copy the URL/i)).toBeNull();
+});
+
+test('ChatGPT starts with one instruction, supports all steps, and resets when switching apps', async () => {
   await renderConnectRoute('?app=chatgpt');
-  const panel = screen.getByRole('tabpanel', { name: 'ChatGPT' });
-  expect(within(panel).getByText(/Add custom MCP server/)).toBeVisible();
-  expect(screen.getByText(/latest successful CourtAI call in the past 24 hours/)).toBeVisible();
+  const panel = within(screen.getByRole('tabpanel', { name: 'ChatGPT' }));
+  expect(panel.getAllByRole('listitem')).toHaveLength(1);
+  expect(panel.getByRole('listitem')).toHaveTextContent(/Add custom MCP server/);
+  expect(screen.queryByText(/OAuth/)).toBeNull();
   fireEvent.click(screen.getByText(/Try the experimental/));
   expect(screen.getByRole('link', { name: /Download CourtAI/ })).toHaveAttribute(
     'href',
     '/courtai-chatgpt.zip',
   );
-  expect(screen.getByRole('link', { name: 'Email setup link' })).toHaveAttribute(
-    'href',
-    expect.stringContaining(
-      encodeURIComponent('https://www.courtai.app/connect?app=chatgpt#guide-setup'),
-    ),
-  );
-  fireEvent.click(screen.getByRole('button', { name: 'Guide me step by step' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Next step' }));
-  expect(screen.getByText(/Name it CourtAI/)).toBeVisible();
-  expect(screen.queryByText(/Add custom MCP server/)).not.toBeInTheDocument();
+  fireEvent.click(panel.getByRole('button', { name: 'Next step' }));
+  expect(panel.getByText(/Name it CourtAI/)).toBeVisible();
+  expect(panel.queryByText(/Add custom MCP server/)).toBeNull();
+  fireEvent.click(panel.getByRole('button', { name: 'Show all steps' }));
+  expect(panel.getAllByRole('listitem')).toHaveLength(4);
+  fireEvent.click(panel.getByRole('button', { name: 'Guide me step by step' }));
+  expect(panel.getByText(/Name it CourtAI/)).toBeVisible();
+  fireEvent.click(panel.getByRole('button', { name: 'Show all steps' }));
   fireEvent.click(screen.getByRole('tab', { name: 'Claude' }));
+  expect(screen.getByRole('tabpanel', { name: 'Claude' })).toHaveTextContent('Step 1 of 4');
   expect(screen.getByRole('link', { name: 'Add CourtAI to Claude' })).toBeVisible();
-  expect(screen.queryByText(/Try the experimental/)).not.toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Email setup link' })).toHaveAttribute(
-    'href',
-    expect.stringContaining(
-      encodeURIComponent('https://www.courtai.app/connect?app=claude#guide-setup'),
-    ),
+  expect(screen.queryByText(/Try the experimental/)).toBeNull();
+  expect(window.location.search).toBe('?app=claude');
+  fireEvent.click(screen.getByRole('tab', { name: 'ChatGPT' }));
+  expect(screen.getByRole('tabpanel', { name: 'ChatGPT' })).toHaveTextContent(
+    /Add custom MCP server/,
   );
 });
 
@@ -387,20 +427,20 @@ test('a recorded question reveals its evidence and switches without old answers'
   expect(demo.getByText(/Bigs who live at the rim/)).toBeVisible();
 });
 
-test('a setup shortcut starts the other guide at its first step even from the last ChatGPT step', async () => {
-  const scroll = Element.prototype.scrollIntoView;
-  Element.prototype.scrollIntoView = jest.fn();
-  try {
-    await renderConnectRoute('?app=chatgpt');
-    fireEvent.click(screen.getByRole('button', { name: 'Guide me step by step' }));
-    const next = screen.getByRole('button', { name: 'Next step' });
-    for (let i = 0; i < 5; i++) fireEvent.click(next);
-    expect(screen.getByText(/Install CourtAI from Personal/)).toBeVisible();
-    fireEvent.click(screen.getByRole('link', { name: 'Walk me through Claude setup' }));
-    expect(await screen.findByRole('link', { name: 'Add CourtAI to Claude' })).toBeVisible();
-    fireEvent.click(screen.getByRole('link', { name: 'Set up ChatGPT ↓' }));
-    expect(await screen.findByText('Plugins → Add → Add custom MCP server')).toBeVisible();
-  } finally {
-    Element.prototype.scrollIntoView = scroll;
-  }
+test('a visitor can reach the first question without signing in and restart with another client', async () => {
+  await renderConnectRoute('?app=chatgpt');
+  for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole('button', { name: 'Next step' }));
+  expect(screen.queryByRole('button', { name: 'Copy connector URL' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Copy question' })).toBeVisible();
+  installClipboard(async () => {
+    throw new Error('blocked');
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Copy question' }));
+  expect(await screen.findByRole('status')).toHaveTextContent(
+    'Copy manually: Use CourtAI to show Cade Cunningham’s assists matchup against Charlotte.',
+  );
+  expect(screen.getByRole('button', { name: 'Sign in to check activity' })).toBeVisible();
+  fireEvent.click(screen.getByRole('link', { name: 'Connect to Claude' }));
+  expect(await screen.findByRole('link', { name: 'Add CourtAI to Claude' })).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Copy question' })).toBeNull();
 });

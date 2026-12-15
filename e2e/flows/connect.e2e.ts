@@ -317,7 +317,8 @@ signedOutTest(
     expect(api.requests.map((r) => [r.method, r.path, r.search.get('fallback')])).toEqual([
       ['GET', '/api/games/slate/edges', 'next_game_day'],
     ]);
-    await screen.getByRole('link', 'Set up ChatGPT ↓').tap();
+    await demo.getByRole('link', 'Ask your own question in Claude or ChatGPT →').tap();
+    await screen.getByRole('tab', 'ChatGPT').tap();
     await expect(screen.getByRole('tabpanel', 'ChatGPT')).toBeVisible();
     await expect
       .poll(() =>
@@ -327,7 +328,6 @@ signedOutTest(
         }),
       )
       .toBe(true);
-    await screen.getByRole('button', 'Guide me step by step').tap();
     await screen.getByRole('button', 'Next step').tap();
     await expect(screen.getByText(/Name it CourtAI/)).toBeVisible();
   },
@@ -335,8 +335,11 @@ signedOutTest(
 
 signedInTest('check recorded connector activity on demand', async ({ app, screen }) => {
   await app.open('/connect?app=chatgpt#guide-setup');
-  await screen.getByRole('button', 'Check activity').tap();
+  for (let i = 0; i < 3; i++) await screen.getByRole('button', 'Next step').tap();
   await expect(screen.getByText(/Last successful call .*Oct 14, 2026/)).toBeVisible();
+  await screen.getByRole('button', 'Check activity').tap();
+  await expect(screen.getByRole('button', 'Check activity')).toBeVisible();
+  await expect(screen.getByText(/New CourtAI activity/)).toHaveCount(0);
 });
 
 signedOutTest(
@@ -391,3 +394,119 @@ signedOutTest(
     expect(api.requests).toEqual([]);
   },
 );
+
+for (const client of ['Claude', 'ChatGPT']) {
+  signedOutTest(
+    'new visitor sets up ' + client + ' and confirms a first request',
+    async ({ app, screen, browser, api }) => {
+      // Simulate the chat boundary without creating a third-party account or sending a prompt.
+      await browser.addInitScript(() => {
+        if (window.self !== window.top) return;
+        Object.defineProperty(navigator, 'clipboard', {
+          value: {
+            writeText: async (text: string) => {
+              window.sessionStorage.setItem('copied', text);
+            },
+          },
+        });
+        document.addEventListener('click', (e) => {
+          const link = (e.target as Element).closest('a');
+          if (link?.target === '_blank') {
+            e.preventDefault();
+            window.sessionStorage.setItem('opened', link.href);
+          }
+        });
+      });
+      const endpoint = '/api/usage/mcp-status';
+      let latest: string | null = null;
+      await api.override({ [endpoint]: () => ({ body: { last_success_at: latest } }) });
+      await app.open('/');
+      await screen.getByRole('link', 'New Ask CourtAI in Claude or ChatGPT').tap();
+      const phone = await browser.evaluate(() => window.innerWidth <= 760);
+      const setup = screen.getByRole('region', 'Connect CourtAI');
+      const chatgpt = client === 'ChatGPT';
+      await expect(setup).toBeVisible();
+      await app.screenshot('start-' + client);
+      if (phone) {
+        await setup.getByRole('tab', client).tap();
+        await setup.getByRole('button', 'Copy setup link').tap();
+        const origin = await browser.evaluate(() => location.origin);
+        const href = origin + '/connect?app=' + client.toLowerCase() + '#guide-setup';
+        expect(await browser.evaluate(() => sessionStorage.getItem('copied'))).toBe(href);
+        const mail = await browser.evaluate(
+          () => document.querySelector<HTMLAnchorElement>('.demo-handoff a')?.href ?? null,
+        );
+        expect(mail).toContain(encodeURIComponent(href));
+        await app.open('/connect?app=' + client.toLowerCase() + '#guide-setup');
+        await expect(setup.getByRole('tabpanel', client)).toBeVisible();
+        await setup
+          .getByRole('link', chatgpt ? 'Copy URL and open Plugins' : 'Add CourtAI to Claude')
+          .tap();
+      } else {
+        await expect(setup.getByRole('button', 'Copy setup link')).toBeHidden();
+        await screen.getByRole('link', 'Connect to ' + client).tap();
+      }
+      expect(await browser.evaluate(() => sessionStorage.getItem('opened'))).toBe(
+        chatgpt
+          ? 'https://chatgpt.com/plugins'
+          : 'https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=CourtAI&connectorUrl=https%3A%2F%2Fmcp.courtai.app%2Fmcp',
+      );
+      if (chatgpt)
+        expect(await browser.evaluate(() => sessionStorage.getItem('copied'))).toBe(CONNECTOR_URL);
+      // Someone may finish in Claude immediately, before reading the remaining steps.
+      if (!chatgpt) latest = new Date().toISOString().replace('Z', '+00:00');
+      const panel = setup.getByRole('tabpanel', client);
+      const next = panel.getByRole('button', 'Next step');
+      await expect(panel.getByText('Step 1 of 4')).toBeVisible();
+      await expect(panel.getByRole('listitem')).toHaveCount(1);
+      await next.tap();
+      await expect(panel.getByText('Step 2 of 4')).toBeVisible();
+      await expect(
+        panel.getByText(chatgpt ? 'Enter the server details' : 'Review sign-in settings'),
+      ).toBeVisible();
+      await panel.getByRole('button', 'Back').tap();
+      await expect(panel.getByText('Step 1 of 4')).toBeVisible();
+      await next.tap();
+      await next.tap();
+      await expect(
+        panel.getByText(chatgpt ? 'Review and sign in' : 'Sign in to CourtAI'),
+      ).toBeVisible();
+      await next.tap();
+      await panel.getByRole('button', 'Copy question').tap();
+      expect(await browser.evaluate(() => sessionStorage.getItem('copied'))).toBe(
+        'Use CourtAI to show Cade Cunningham’s assists matchup against Charlotte.',
+      );
+      expect(api.sent(endpoint)).toHaveLength(0);
+      await panel.getByRole('button', 'Sign in to check activity').tap();
+      if (chatgpt) await expect(panel.getByText(/No successful call recorded/)).toBeVisible();
+      else {
+        await expect(panel.getByText(/New CourtAI activity/)).toBeVisible();
+        await panel.getByRole('button', 'Back').tap();
+        await next.tap();
+        await expect(panel.getByText(/New CourtAI activity/)).toBeVisible();
+      }
+      await panel.getByRole('link', chatgpt ? 'Open ChatGPT ↗' : 'Open in Claude ↗').tap();
+      const opened = await browser.evaluate(() => sessionStorage.getItem('opened'));
+      expect(opened).toBe(
+        chatgpt
+          ? 'https://chatgpt.com/'
+          : 'https://claude.ai/new?q=Use%20CourtAI%20to%20show%20Cade%20Cunningham%E2%80%99s%20assists%20matchup%20against%20Charlotte.',
+      );
+      if (chatgpt) latest = new Date().toISOString().replace('Z', '+00:00');
+      await browser.evaluate(() => {
+        window.dispatchEvent(new Event('focus'));
+        return null;
+      });
+      await expect(panel.getByText(/New CourtAI activity/)).toBeVisible();
+      // Production Google sign-in returns via a full page load. An earlier
+      // result from this same attempt must still count after the redirect.
+      await browser.reload();
+      await expect(screen.getByRole('tabpanel', client).getByText('Step 4 of 4')).toBeVisible();
+      await expect(
+        screen.getByRole('tabpanel', client).getByText(/New CourtAI activity/),
+      ).toBeVisible();
+      expect(api.sent(endpoint, 'GET').length).toBeGreaterThanOrEqual(2);
+      await app.screenshot('success-' + client);
+    },
+  );
+}

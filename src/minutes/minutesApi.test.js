@@ -55,6 +55,12 @@ test('decodes the empty index', () => {
   ).toEqual({ dates: [], record: { players: 0, read: null, l5: null, flags: 0, flagHits: 0 } });
 });
 
+test("decodes a track record summed past one document's count bound", () => {
+  const payload = clone(indexPayload);
+  payload.record.players = 1200000;
+  expect(decodeMinutesIndex(payload).record.players).toBe(1200000);
+});
+
 test('refuses a record with more flag hits than flags', () => {
   const payload = clone(indexPayload);
   payload.record.flag_hits = 250;

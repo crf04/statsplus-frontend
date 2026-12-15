@@ -41,8 +41,8 @@ const number = (value, path, [min, max] = MAGNITUDE) => {
   return value;
 };
 const numberOrNull = (value, path, range) => (value === null ? null : number(value, path, range));
-const count = (value, path) => {
-  if (!Number.isInteger(value) || value < 0 || value > MAX_COUNT) throw invalid(path);
+const count = (value, path, max = MAX_COUNT) => {
+  if (!Number.isInteger(value) || value < 0 || value > max) throw invalid(path);
   return value;
 };
 const tricode = (value, path) => {
@@ -69,13 +69,14 @@ const ACTUAL_MINUTES = [0, 70];
 
 // Null until the date's games finish; `read` and `l5` are mean absolute misses
 // in minutes, null when no player qualified.
-const decodeScore = (value, path) => {
+// One date's counts are bounded; the index record sums them over every date.
+const decodeScore = (value, path, maxCount = MAX_COUNT) => {
   record(value, path);
-  const flags = count(value.flags, `${path}.flags`);
-  const flagHits = count(value.flag_hits, `${path}.flag_hits`);
+  const flags = count(value.flags, `${path}.flags`, maxCount);
+  const flagHits = count(value.flag_hits, `${path}.flag_hits`, maxCount);
   if (flagHits > flags) throw invalid(`${path}.flag_hits`);
   return {
-    players: count(value.players, `${path}.players`),
+    players: count(value.players, `${path}.players`, maxCount),
     read: numberOrNull(value.read, `${path}.read`),
     l5: numberOrNull(value.l5, `${path}.l5`),
     flags,
@@ -99,7 +100,7 @@ export const decodeMinutesIndex = (payload) => {
   record(payload, '$');
   return {
     dates: list(payload.dates, 'dates', Infinity, decodeIndexDate),
-    record: decodeScore(payload.record, 'record'),
+    record: decodeScore(payload.record, 'record', Number.MAX_SAFE_INTEGER),
   };
 };
 

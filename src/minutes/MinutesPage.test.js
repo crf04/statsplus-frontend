@@ -278,13 +278,39 @@ test('each out player has his own row, saying how long he has been out', async (
   ).toEqual(['Ayo Dosunmu, new tonight', 'Lonzo Ball, out all season']);
   const dosunmu = within(chi).getByRole('button', { name: 'Ayo Dosunmu, new tonight' });
   expect(dosunmu.querySelector('.minutes-out-name')).toHaveClass('is-new');
-  expect(within(dosunmu).getByText('new')).toBeInTheDocument();
+  // Both forms are in the DOM; CSS shows the full one on desktop and the short one on phones
+  // (e2e/specs/minutes.spec.js checks which is visible).
+  const texts = (button) =>
+    [...button.querySelectorAll('.minutes-full, .minutes-short')].map((span) => [
+      span.className,
+      span.textContent,
+    ]);
+  expect(texts(dosunmu)).toEqual([
+    ['minutes-full', 'Ayo Dosunmu'],
+    ['minutes-short', 'A. Dosunmu'],
+    ['minutes-full', 'new tonight'],
+    ['minutes-short', 'new'],
+  ]);
+  expect(texts(within(chi).getByRole('button', { name: 'Lonzo Ball, out all season' }))).toEqual([
+    ['minutes-full', 'Lonzo Ball'],
+    ['minutes-short', 'L. Ball'],
+    ['minutes-full', 'out all season'],
+    ['minutes-short', 'season'],
+  ]);
 
   const mia = within(card).getByRole('region', { name: 'MIA minutes' });
   const herro = within(mia).getByRole('button', { name: 'Tyler Herro, out 3 games' });
   expect(within(herro).getByText('3 games')).toBeInTheDocument();
   expect(herro.querySelector('.minutes-out-name')).not.toHaveClass('is-new');
-  expect(within(mia).getByRole('button', { name: "Kel'el Ware, out 1 game" })).toBeInTheDocument();
+  expect(texts(herro).map(([, text]) => text)).toEqual([
+    'Tyler Herro',
+    'T. Herro',
+    'out 3 games',
+    '3 games',
+  ]);
+  expect(
+    texts(within(mia).getByRole('button', { name: "Kel'el Ware, out 1 game" })).map(([, t]) => t),
+  ).toEqual(["Kel'el Ware", 'K. Ware', 'out 1 game', '1 game']);
 
   const tor = within(screen.getByRole('article', { name: 'TOR @ CHA' })).getByRole('region', {
     name: 'TOR minutes',

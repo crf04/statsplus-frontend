@@ -506,6 +506,13 @@ test.each([
     'teams.CHI.out[0].reason',
   ],
   ['a missing reason', (out) => [{ ...out[0], reason: undefined }], 'teams.CHI.out[0].reason'],
+  ['a name that is not text', (out) => [{ ...out[0], name: 7 }], 'teams.CHI.out[0].name'],
+  [
+    'a missing missed count',
+    (out) => [{ ...out[1], missed: undefined }],
+    'teams.CHI.out[0].missed',
+  ],
+  ['missing last-five minutes', (out) => [{ ...out[0], l5: undefined }], 'teams.CHI.out[0].l5'],
   [
     'a G League assignment',
     (out) => [{ ...out[0], reason: 'G League - Two-Way' }],
@@ -555,4 +562,41 @@ test('a player read at 0 minutes may be out', () => {
   players.push({ ...players[0], name: 'Dalen Terry', min: 0, lo: 0 });
   doc.teams.CHI.out[0].name = 'Dalen Terry';
   expect(decodeMinutesSlate(doc).teams.CHI.out[0].name).toBe('Dalen Terry');
+});
+
+// Each exclusion alone: questionable with no read, or read above 0 in one scenario only.
+test.each([
+  [
+    'questionable and in no scenario',
+    (chi) => {
+      chi.scenarios[0].players = chi.scenarios[0].players.filter((p) => p.name !== 'Norman Powell');
+      return 'Norman Powell';
+    },
+  ],
+  [
+    'read above 0 in scenario 0 only',
+    (chi) => {
+      chi.scenarios[0].players.push({
+        ...chi.scenarios[0].players[0],
+        name: 'Coby Black',
+        min: 8,
+        lo: 2,
+      });
+      return 'Coby Black';
+    },
+  ],
+  [
+    'read above 0 in the last scenario only',
+    (chi) => {
+      const last = chi.scenarios.at(-1).players;
+      last.push({ ...last[0], name: 'Coby Black', min: 8, lo: 2 });
+      return 'Coby Black';
+    },
+  ],
+])('refuses an out player who is %s', (_, place) => {
+  const doc = clone(tonightSlate);
+  doc.teams.CHI.out[0].name = place(doc.teams.CHI);
+  expect(() => decodeMinutesSlate(doc)).toThrow(
+    new Error('The minutes endpoint returned an invalid response at teams.CHI.out[0].name.'),
+  );
 });

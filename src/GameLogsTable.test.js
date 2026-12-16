@@ -221,3 +221,15 @@ test('a missing play-by-play stat sorts after observed zero in either direction'
     ).toEqual(order);
   }
 });
+
+test('a partially republished season hides categories with no season coverage', () => {
+  render(
+    <GameLogsTable
+      gameLogs={[{ ...gameLog, PBP_AST_POINTS: 0, PBP_BAD_PASS_STL: null }]}
+      averages={[{}, { PBP_COVERAGE: { PBP_AST_POINTS: 1, PBP_BAD_PASS_STL: 0 } }]}
+    />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Play-by-play' }));
+  expect(screen.getByRole('button', { name: 'Playmaking' })).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Defense' })).toBeNull();
+});

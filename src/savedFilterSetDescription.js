@@ -1,3 +1,4 @@
+import { playByPlayFilterLabels } from './playByPlay';
 import { filterSetFromSearchParams } from './filterUtils';
 import { describeRank, opponentFilterLabel } from './opponentFilters';
 
@@ -17,7 +18,8 @@ const listNames = (names) =>
 const SELF_FILTER_KEY = /^self_filters\[(.+)\]$/;
 
 /** A self filter arrives as a "low,high" pair, with 0 and 999 as open ends. */
-const describeSelfFilter = (stat, value) => {
+const describeSelfFilter = (key, value) => {
+  const stat = playByPlayFilterLabels[key] ?? key;
   const [low, high] = String(value).split(',');
   if (high === '999') return `${stat} ≥ ${low}`;
   if (low === '0') return `${stat} ≤ ${high}`;

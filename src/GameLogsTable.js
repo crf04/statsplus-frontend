@@ -59,8 +59,10 @@ const GameLogsTable = ({ gameLogs, appliedFilters, isLoading, averages = [] }) =
   const groups = playByPlayGroups
     .map((group) => ({
       ...group,
-      columns: group.columns.filter(({ key }) =>
-        gameLogs?.some((game) => Object.hasOwn(game, key)),
+      columns: group.columns.filter(
+        ({ key }) =>
+          gameLogs?.some((game) => Object.hasOwn(game, key)) &&
+          averages[1]?.PBP_COVERAGE?.[key] !== 0,
       ),
     }))
     .filter((group) => group.columns.length);

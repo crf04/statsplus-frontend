@@ -262,3 +262,88 @@ test('a player who did not play shows DNP', async () => {
   const chi = within(card).getByRole('region', { name: 'CHI minutes' });
   expect(rowOf(chi, 'Jordan Hawkins')).toHaveTextContent(/played DNP/);
 });
+
+// Players ruled out (crf04/statsplus#545).
+test('each out player has his own row, saying how long he has been out', async () => {
+  fetchMinutesSlate.mockResolvedValue(decodeMinutesSlate(tonightSlate));
+  renderAt('/minutes?date=2026-12-14');
+  const card = await screen.findByRole('article', { name: 'MIA @ CHI' });
+
+  const chi = within(card).getByRole('region', { name: 'CHI minutes' });
+  expect(within(chi).getByText('Out')).toBeInTheDocument();
+  expect(
+    within(chi)
+      .getAllByRole('button', { name: /, (new tonight|out )/ })
+      .map((row) => row.getAttribute('aria-label')),
+  ).toEqual(['Ayo Dosunmu, new tonight', 'Lonzo Ball, out all season']);
+  const dosunmu = within(chi).getByRole('button', { name: 'Ayo Dosunmu, new tonight' });
+  expect(dosunmu.querySelector('.minutes-out-name')).toHaveClass('is-new');
+  expect(within(dosunmu).getByText('new')).toBeInTheDocument();
+
+  const mia = within(card).getByRole('region', { name: 'MIA minutes' });
+  const herro = within(mia).getByRole('button', { name: 'Tyler Herro, out 3 games' });
+  expect(within(herro).getByText('3 games')).toBeInTheDocument();
+  expect(herro.querySelector('.minutes-out-name')).not.toHaveClass('is-new');
+  expect(within(mia).getByRole('button', { name: "Kel'el Ware, out 1 game" })).toBeInTheDocument();
+
+  const tor = within(screen.getByRole('article', { name: 'TOR @ CHA' })).getByRole('region', {
+    name: 'TOR minutes',
+  });
+  expect(
+    within(tor).getByRole('button', { name: 'Brandon Ingram, out 12 games' }),
+  ).toBeInTheDocument();
+});
+
+test('tapping an out player shows his reason and usual minutes, and tapping again hides them', async () => {
+  fetchMinutesSlate.mockResolvedValue(decodeMinutesSlate(tonightSlate));
+  renderAt('/minutes?date=2026-12-14');
+  const card = await screen.findByRole('article', { name: 'MIA @ CHI' });
+  const herro = within(card).getByRole('button', { name: 'Tyler Herro, out 3 games' });
+
+  expect(herro).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.queryByText('Left Ankle Sprain · usually 32 min')).not.toBeInTheDocument();
+  fireEvent.click(herro);
+  expect(herro).toHaveAttribute('aria-expanded', 'true');
+  expect(screen.getByText('Left Ankle Sprain · usually 32 min')).toBeInTheDocument();
+  fireEvent.click(herro);
+  expect(screen.queryByText('Left Ankle Sprain · usually 32 min')).not.toBeInTheDocument();
+
+  // No usual minutes once he has not played this season.
+  fireEvent.click(within(card).getByRole('button', { name: 'Lonzo Ball, out all season' }));
+  expect(screen.getByText('Left Knee Surgery')).toBeInTheDocument();
+});
+
+test('a team with an empty or absent out list has no Out section', async () => {
+  fetchMinutesSlate.mockResolvedValue(decodeMinutesSlate(tonightSlate));
+  renderAt('/minutes?date=2026-12-14');
+  const card = await screen.findByRole('article', { name: 'ATL @ PHX' });
+
+  // PHX sends [], ATL sends nothing.
+  expect(within(card).queryByText('Out')).not.toBeInTheDocument();
+  expect(within(card).queryByRole('button', { name: /, (new|out )/ })).not.toBeInTheDocument();
+});
+
+test('With news keeps a quiet game whose team has a player newly out', async () => {
+  const doc = clone(tonightSlate);
+  ['TOR', 'CHA'].forEach((code) => {
+    const players = doc.teams[code].scenarios[0].players.map((player) => ({
+      ...player,
+      l5: player.min,
+    }));
+    doc.teams[code] = { questionable: [], happened: null, scenarios: [{ if: {}, players }] };
+  });
+  doc.swings = doc.swings.filter((swing) => !['TOR', 'CHA'].includes(swing.team));
+  const newsFor = async (missed) => {
+    doc.teams.CHA.out = [{ name: 'LaMelo Ball', reason: 'Right Ankle Sprain', missed, l5: 30 }];
+    fetchMinutesSlate.mockResolvedValue(decodeMinutesSlate(doc));
+    const view = renderAt('/minutes?date=2026-12-14');
+    await screen.findByRole('article', { name: 'TOR @ CHA' });
+    fireEvent.click(screen.getByRole('button', { name: 'With news' }));
+    const cards = screen.getAllByRole('article').map((card) => card.getAttribute('aria-label'));
+    view.unmount();
+    return cards;
+  };
+
+  expect(await newsFor(0)).toEqual(['TOR @ CHA', 'MIA @ CHI', 'ATL @ PHX']);
+  expect(await newsFor(2)).toEqual(['MIA @ CHI', 'ATL @ PHX']);
+});

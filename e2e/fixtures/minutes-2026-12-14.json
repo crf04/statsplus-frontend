@@ -579,7 +579,21 @@
           ]
         }
       ],
-      "happened": null
+      "happened": null,
+      "out": [
+        {
+          "name": "Ayo Dosunmu",
+          "reason": "Right Calf Strain",
+          "missed": 0,
+          "l5": 27.4
+        },
+        {
+          "name": "Lonzo Ball",
+          "reason": "Left Knee Surgery",
+          "missed": null,
+          "l5": null
+        }
+      ]
     },
     "MIA": {
       "questionable": ["Pelle Larsson"],
@@ -819,7 +833,21 @@
           ]
         }
       ],
-      "happened": null
+      "happened": null,
+      "out": [
+        {
+          "name": "Tyler Herro",
+          "reason": "Left Ankle Sprain",
+          "missed": 3,
+          "l5": 31.6
+        },
+        {
+          "name": "Kel'el Ware",
+          "reason": "Right Hamstring Strain",
+          "missed": 1,
+          "l5": 18.0
+        }
+      ]
     },
     "PHX": {
       "questionable": ["Khaman Maluach"],
@@ -1039,7 +1067,8 @@
           ]
         }
       ],
-      "happened": null
+      "happened": null,
+      "out": []
     },
     "TOR": {
       "questionable": ["Scottie Barnes", "RJ Barrett"],
@@ -1507,7 +1536,15 @@
           ]
         }
       ],
-      "happened": null
+      "happened": null,
+      "out": [
+        {
+          "name": "Brandon Ingram",
+          "reason": "Personal Reasons",
+          "missed": 12,
+          "l5": null
+        }
+      ]
     }
   },
   "flags": [

@@ -492,6 +492,67 @@
   opacity: 1;
 }
 
+/* Players ruled out: one row each under the team's lineup. */
+.minutes-out {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--ct-line);
+}
+
+.minutes-out-label {
+  color: var(--ct-miss);
+  font-family: var(--ct-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.minutes-out-list {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.minutes-board .minutes-out-list button {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 0;
+  font-size: 0.85rem;
+  text-align: left;
+}
+
+.minutes-out-name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ct-text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.minutes-out-name.is-new {
+  color: var(--ct-miss);
+  font-weight: 600;
+}
+
+.minutes-out-note {
+  flex: none;
+  color: var(--ct-dim);
+  font-family: var(--ct-mono);
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
+.minutes-out-detail {
+  margin: 0 0 6px;
+  color: var(--ct-dim);
+  font-size: 0.74rem;
+}
+
 .minutes-board .minutes-bench-toggle {
   display: flex;
   justify-content: center;

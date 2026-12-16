@@ -240,3 +240,32 @@ test('a partially republished season hides categories with no season coverage', 
   expect(screen.getByRole('button', { name: 'Playmaking' })).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Defense' })).toBeNull();
 });
+
+test('choosing a category or leaving Play-by-play starts the sort over by date', () => {
+  render(
+    <Table
+      gameLogs={[
+        { ...gameLog, PBP_PUTBACK_PTS: 0, PBP_BAD_PASS_STL: 1 },
+        { ...gameLog, GAME_DATE: '2025-01-08', PBP_PUTBACK_PTS: 4 },
+        { ...gameLog, GAME_DATE: '2025-01-09', PBP_PUTBACK_PTS: 2 },
+      ]}
+    />,
+  );
+  const dates = () =>
+    within(screen.getByRole('table', { name: 'Game Logs' }))
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => row.firstChild.textContent);
+  const sortByPutbacks = () =>
+    fireEvent.click(screen.getByRole('button', { name: /Sort by Putback points/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Play-by-play' }));
+  sortByPutbacks();
+  expect(dates()).toEqual(['1/8', '1/9', '1/10']);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Scoring' }));
+  expect(dates()).toEqual(['1/10', '1/9', '1/8']);
+
+  sortByPutbacks();
+  fireEvent.click(screen.getByRole('button', { name: 'Play-by-play' }));
+  expect(dates()).toEqual(['1/10', '1/9', '1/8']);
+});

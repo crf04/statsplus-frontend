@@ -224,3 +224,11 @@ test('the footer counts the best-covered metric when some games lack play-by-pla
     'Play-by-play · per game · 8 of 10 filtered games have play-by-play',
   );
 });
+
+test('the strip sits under the Potential line and above the applied-filter chips', () => {
+  renderChart('AST', [{ ...filtered, POTENTIAL_AST: 11.2 }, season]);
+  const potential = document.querySelector('.tracking-averages');
+  const chips = document.querySelector('.chart-filters');
+  expect(potential.nextElementSibling).toBe(strip());
+  expect(strip().nextElementSibling).toBe(chips);
+});

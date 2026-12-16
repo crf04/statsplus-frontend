@@ -61,8 +61,9 @@ const GAME_LOGS = {
 let scrolled;
 beforeEach(() => {
   scrolled = [];
+  // Each scroll records its target and whether the opened view had rendered.
   Element.prototype.scrollIntoView = function scrollIntoView() {
-    scrolled.push(this);
+    scrolled.push([this, Boolean(screen.queryByRole('table', { name: 'Play-by-play averages' }))]);
   };
   apiClient.get.mockImplementation((url) =>
     url === '/api/game_logs' ? Promise.resolve({ data: GAME_LOGS }) : new Promise(() => {}),
@@ -96,5 +97,5 @@ test("All 20 metrics opens Game Logs' Play-by-play view on the strip's first cat
     'aria-pressed',
     'false',
   );
-  expect(scrolled).toEqual([toggle.closest('.game-logs-main')]);
+  expect(scrolled).toEqual([[toggle.closest('.game-logs-main'), true]]);
 });

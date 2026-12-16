@@ -130,10 +130,16 @@ const GameLogFilter = ({ notice = null }) => {
   // The Game Logs Play-by-play view, which the strip under the chart opens too.
   const [playByPlay, setPlayByPlay] = useState({ open: false, category: undefined });
   const gameLogsRef = useRef(null);
+  // Scrolled after the opened view renders: on a short page the scroll would
+  // otherwise stop at the page's old end, short of Game Logs.
+  const [gameLogsScroll, setGameLogsScroll] = useState(0);
   const openPlayByPlay = useCallback((category) => {
     setPlayByPlay({ open: true, category });
-    gameLogsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setGameLogsScroll((count) => count + 1);
   }, []);
+  useEffect(() => {
+    if (gameLogsScroll) gameLogsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [gameLogsScroll]);
   const [playerId, setPlayerId] = useState(null);
   // The player's posted lines for his next game, which the line defaults to.
   const [postedLine, setPostedLine] = useState(null);

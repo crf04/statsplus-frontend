@@ -2521,3 +2521,119 @@ body {
 .pbp-summary p {
   margin: 8px 0 14px;
 }
+
+.pbp-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+}
+
+.pbp-categories .pbp-switch[aria-pressed='true'] {
+  background: var(--ct-gold-bg-10);
+}
+
+.pbp-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.pbp-chart {
+  min-width: 0;
+  padding: 14px;
+  background: var(--ct-overlay-bg-5);
+  border: 1px solid var(--ct-overlay-fg-10);
+  border-radius: 10px;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ct-text-2);
+}
+
+.pbp-chart label,
+.pbp-dates {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.pbp-chart select {
+  max-width: 72%;
+  background: var(--ct-surface);
+  color: var(--ct-text);
+  border: 1px solid var(--ct-line-strong);
+  border-radius: 6px;
+  padding: 6px;
+}
+
+.pbp-readout {
+  margin: 14px 0;
+  color: var(--ct-gold);
+  font-weight: 600;
+  text-align: right;
+}
+
+.pbp-plot {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px;
+  font-size: 0.75rem;
+}
+
+.pbp-bars {
+  display: flex;
+  height: 128px;
+  border-block: 1px solid var(--ct-line-strong);
+  background: linear-gradient(
+    transparent calc(50% - 0.5px),
+    var(--ct-overlay-bg-10) 50%,
+    transparent calc(50% + 0.5px)
+  );
+}
+
+.pbp-bars span {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ct-text-2);
+}
+
+.pbp-bars i {
+  width: 80%;
+  max-width: 44px;
+  min-height: 2px;
+  border-radius: 3px 3px 0 0;
+  background: var(--ct-gold-fill);
+  opacity: 0.6;
+}
+
+.pbp-bars .active {
+  background: var(--ct-gold-bg-10);
+}
+
+.pbp-bars .active i {
+  opacity: 1;
+}
+
+.pbp-dates {
+  grid-column: 2;
+}
+
+@media (max-width: 540px) {
+  .pbp-categories {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .pbp-summary table {
+    font-size: 0.78rem;
+  }
+  .pbp-summary small {
+    font-size: 0.7rem;
+  }
+}

@@ -86,3 +86,8 @@ test('shows the start and end of a date range as separate badges', () => {
   expect(screen.getByText('Date >= 2026-01-01')).toBeVisible();
   expect(screen.getByText('Date <= 2026-01-31')).toBeVisible();
 });
+
+test('names the play-by-play stat on the applied filter badge', () => {
+  render(<AppliedFilters filters={{ 'self_filters[PBP_LIVE_TOV]': '0,1' }} />);
+  expect(screen.getByText('Live ball turnovers <= 1')).toBeVisible();
+});

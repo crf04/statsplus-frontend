@@ -1,3 +1,4 @@
+import { playByPlayFilterLabels } from './playByPlay';
 import { Badge } from 'react-bootstrap';
 import { opponentFilterRankLabel } from './opponentFilters';
 
@@ -39,7 +40,8 @@ const AppliedFilters = ({ filters }) => {
       const playerList = Array.isArray(value) ? value : [value];
       return renderBadge(key, `(OFF) ${playerList.join(', ')}`, 'danger');
     } else if (key.startsWith('self_filters[')) {
-      const stat = key.match(/\[(.*?)\]/)[1];
+      const keyName = key.match(/\[(.*?)\]/)[1];
+      const stat = playByPlayFilterLabels[keyName] ?? keyName;
       if (!value) return null;
       const [min, max] = value.split(',');
 

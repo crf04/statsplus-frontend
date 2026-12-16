@@ -69,7 +69,16 @@ test.describe('P1 game-log analytics', () => {
     await expect(januaryEighth.nth(4)).toHaveText('–');
     await expect(
       page.getByRole('table', { name: 'Play-by-play averages' }).getByText('1/2 games'),
-    ).toHaveCount(8);
+    ).toHaveCount(14);
+    await page.getByLabel('Chart metric').selectOption('PBP_PUTBACK_PTS');
+    await expect(page.getByRole('img', { name: 'Putback points by game' })).toBeVisible();
+    await page.getByRole('button', { name: 'Defense', exact: true }).click();
+    await expect(page.getByLabel('Chart metric')).toHaveValue('PBP_BAD_PASS_STL');
+  });
+  test('play-by-play filter retains a recorded zero', async ({ authenticatedPage: page }) => {
+    await page.goto('/?player_name=LeBron+James&self_filters%5BPBP_LIVE_TOV%5D=0%2C0');
+    await expect(page.getByRole('row').filter({ hasText: '1/10' })).toHaveCount(1);
+    await expect(page.getByRole('row').filter({ hasText: '1/8' })).toHaveCount(0);
   });
 
   test('a range on a tracking stat leaves out a game that has no value for it', async ({

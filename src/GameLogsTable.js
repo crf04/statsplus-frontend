@@ -2,11 +2,13 @@ import React, { useState } from 'react';
 import { Card } from 'react-bootstrap';
 import './GameLogFilter.css';
 import AppliedFilters from './AppliedFilters';
-import { playByPlayColumns } from './playByPlay';
-import { formatPercent, formatNumber, numericOrZero, toFiniteNumber } from './numberUtils';
+import PlayByPlayChart from './PlayByPlayChart';
+import { playByPlayGroups, formatPlayByPlay } from './playByPlay';
+import { numericOrZero, toFiniteNumber } from './numberUtils';
 import { formatGameLogDate } from './calendarDate';
 
-function PlayByPlaySummary({ averages }) {
+function PlayByPlaySummary({ averages, group }) {
+  const has = (metric) => group.columns.some(({ key }) => key === metric);
   return (
     <div className="pbp-summary">
       <table aria-label="Play-by-play averages">
@@ -18,14 +20,14 @@ function PlayByPlaySummary({ averages }) {
           </tr>
         </thead>
         <tbody>
-          {playByPlayColumns.map(({ key, label, max }) => (
-            <tr key={key}>
-              <th scope="row">{label}</th>
+          {group.columns.map((column) => (
+            <tr key={column.key}>
+              <th scope="row">{column.label}</th>
               {averages.map((avg, i) => {
-                const n = avg?.PBP_COVERAGE?.[key];
+                const n = avg?.PBP_COVERAGE?.[column.key];
                 return (
                   <td key={i}>
-                    {max ? formatPercent(avg?.[key], 1, '–') : formatNumber(avg?.[key], 1, '–')}
+                    {formatPlayByPlay(column, avg?.[column.key], true)}
                     {Number.isInteger(n) && (
                       <small>
                         {n}/{avg.PBP_COVERAGE.TOTAL} games
@@ -39,8 +41,13 @@ function PlayByPlaySummary({ averages }) {
         </tbody>
       </table>
       <p>
-        Shot quality is the per-game mean of expected eFG%. Unassisted FG% is the share of made
-        shots without an assist. Counts are per game. Dashes indicate unavailable values.
+        {has('PBP_SHOT_QUALITY') && 'Shot quality is the per-game mean of expected eFG%. '}
+        {has('PBP_SELF_FG_PCT') && 'Unassisted FG% is the share of makes without an assist. '}
+        {group.columns.some(({ unit }) => unit === 'ft') &&
+          'Distances are per-game averages in feet. '}
+        {has('PBP_AND_ONE_PCT') &&
+          'And-one frequency is the share of made shots that earned an extra free throw. '}
+        Counts are per game. Dashes indicate unavailable values.
       </p>
     </div>
   );
@@ -48,8 +55,20 @@ function PlayByPlaySummary({ averages }) {
 
 const GameLogsTable = ({ gameLogs, appliedFilters, isLoading, averages = [] }) => {
   const [showPlayByPlay, setShowPlayByPlay] = useState(false);
-  const available = gameLogs?.some((game) =>
-    playByPlayColumns.some(({ key }) => game[key] != null),
+  const [category, setCategory] = useState();
+  const groups = playByPlayGroups
+    .map((group) => ({
+      ...group,
+      columns: group.columns.filter(
+        ({ key }) =>
+          gameLogs?.some((game) => Object.hasOwn(game, key)) &&
+          averages[1]?.PBP_COVERAGE?.[key] !== 0,
+      ),
+    }))
+    .filter((group) => group.columns.length);
+  const group = groups.find((item) => item.label === category) ?? groups[0];
+  const available = groups.some((item) =>
+    item.columns.some(({ key }) => gameLogs.some((game) => game[key] != null)),
   );
   const advanced = available && showPlayByPlay;
   const [sortField, setSortField] = useState('GAME_DATE');
@@ -138,6 +157,9 @@ const GameLogsTable = ({ gameLogs, appliedFilters, isLoading, averages = [] }) =
 
       const aNumber = toFiniteNumber(aVal);
       const bNumber = toFiniteNumber(bVal);
+      if (sortField.startsWith('PBP_') && (aNumber === null || bNumber === null)) {
+        return Number(aNumber === null) - Number(bNumber === null);
+      }
       let comparison;
       if (aNumber !== null && bNumber !== null) {
         comparison = aNumber - bNumber;
@@ -210,9 +232,7 @@ const GameLogsTable = ({ gameLogs, appliedFilters, isLoading, averages = [] }) =
     { key: 'AR', label: 'AR', width: '40px' },
   ];
 
-  const columns = advanced
-    ? [...standardColumns.slice(0, 4), ...playByPlayColumns]
-    : standardColumns;
+  const columns = advanced ? [...standardColumns.slice(0, 4), ...group.columns] : standardColumns;
   return (
     <Card className="dark-card">
       <Card.Body>
@@ -237,7 +257,31 @@ const GameLogsTable = ({ gameLogs, appliedFilters, isLoading, averages = [] }) =
           <AppliedFilters filters={appliedFilters || {}} />
         </div>
 
-        {advanced && <PlayByPlaySummary averages={averages} />}
+        {advanced && (
+          <>
+            <div className="pbp-categories" role="group" aria-label="Play-by-play category">
+              {groups.map(({ label }) => (
+                <button
+                  type="button"
+                  key={label}
+                  className="pbp-switch"
+                  aria-pressed={group.label === label}
+                  onClick={() => {
+                    setCategory(label);
+                    setSortField('GAME_DATE');
+                    setSortDirection('desc');
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="pbp-details">
+              <PlayByPlaySummary averages={averages} group={group} />
+              <PlayByPlayChart columns={group.columns} games={gameLogs} />
+            </div>
+          </>
+        )}
         <div className="table-scroll-container">
           <table className="game-logs-table-compact" aria-label="Game Logs">
             <thead>
@@ -281,7 +325,7 @@ const GameLogsTable = ({ gameLogs, appliedFilters, isLoading, averages = [] }) =
                     if (col.key.startsWith('PBP_'))
                       return (
                         <td key={col.key} className="table-cell">
-                          {col.max ? formatPercent(value, 1, '–') : (value ?? '–')}
+                          {formatPlayByPlay(col, value)}
                         </td>
                       );
 

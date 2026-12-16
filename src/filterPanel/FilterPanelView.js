@@ -1,3 +1,4 @@
+import { playByPlayFilterLabels } from '../playByPlay';
 // The Filter Set sentence and inline editors, from the frozen J design.
 import { useState } from 'react';
 import { opponentFilterRankLabel } from '../opponentFilters';
@@ -342,7 +343,7 @@ const FilterPanelView = ({
     rules.push(
       <Rule
         key={`s-${filter.column}`}
-        name={filter.column}
+        name={playByPlayFilterLabels[filter.column] ?? filter.column}
         kind="own"
         onEdit={() => {
           panel.editSelfFilter(filter);

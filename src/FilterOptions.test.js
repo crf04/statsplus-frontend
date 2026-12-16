@@ -564,6 +564,7 @@ test('Own stat line offers Rebound chances and emits its range', () => {
 
 describe.each([
   // [column, label, low, high, keyboard-moved chip range, serialized range]
+  ['PBP_LIVE_TOV', 'Live ball turnovers', 0, 4, '1–3', '1,3'],
   ['REB_CHANCES', 'Rebound chances', 6, 12, '7–11', '7,11'],
   ['POTENTIAL_AST', 'Potential assists', 8, 14, '9–13', '9,13'],
   ['REB_CONV_PCT', 'REB conversion %', 0.4, 0.75, '0.41–0.74', '0.41,0.74'],
@@ -611,4 +612,27 @@ test('each tracking stat sits with its parent stat in the Own stat line', () => 
     'Potential assists',
     'AST conversion %',
   ]);
+});
+
+test('play-by-play ranges ignore missing values and send fractions', () => {
+  renderPanel({}, [
+    { GAME_DATE: '2026-01-01', PBP_LIVE_TOV: 0, PBP_SHOT_QUALITY: 0.5287 },
+    { GAME_DATE: '2026-01-02', PBP_SHOT_QUALITY: null },
+    { GAME_DATE: '2026-01-03', PBP_SHOT_QUALITY: 0.6021 },
+  ]);
+  fireEvent.click(screen.getByRole('button', { name: /Own stat line/ }));
+  expect(screen.getByRole('option', { name: 'Shot quality (fraction)' })).toBeVisible();
+  expect(screen.queryByRole('option', { name: 'Putback points' })).toBeNull();
+  fireEvent.change(screen.getByLabelText('Stat'), { target: { value: 'PBP_SHOT_QUALITY' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Add stat filter' }));
+  apply();
+  expect(patch()['self_filters[PBP_SHOT_QUALITY]']).toBe('0.528,0.603');
+});
+
+test('the original play-by-play API supports display only', () => {
+  renderPanel({}, [{ GAME_DATE: '2026-01-01', PBP_SHOT_QUALITY: 0.6, PBP_AST_POINTS: 12 }]);
+  fireEvent.click(screen.getByRole('button', { name: /Own stat line/ }));
+  expect(screen.getByRole('option', { name: /Points \(PTS\)/ })).toBeVisible();
+  expect(screen.queryByRole('option', { name: /Shot quality/ })).toBeNull();
+  expect(screen.queryByRole('option', { name: /Assist points/ })).toBeNull();
 });

@@ -1,3 +1,4 @@
+import { playByPlayColumns } from '../playByPlay';
 // Controls shared by the filter editors.
 import ReactSlider from 'react-slider';
 import { formatNumber } from '../numberUtils';
@@ -110,6 +111,17 @@ export const StatSelect = ({ panel, id, columns = STAT_COLUMNS }) => (
         {STAT_LABELS[column] || column} ({column})
       </option>
     ))}
+    {columns === STAT_COLUMNS && playByPlayColumns.some(({ key }) => panel.columnRanges[key]) && (
+      <optgroup label="Play-by-play">
+        {playByPlayColumns
+          .filter(({ key }) => panel.columnRanges[key])
+          .map(({ key }) => (
+            <option key={key} value={key}>
+              {STAT_LABELS[key]}
+            </option>
+          ))}
+      </optgroup>
+    )}
   </select>
 );
 
@@ -162,11 +174,13 @@ export const selfChipLabel = (filter) => {
     : filter.range.every((v) => Number.isInteger(v))
       ? 0
       : 1;
-  const name = ['USG_PCT', 'REB_CHANCES', 'POTENTIAL_AST', 'REB_CONV_PCT', 'AST_CONV_PCT'].includes(
-    filter.column,
-  )
-    ? STAT_LABELS[filter.column]
-    : filter.column;
+  const name =
+    filter.column.startsWith('PBP_') ||
+    ['USG_PCT', 'REB_CHANCES', 'POTENTIAL_AST', 'REB_CONV_PCT', 'AST_CONV_PCT'].includes(
+      filter.column,
+    )
+      ? STAT_LABELS[filter.column]
+      : filter.column;
   return `${name} ${fmt(filter.range[0], digits)}–${fmt(filter.range[1], digits)}`;
 };
 

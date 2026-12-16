@@ -27,6 +27,22 @@ export const gameLogs = [
     PBP_AST_POINTS: 21,
     PBP_SELF_FG_PCT: 6 / 11,
     PBP_SHOOTING_FOULS_DRAWN: 2,
+    PBP_PUTBACK_PTS: 1,
+    PBP_SECOND_CHANCE_PTS: 1,
+    PBP_AVG_2PT_DISTANCE: 8.2,
+    PBP_AVG_3PT_DISTANCE: 25.4,
+    PBP_SELF_OREB: 1,
+    PBP_LIVE_TOV: 0,
+    PBP_DEAD_TOV: 1,
+    PBP_BAD_PASS_TOV: 1,
+    PBP_LOST_BALL_TOV: 1,
+    PBP_2PT_FOULS_DRAWN: 1,
+    PBP_3PT_FOULS_DRAWN: 1,
+    PBP_AND_ONE_PCT: 1 / 11,
+    PBP_PENALTY_PTS: 1,
+    PBP_BAD_PASS_STL: 1,
+    PBP_LOST_BALL_STL: 1,
+    PBP_RECOVERED_BLK: 1,
     REB_CONV_PCT: 0.571,
     AST_CONV_PCT: 0.529,
     PF: 2,
@@ -89,12 +105,7 @@ export const opponentRanks = {
 // Only the Atlanta game has play-by-play evidence in this fixture.
 const playByPlaySummary = (games) => {
   const tracked = games.filter((game) => game.PBP_SHOT_QUALITY != null);
-  const fields = [
-    'PBP_SHOT_QUALITY',
-    'PBP_AST_POINTS',
-    'PBP_SELF_FG_PCT',
-    'PBP_SHOOTING_FOULS_DRAWN',
-  ];
+  const fields = Object.keys(gameLogs[0]).filter((key) => key.startsWith('PBP_'));
   return {
     ...Object.fromEntries(fields.map((key) => [key, tracked[0]?.[key] ?? null])),
     PBP_COVERAGE: {

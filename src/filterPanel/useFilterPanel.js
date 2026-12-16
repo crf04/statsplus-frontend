@@ -1,3 +1,4 @@
+import { playByPlayColumns } from '../playByPlay';
 // One state model owns draft filters and the URL patch emitted on Apply.
 import { useCallback, useEffect, useState } from 'react';
 import { useReadAccess } from '../components/Auth/readAccess';
@@ -65,6 +66,12 @@ export const STAT_COLUMNS = [
 ];
 
 export const STAT_LABELS = {
+  ...Object.fromEntries(
+    playByPlayColumns.map(({ key, label, max, unit }) => [
+      key,
+      label + (max ? ' (fraction)' : unit ? ' (ft)' : ''),
+    ]),
+  ),
   PTS: 'Points',
   REB: 'Rebounds',
   REB_CHANCES: 'Rebound chances',
@@ -100,6 +107,12 @@ export const STAT_LABELS = {
 /* Stats whose slider and chip do not follow the default precision. Bounds sit
    on the step grid so every value the slider reaches is what the chip shows. */
 export const STAT_PRECISION = {
+  ...Object.fromEntries(
+    playByPlayColumns.map(({ key, max, unit }) => [
+      key,
+      max ? { digits: 3, step: 0.001 } : unit ? { digits: 1, step: 0.1 } : { digits: 0, step: 1 },
+    ]),
+  ),
   FG_PCT: { digits: 2, step: 0.01 },
   USG_PCT: { digits: 1, step: 0.1 },
   REB_CHANCES: { digits: 0, step: 1 },
@@ -193,7 +206,11 @@ const useFilterPanel = ({
       setColumnRanges({});
       return;
     }
-    const ranges = STAT_COLUMNS.reduce((acc, col) => {
+    // The original four fields predate API support for play-by-play filters.
+    const columns = seasonGameLogs.some((row) => Object.hasOwn(row, 'PBP_LIVE_TOV'))
+      ? [...STAT_COLUMNS, ...playByPlayColumns.map(({ key }) => key)]
+      : STAT_COLUMNS;
+    const ranges = columns.reduce((acc, col) => {
       const values = seasonGameLogs
         .map((log) => toFiniteNumber(log[col]))
         .filter((value) => value !== null);

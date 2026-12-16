@@ -130,11 +130,17 @@ test('play-by-play shows covered samples and separates missing values from zero'
     />,
   );
   fireEvent.click(screen.getByRole('button', { name: 'Play-by-play' }));
+  expect(screen.queryByRole('button', { name: 'Defense' })).toBeNull();
+  expect(screen.getAllByText('1/2 games')).toHaveLength(4);
+  const rows = within(screen.getByRole('table', { name: 'Game Logs' }));
+  const first = within(rows.getByText('1/10').closest('tr'));
+  for (const value of ['54.7%', '60.0%']) expect(first.getByText(value)).toBeVisible();
+  expect(within(rows.getByText('1/8').closest('tr')).getAllByText('–')).toHaveLength(2);
+  fireEvent.click(screen.getByRole('button', { name: 'Playmaking' }));
   expect(screen.getByText('18.2')).toBeVisible();
-  expect(screen.getAllByText('1/2 games')).toHaveLength(8);
-  const first = within(screen.getByText('1/10').closest('tr'));
-  for (const value of ['54.7%', '60.0%', '21', '0']) expect(first.getByText(value)).toBeVisible();
-  expect(within(screen.getByText('1/8').closest('tr')).getAllByText('–')).toHaveLength(4);
+  expect(rows.getByText('21')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Fouls' }));
+  expect(rows.getByText('0')).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: 'Play-by-play' }));
   expect(screen.getByText('POT AST')).toBeVisible();
 });
@@ -151,4 +157,67 @@ test('play-by-play stays hidden until some game has a value', () => {
 
   rerender(<GameLogsTable gameLogs={[{ ...gameLog, ...empty, PBP_AST_POINTS: 0 }]} />);
   expect(screen.getByRole('button', { name: 'Play-by-play' })).toBeVisible();
+});
+
+test('the chart follows category and metric, keeping zero and missing games in date order', () => {
+  render(
+    <GameLogsTable
+      gameLogs={[
+        { ...gameLog, PBP_AVG_2PT_DISTANCE: 11.75, PBP_PUTBACK_PTS: 0, PBP_BAD_PASS_STL: 1 },
+        { ...gameLog, GAME_DATE: '2025-01-08', PBP_PUTBACK_PTS: null },
+      ]}
+    />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Play-by-play' }));
+  expect(screen.getByRole('img', { name: 'Putback points by game' })).toHaveAccessibleDescription(
+    /1\/8.*unavailable.*1\/10.*0/,
+  );
+  fireEvent.change(screen.getByRole('combobox', { name: 'Chart metric' }), {
+    target: { value: 'PBP_AVG_2PT_DISTANCE' },
+  });
+  expect(screen.getByRole('img', { name: '2PT distance by game' })).toHaveAccessibleDescription(
+    /11.8 ft/,
+  );
+  expect(
+    within(screen.getByRole('table', { name: 'Game Logs' })).getByText('11.8 ft'),
+  ).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Defense' }));
+  expect(screen.getByRole('img', { name: 'Bad pass steals by game' })).toHaveAccessibleDescription(
+    /1\/10.*1/,
+  );
+});
+
+test('an unsupported category stays hidden and an all-missing metric never charts as zero', () => {
+  render(<GameLogsTable gameLogs={[{ ...gameLog, PBP_PUTBACK_PTS: null, PBP_LIVE_TOV: 1 }]} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Play-by-play' }));
+  expect(screen.queryByRole('button', { name: 'Fouls' })).toBeNull();
+  expect(screen.getByRole('img', { name: 'Putback points by game' })).toHaveTextContent(
+    'No data for these games',
+  );
+});
+
+test('a missing play-by-play stat sorts after observed zero in either direction', () => {
+  render(
+    <GameLogsTable
+      gameLogs={[
+        { ...gameLog, PBP_PUTBACK_PTS: 0 },
+        { ...gameLog, GAME_DATE: '2025-01-08', PBP_PUTBACK_PTS: null },
+        { ...gameLog, GAME_DATE: '2025-01-09', PBP_PUTBACK_PTS: 2 },
+      ]}
+    />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Play-by-play' }));
+  const table = within(screen.getByRole('table', { name: 'Game Logs' }));
+  for (const order of [
+    ['2', '0', '–'],
+    ['0', '2', '–'],
+  ]) {
+    fireEvent.click(table.getByRole('button', { name: /Sort by Putback points/ }));
+    expect(
+      table
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => row.lastChild.textContent),
+    ).toEqual(order);
+  }
 });

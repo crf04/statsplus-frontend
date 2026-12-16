@@ -358,5 +358,7 @@ game. Only Own stat line reads the unfiltered season, when it opens; the
 The Game Logs **Play-by-play** view uses optional PBPStats fields. The analytics
 journey covers a tracked game and an unavailable game, including the sample
 sizes in both summaries. Shot quality averages game-level expected eFG%.
-Unassisted FG% pools made shots. Assist points and shooting fouls drawn use
-game means. Missing values display as dashes. Older responses omit the toggle.
+Unassisted FG% and and-one frequency pool made shots. Distances in feet and
+counts use game means. Check all four categories and change the chart metric.
+The zero-turnover filter must keep the recorded zero and exclude the missing
+game. Older responses can omit categories or the entire toggle.

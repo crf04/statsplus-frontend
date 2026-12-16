@@ -419,3 +419,36 @@ test('invalid play-by-play values cannot become real shots or a misleading sampl
   });
   expect(decoded.averages[0].PBP_COVERAGE?.PBP_AST_POINTS).toBeFalsy();
 });
+
+test('play-by-play distinguishes feet, fractions and counts and preserves absent fields', () => {
+  const decoded = decodeGameLogsResponse({
+    game_logs: [
+      {
+        PBP_AVG_2PT_DISTANCE: 11.75,
+        PBP_AVG_3PT_DISTANCE: -1,
+        PBP_BAD_PASS_STL: 0,
+        PBP_SECOND_CHANCE_PTS: 1.5,
+        PBP_AND_ONE_PCT: 1.01,
+      },
+    ],
+    season_averages: [
+      {
+        PBP_LIVE_TOV: 1.25,
+        PBP_AND_ONE_PCT: 0.2,
+        PBP_COVERAGE: { TOTAL: 4, PBP_LIVE_TOV: 4, PBP_AND_ONE_PCT: 0 },
+      },
+    ],
+  });
+  expect(decoded.gameLogs[0]).toEqual({
+    PBP_AVG_2PT_DISTANCE: 11.75,
+    PBP_AVG_3PT_DISTANCE: null,
+    PBP_BAD_PASS_STL: 0,
+    PBP_SECOND_CHANCE_PTS: null,
+    PBP_AND_ONE_PCT: null,
+  });
+  expect(decoded.averages[1]).toEqual({
+    PBP_LIVE_TOV: 1.25,
+    PBP_AND_ONE_PCT: null,
+    PBP_COVERAGE: { TOTAL: 4, PBP_LIVE_TOV: 4, PBP_AND_ONE_PCT: 0 },
+  });
+});

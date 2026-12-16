@@ -1,5 +1,12 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { useState } from 'react';
 import GameLogsTable from './GameLogsTable';
+
+// The Workspace owns the Play-by-play view; this holds it as GameLogFilter does.
+const Table = (props) => {
+  const [playByPlay, setPlayByPlay] = useState({ open: false, category: undefined });
+  return <GameLogsTable playByPlay={playByPlay} onPlayByPlayChange={setPlayByPlay} {...props} />;
+};
 
 const gameLog = {
   GAME_DATE: '2025-01-10',
@@ -24,14 +31,14 @@ const gameLog = {
 
 describe('GameLogsTable', () => {
   test('formats a date-only game date through the table', () => {
-    render(<GameLogsTable gameLogs={[gameLog]} appliedFilters={{}} />);
+    render(<Table gameLogs={[gameLog]} appliedFilters={{}} />);
 
     expect(screen.getByRole('cell', { name: '1/10', exact: true })).toBeVisible();
   });
 
   test('keeps a finite epoch game date usable', () => {
     render(
-      <GameLogsTable
+      <Table
         gameLogs={[{ ...gameLog, GAME_DATE: Date.parse('2025-01-10T00:00:00Z') }]}
         appliedFilters={{}}
       />,
@@ -42,7 +49,7 @@ describe('GameLogsTable', () => {
 
   test('renders and sorts the backend WL and TOV fields with turnover colors', () => {
     render(
-      <GameLogsTable
+      <Table
         gameLogs={[
           { ...gameLog, GAME_DATE: '2025-01-10', WL: 'W', TOV: 1 },
           { ...gameLog, GAME_DATE: '2025-01-08', WL: 'L', TOV: 4 },
@@ -73,7 +80,7 @@ describe('GameLogsTable', () => {
 
   test('renders tracking columns as literal values and an en dash for null', () => {
     render(
-      <GameLogsTable
+      <Table
         gameLogs={[
           { ...gameLog, GAME_DATE: '2025-01-10', REB_CHANCES: 14, POTENTIAL_AST: 17 },
           { ...gameLog, GAME_DATE: '2025-01-08', REB_CHANCES: null, POTENTIAL_AST: null },
@@ -121,7 +128,7 @@ test('play-by-play shows covered samples and separates missing values from zero'
     },
   };
   render(
-    <GameLogsTable
+    <Table
       gameLogs={[
         { ...gameLog, ...metrics },
         { ...gameLog, GAME_DATE: '2025-01-08', PBP_AST_POINTS: null },
@@ -152,16 +159,16 @@ test('play-by-play stays hidden until some game has a value', () => {
     PBP_AST_POINTS: null,
     PBP_SHOOTING_FOULS_DRAWN: null,
   };
-  const { rerender } = render(<GameLogsTable gameLogs={[{ ...gameLog, ...empty }]} />);
+  const { rerender } = render(<Table gameLogs={[{ ...gameLog, ...empty }]} />);
   expect(screen.queryByRole('button', { name: 'Play-by-play' })).toBeNull();
 
-  rerender(<GameLogsTable gameLogs={[{ ...gameLog, ...empty, PBP_AST_POINTS: 0 }]} />);
+  rerender(<Table gameLogs={[{ ...gameLog, ...empty, PBP_AST_POINTS: 0 }]} />);
   expect(screen.getByRole('button', { name: 'Play-by-play' })).toBeVisible();
 });
 
 test('the chart follows category and metric, keeping zero and missing games in date order', () => {
   render(
-    <GameLogsTable
+    <Table
       gameLogs={[
         { ...gameLog, PBP_AVG_2PT_DISTANCE: 11.75, PBP_PUTBACK_PTS: 0, PBP_BAD_PASS_STL: 1 },
         { ...gameLog, GAME_DATE: '2025-01-08', PBP_PUTBACK_PTS: null },
@@ -188,7 +195,7 @@ test('the chart follows category and metric, keeping zero and missing games in d
 });
 
 test('an unsupported category stays hidden and an all-missing metric never charts as zero', () => {
-  render(<GameLogsTable gameLogs={[{ ...gameLog, PBP_PUTBACK_PTS: null, PBP_LIVE_TOV: 1 }]} />);
+  render(<Table gameLogs={[{ ...gameLog, PBP_PUTBACK_PTS: null, PBP_LIVE_TOV: 1 }]} />);
   fireEvent.click(screen.getByRole('button', { name: 'Play-by-play' }));
   expect(screen.queryByRole('button', { name: 'Fouls' })).toBeNull();
   expect(screen.getByRole('img', { name: 'Putback points by game' })).toHaveTextContent(
@@ -198,7 +205,7 @@ test('an unsupported category stays hidden and an all-missing metric never chart
 
 test('a missing play-by-play stat sorts after observed zero in either direction', () => {
   render(
-    <GameLogsTable
+    <Table
       gameLogs={[
         { ...gameLog, PBP_PUTBACK_PTS: 0 },
         { ...gameLog, GAME_DATE: '2025-01-08', PBP_PUTBACK_PTS: null },
@@ -224,7 +231,7 @@ test('a missing play-by-play stat sorts after observed zero in either direction'
 
 test('a partially republished season hides categories with no season coverage', () => {
   render(
-    <GameLogsTable
+    <Table
       gameLogs={[{ ...gameLog, PBP_AST_POINTS: 0, PBP_BAD_PASS_STL: null }]}
       averages={[{}, { PBP_COVERAGE: { PBP_AST_POINTS: 1, PBP_BAD_PASS_STL: 0 } }]}
     />,

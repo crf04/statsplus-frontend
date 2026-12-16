@@ -133,6 +133,41 @@ const decodePlayer = (value, path) => {
  * players, scenario 0 with every one playing. Every combination appears exactly
  * once, so a set of toggles always selects one scenario.
  */
+/*
+ * Players ruled out (crf04/statsplus#545). Optional: documents built before it
+ * have none. `missed` counts team games missed in a row before the date (0 =
+ * this date is the first, null = no games this season); `l5` is only set
+ * while the absence is recent (missed 6 or fewer). No G League assignment, and
+ * nobody questionable or read above 0 minutes in any scenario (`read`).
+ */
+const MAX_OUT = 25;
+const MAX_MISSED_WITH_L5 = 6;
+const decodeOut = (value, path, read) => {
+  if (value === undefined) return [];
+  const out = list(value, path, MAX_OUT, (entry, at) => {
+    record(entry, at);
+    const missed = entry.missed === null ? null : count(entry.missed, `${at}.missed`);
+    const l5 = numberOrNull(entry.l5, `${at}.l5`, MINUTES);
+    if (l5 !== null && (missed === null || missed > MAX_MISSED_WITH_L5)) throw invalid(`${at}.l5`);
+    if (
+      typeof entry.reason !== 'string' ||
+      entry.reason.length > 120 ||
+      entry.reason.startsWith('G League')
+    ) {
+      throw invalid(`${at}.reason`);
+    }
+    const name = string(entry.name, `${at}.name`, 80);
+    if (read.has(name)) throw invalid(`${at}.name`);
+    return { name, reason: entry.reason, missed, l5 };
+  });
+  out.forEach(({ name }, index) => {
+    if (out.findIndex((other) => other.name === name) !== index) {
+      throw invalid(`${path}[${index}].name`);
+    }
+  });
+  return out;
+};
+
 const decodeTeam = (finished) => (value, path) => {
   record(value, path);
   const questionable = list(value.questionable, `${path}.questionable`, 5, (name, at) =>
@@ -173,7 +208,11 @@ const decodeTeam = (finished) => (value, path) => {
   ) {
     throw invalid(`${path}.happened`);
   }
-  return { questionable, scenarios, happened };
+  const read = new Set([
+    ...questionable,
+    ...scenarios.flatMap(({ players }) => players.filter((p) => p.min > 0).map((p) => p.name)),
+  ]);
+  return { questionable, scenarios, happened, out: decodeOut(value.out, `${path}.out`, read) };
 };
 
 const decodeGame = (value, path) => {

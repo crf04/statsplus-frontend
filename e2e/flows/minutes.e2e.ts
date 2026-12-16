@@ -1,7 +1,8 @@
-// Flow: Minutes (/minutes, crf04/statsplus#534, #538). A signed-in reader opens
+// Flow: Minutes (/minutes, crf04/statsplus#534, #538, #545). A signed-in reader opens
 // tonight's lineup cards, jumps from the biggest change to his row, sits a
-// questionable player and watches his teammates take the minutes, then steps
-// back to a finished date with actual minutes.
+// questionable player and watches his teammates take the minutes, opens why a
+// ruled-out player is out, then steps back to a finished date with actual
+// minutes.
 import { expect } from 'e2e';
 import { overflowsHorizontally, signedInTest, signedOutTest } from './support/courtai.ts';
 
@@ -67,6 +68,18 @@ signedInTest(
     await expect(chi.getByText('season 14.2')).toBeVisible();
     await chi.getByRole('button', 'Jordan Hawkins').tap();
     await expect(chi.getByText('season 14.2')).toHaveCount(0);
+
+    // Players ruled out list under each team; a tap shows why and his usual minutes.
+    const dosunmu = chi.getByRole('button', 'Ayo Dosunmu, new tonight');
+    await expect(dosunmu).toBeVisible();
+    await expect(chi.getByRole('button', 'Lonzo Ball, out all season')).toBeVisible();
+    const mia = miaChi.getByRole('region', 'MIA minutes');
+    const herro = mia.getByRole('button', 'Tyler Herro, out 3 games');
+    await expect(herro).toHaveAttribute('aria-expanded', 'false');
+    await herro.tap();
+    await expect(mia.getByText('Left Ankle Sprain · usually 32 min')).toBeVisible();
+    await herro.tap();
+    await expect(mia.getByText('Left Ankle Sprain · usually 32 min')).toHaveCount(0);
 
     await miaChi.getByRole('button', 'Hide bench').tap();
     await expect(chi.getByRole('button', 'Jordan Hawkins')).toHaveCount(0);

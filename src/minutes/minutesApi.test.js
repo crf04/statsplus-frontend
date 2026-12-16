@@ -458,3 +458,145 @@ test('refuses a document for another date than the one asked', async () => {
     'The minutes endpoint returned an invalid response at date.',
   );
 });
+
+// Players ruled out (crf04/statsplus#545): optional, absent on older documents.
+test("decodes each team's out players, and reads an absent list as empty", () => {
+  const tonight = decodeMinutesSlate(tonightSlate);
+  expect(tonight.teams.CHI.out).toEqual([
+    { name: 'Ayo Dosunmu', reason: 'Right Calf Strain', missed: 0, l5: 27.4 },
+    { name: 'Lonzo Ball', reason: 'Left Knee Surgery', missed: null, l5: null },
+  ]);
+  expect(tonight.teams.PHX.out).toEqual([]);
+  expect(tonight.teams.ATL.out).toEqual([]);
+  const finished = decodeMinutesSlate(finishedSlate);
+  expect(Object.values(finished.teams).map((team) => team.out)).toEqual(
+    Object.keys(finished.teams).map(() => []),
+  );
+});
+
+test('reads out players at the edges of their limits', () => {
+  const doc = clone(tonightSlate);
+  doc.teams.CHI.out = Array.from({ length: 25 }, (_, i) => ({
+    name: i === 0 ? 'x'.repeat(80) : `Player ${i}`,
+    reason: i === 0 ? 'r'.repeat(120) : '',
+    missed: i === 0 ? 6 : 7,
+    l5: i === 0 ? 60 : null,
+  }));
+  expect(decodeMinutesSlate(doc).teams.CHI.out).toHaveLength(25);
+});
+
+test.each([
+  ['an out list that is not a list', () => ({}), 'teams.CHI.out'],
+  [
+    'more than 25 out players',
+    (out) => Array.from({ length: 26 }, (_, i) => ({ ...out[0], name: `P${i}` })),
+    'teams.CHI.out',
+  ],
+  ['an entry that is not an object', () => [7], 'teams.CHI.out[0]'],
+  ['an empty name', (out) => [{ ...out[0], name: '' }], 'teams.CHI.out[0].name'],
+  [
+    'a name past 80 characters',
+    (out) => [{ ...out[0], name: 'x'.repeat(81) }],
+    'teams.CHI.out[0].name',
+  ],
+  ['a repeated name', (out) => [out[0], { ...out[1], name: out[0].name }], 'teams.CHI.out[1].name'],
+  [
+    'a reason past 120 characters',
+    (out) => [{ ...out[0], reason: 'r'.repeat(121) }],
+    'teams.CHI.out[0].reason',
+  ],
+  ['a missing reason', (out) => [{ ...out[0], reason: undefined }], 'teams.CHI.out[0].reason'],
+  ['a name that is not text', (out) => [{ ...out[0], name: 7 }], 'teams.CHI.out[0].name'],
+  [
+    'a missing missed count',
+    (out) => [{ ...out[1], missed: undefined }],
+    'teams.CHI.out[0].missed',
+  ],
+  ['missing last-five minutes', (out) => [{ ...out[0], l5: undefined }], 'teams.CHI.out[0].l5'],
+  [
+    'a G League assignment',
+    (out) => [{ ...out[0], reason: 'G League - Two-Way' }],
+    'teams.CHI.out[0].reason',
+  ],
+  [
+    'a questionable player',
+    (out) => [{ ...out[0], name: 'Norman Powell' }],
+    'teams.CHI.out[0].name',
+  ],
+  [
+    'a player read to play',
+    (out) => [{ ...out[0], name: 'Jordan Hawkins' }],
+    'teams.CHI.out[0].name',
+  ],
+  [
+    'a missed count past a million',
+    (out) => [{ ...out[0], missed: 1_000_001 }],
+    'teams.CHI.out[0].missed',
+  ],
+  ['negative last-five minutes', (out) => [{ ...out[0], l5: -0.5 }], 'teams.CHI.out[0].l5'],
+  ['a negative missed count', (out) => [{ ...out[0], missed: -1 }], 'teams.CHI.out[0].missed'],
+  ['a fractional missed count', (out) => [{ ...out[0], missed: 1.5 }], 'teams.CHI.out[0].missed'],
+  ['last-five minutes past 60', (out) => [{ ...out[0], l5: 60.5 }], 'teams.CHI.out[0].l5'],
+  ['last-five minutes as text', (out) => [{ ...out[0], l5: '27' }], 'teams.CHI.out[0].l5'],
+  [
+    'last-five minutes with no games this season',
+    (out) => [{ ...out[1], l5: 10 }],
+    'teams.CHI.out[0].l5',
+  ],
+  [
+    'last-five minutes after 7 games out',
+    (out) => [{ ...out[0], missed: 7 }],
+    'teams.CHI.out[0].l5',
+  ],
+])('refuses %s, naming the field', (_, corrupt, path) => {
+  const doc = clone(tonightSlate);
+  doc.teams.CHI.out = corrupt(doc.teams.CHI.out);
+  expect(() => decodeMinutesSlate(doc)).toThrow(
+    new Error(`The minutes endpoint returned an invalid response at ${path}.`),
+  );
+});
+
+test('a player read at 0 minutes may be out', () => {
+  const doc = clone(tonightSlate);
+  const players = doc.teams.CHI.scenarios[1].players;
+  players.push({ ...players[0], name: 'Dalen Terry', min: 0, lo: 0 });
+  doc.teams.CHI.out[0].name = 'Dalen Terry';
+  expect(decodeMinutesSlate(doc).teams.CHI.out[0].name).toBe('Dalen Terry');
+});
+
+// Each exclusion alone: questionable with no read, or read above 0 in one scenario only.
+test.each([
+  [
+    'questionable and in no scenario',
+    (chi) => {
+      chi.scenarios[0].players = chi.scenarios[0].players.filter((p) => p.name !== 'Norman Powell');
+      return 'Norman Powell';
+    },
+  ],
+  [
+    'read above 0 in scenario 0 only',
+    (chi) => {
+      chi.scenarios[0].players.push({
+        ...chi.scenarios[0].players[0],
+        name: 'Coby Black',
+        min: 8,
+        lo: 2,
+      });
+      return 'Coby Black';
+    },
+  ],
+  [
+    'read above 0 in the last scenario only',
+    (chi) => {
+      const last = chi.scenarios.at(-1).players;
+      last.push({ ...last[0], name: 'Coby Black', min: 8, lo: 2 });
+      return 'Coby Black';
+    },
+  ],
+])('refuses an out player who is %s', (_, place) => {
+  const doc = clone(tonightSlate);
+  doc.teams.CHI.out[0].name = place(doc.teams.CHI);
+  expect(() => decodeMinutesSlate(doc)).toThrow(
+    new Error('The minutes endpoint returned an invalid response at teams.CHI.out[0].name.'),
+  );
+});

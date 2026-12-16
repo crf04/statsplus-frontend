@@ -151,6 +151,57 @@ function Row({ row, showActual, onToggle, focusAt }) {
   );
 }
 
+// How long an out player has been out: the full note, and a short one for phones.
+const outNotes = ({ missed }) => {
+  if (missed === 0) return ['new tonight', 'new'];
+  if (missed === null) return ['out all season', 'season'];
+  const games = `${missed} ${missed === 1 ? 'game' : 'games'}`;
+  return [`out ${games}`, games];
+};
+
+// Players ruled out (crf04/statsplus#545): one row each, the reason a tap away.
+function OutList({ out }) {
+  const [openName, setOpenName] = useState(null);
+  if (out.length === 0) return null;
+  return (
+    <div className="minutes-out">
+      <span className="minutes-out-label">Out</span>
+      <ul className="minutes-out-list">
+        {out.map((player) => {
+          const [note, shortNote] = outNotes(player);
+          const open = openName === player.name;
+          const detail = [
+            player.reason,
+            player.l5 === null ? '' : `usually ${Math.round(player.l5)} min`,
+          ]
+            .filter(Boolean)
+            .join(' · ');
+          return (
+            <li key={player.name}>
+              <button
+                type="button"
+                aria-label={`${player.name}, ${note}`}
+                aria-expanded={open}
+                onClick={() => setOpenName(open ? null : player.name)}
+              >
+                <span className={`minutes-out-name${player.missed === 0 ? ' is-new' : ''}`}>
+                  <span className="minutes-full">{player.name}</span>
+                  <span className="minutes-short">{shortName(player.name)}</span>
+                </span>
+                <span className="minutes-out-note">
+                  <span className="minutes-full">{note}</span>
+                  <span className="minutes-short">{shortNote}</span>
+                </span>
+              </button>
+              {open && <p className="minutes-out-detail">{detail || 'No reason given'}</p>}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 function TeamColumn({ side, finished, benchOpen, onToggle, focus }) {
   const { code, team, rows, index } = side;
   if (!team) {
@@ -193,6 +244,7 @@ function TeamColumn({ side, finished, benchOpen, onToggle, focus }) {
             ))}
           </div>
         ))}
+      <OutList out={team.out} />
     </section>
   );
 }
@@ -308,6 +360,7 @@ function Board({ slate, record }) {
     return Boolean(
       team &&
       (team.questionable.length > 0 ||
+        team.out.some((player) => player.missed === 0) ||
         team.scenarios[0].players.some((player) => player.min > 0 && isFlag(player))),
     );
   };

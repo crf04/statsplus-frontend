@@ -204,6 +204,35 @@ test('more than 5% above season is up, more than 5% below is down, else flat', (
   expect(valueOf('And-one frequency')).toHaveClass('pbp-strip-value', { exact: true });
 });
 
+test('exactly 5% either side of season stays neutral', () => {
+  renderChart('AST', [
+    { ...filtered, PBP_AST_POINTS: 2.1, PBP_BAD_PASS_TOV: 1.9 },
+    { ...season, PBP_AST_POINTS: 2, PBP_BAD_PASS_TOV: 2 },
+  ]);
+  expect(valueOf('Assist points')).toHaveClass('pbp-strip-value', { exact: true });
+  expect(valueOf('Bad pass turnovers')).toHaveClass('pbp-strip-value', { exact: true });
+});
+
+test('filtered games without play-by-play show season values but no All metrics link', () => {
+  const none = Object.fromEntries(
+    Object.keys(filtered)
+      .filter((key) => key.startsWith('PBP_') && key !== 'PBP_COVERAGE')
+      .map((key) => [key, null]),
+  );
+  renderChart('AST', [
+    { ...filtered, ...none, PBP_COVERAGE: { TOTAL: 2, PBP_AST_POINTS: 0, PBP_BAD_PASS_TOV: 0 } },
+    season,
+  ]);
+  expect(cells()).toEqual([
+    ['Assist points', '–', 'from 12.0'],
+    ['Bad pass turnovers', '–', 'from 0.0'],
+  ]);
+  expect(within(strip()).getByText(/^Play-by-play · per game/)).toHaveTextContent(
+    'Play-by-play · per game · 0 of 2 filtered games have play-by-play',
+  );
+  expect(within(strip()).queryByRole('button', { name: 'All 20 metrics →' })).toBeNull();
+});
+
 test('a season value of zero leaves the filtered value neutral', () => {
   renderChart('AST');
   expect(valueOf('Assist points')).toHaveClass('pbp-strip-value is-up', { exact: true });

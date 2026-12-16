@@ -9,8 +9,9 @@ import {
 // Like the Per 36 card: more than 5% either side of the season value is a move.
 const tone = (filtered, season) => {
   if (filtered == null || season == null || season === 0) return '';
-  const change = filtered / season - 1;
-  return change > 0.05 ? ' is-up' : change < -0.05 ? ' is-down' : '';
+  // The same ratio test as the Per 36 card, so exactly 5% stays neutral.
+  const ratio = filtered / season;
+  return ratio > 1.05 ? ' is-up' : ratio < 0.95 ? ' is-down' : '';
 };
 
 // "All 10 filtered games…", or "8 of 10…" by the best-covered metric shown.
@@ -33,6 +34,9 @@ const PlayByPlayStrip = ({ lineType, averages, onOpenAll }) => {
   const columns = keys.map((key) => playByPlayColumns.find((column) => column.key === key));
   const coverage = coverageText(filtered?.PBP_COVERAGE, keys);
   const category = playByPlayGroups.find((group) => group.columns.includes(columns[0])).label;
+  // Game Logs offers its Play-by-play view only when a filtered game has a
+  // value, which a filtered average then has too; without one, no link.
+  const canOpen = playByPlayColumns.some(({ key }) => filtered?.[key] != null);
   return (
     <section className="pbp-strip" aria-label="Play-by-play strip">
       <div className="pbp-strip-cells">
@@ -52,9 +56,11 @@ const PlayByPlayStrip = ({ lineType, averages, onOpenAll }) => {
       </div>
       <div className="pbp-strip-foot">
         <span>Play-by-play · per game{coverage && ` · ${coverage}`}</span>
-        <button type="button" className="pbp-strip-link" onClick={() => onOpenAll(category)}>
-          All {playByPlayColumns.length} metrics →
-        </button>
+        {canOpen && (
+          <button type="button" className="pbp-strip-link" onClick={() => onOpenAll(category)}>
+            All {playByPlayColumns.length} metrics →
+          </button>
+        )}
       </div>
     </section>
   );

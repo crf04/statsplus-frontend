@@ -815,6 +815,11 @@ const BOOK_LINE_MARKETS = [
   'PA',
   'RA',
   ...SHOOTING_MARKETS,
+  // BestBook's steals, blocks, stocks and turnovers (crf04/statsplus#544).
+  'STL',
+  'BLK',
+  'STKS',
+  'TOV',
 ];
 const requireBoolean = (value) => {
   if (typeof value !== 'boolean') throw invalid();

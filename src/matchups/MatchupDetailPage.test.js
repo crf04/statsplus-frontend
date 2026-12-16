@@ -3585,6 +3585,45 @@ test('a category only sportsbooks quote is reachable from the strip without beco
   ).toBeVisible();
 });
 
+test('the Selection card shows the sportsbook lines for a steals line (crf04/statsplus#544)', async () => {
+  const raw = JSON.parse(JSON.stringify(rawMatchupPayload));
+  const book = (key, line, over, under, best = {}) => ({
+    book: key,
+    line,
+    over,
+    under,
+    updated_at: '2026-10-21T21:00:00Z',
+    best_over: false,
+    best_under: false,
+    ...best,
+  });
+  raw.players[0].book_lines = {
+    STL: {
+      as_of: '2026-10-21T21:04:11Z',
+      closing: false,
+      books: [
+        book('fanduel', 1.5, 115, -145, { best_over: true }),
+        book('draftkings', 1.5, 105, -135, { best_under: true }),
+      ],
+    },
+  };
+  fetchMatchup.mockResolvedValueOnce(decodeFetched(raw));
+  renderMatchup('/matchups/0022500584?player=2544');
+  await screen.findByRole('heading', { name: 'LeBron James', level: 2 });
+  const strip = screen.getByRole('group', { name: 'Selection log stat' });
+
+  await userEvent.click(within(strip).getByRole('button', { name: 'STL' }));
+
+  expect(within(strip).getByRole('button', { name: 'STL' })).toHaveAccessibleDescription(
+    'Quoted by sportsbooks only No Season Matchup Score',
+  );
+  expect(tableRows(linesTable('STL'))).toEqual([
+    'Sportsbooks',
+    'FanDuel1.5+115 ★-145',
+    'DraftKings1.5+105-135 ★',
+  ]);
+});
+
 test('names every allowlisted sportsbook', async () => {
   const keys = ['draftkings', 'fanduel', 'betmgm', 'williamhill_us', 'betrivers', 'fanatics'];
   await openWithBooks({ PTS: quote(keys.map((key) => bookRow(key, 27.5, -110, -110))) });

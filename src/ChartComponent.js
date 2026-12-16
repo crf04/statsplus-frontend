@@ -3,6 +3,7 @@ import { Bar } from 'react-chartjs-2';
 import './chartSetup';
 import MetricsDashboardRow from './MetricsDashboardRow';
 import AppliedFilters from './AppliedFilters';
+import PlayByPlayStrip from './PlayByPlayStrip';
 import GameStrip from './GameStrip';
 import { formatNumber, numericOrZero, toFiniteNumber } from './numberUtils';
 import { postedLineFor } from './gameLogsApi';
@@ -108,6 +109,7 @@ const ChartComponent = ({
   opponentRanks,
   lineSource,
   appliedFilters,
+  onOpenPlayByPlay,
 }) => {
   const explicitLineValue = toFiniteNumber(lineValue);
   const numericLineValue =
@@ -296,6 +298,7 @@ const ChartComponent = ({
             last10ratio={`${overLineCount(gameLogs.slice(-10))}/${Math.min(10, gameLogs.length)}`}
           />
           {tracking && <TrackingAverages tracking={tracking} averages={averages} />}
+          <PlayByPlayStrip lineType={lineType} averages={averages} onOpenAll={onOpenPlayByPlay} />
           {/* The Player box above already names the player. */}
           <div className="chart-filters">
             <AppliedFilters filters={withoutPlayer} />

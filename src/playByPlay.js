@@ -45,6 +45,40 @@ export const playByPlayGroups = [
 
 export const playByPlayColumns = playByPlayGroups.flatMap((group) => group.columns);
 
+// The play-by-play averages that explain each Line Type, in the order the
+// strip under the chart shows them. A Line Type not listed shows no strip.
+const SCORING = ['PBP_SHOT_QUALITY', 'PBP_SELF_FG_PCT', 'PBP_AVG_2PT_DISTANCE', 'PBP_PUTBACK_PTS'];
+const THREES = [
+  'PBP_AVG_3PT_DISTANCE',
+  'PBP_SHOT_QUALITY',
+  'PBP_3PT_FOULS_DRAWN',
+  'PBP_SELF_FG_PCT',
+];
+const FREE_THROWS = ['PBP_SHOOTING_FOULS_DRAWN', 'PBP_PENALTY_PTS', 'PBP_AND_ONE_PCT'];
+const COMBO = ['PBP_SHOT_QUALITY', 'PBP_AST_POINTS', 'PBP_SHOOTING_FOULS_DRAWN'];
+export const playByPlayForLineType = {
+  PTS: ['PBP_SHOT_QUALITY', 'PBP_SELF_FG_PCT', 'PBP_SHOOTING_FOULS_DRAWN', 'PBP_AND_ONE_PCT'],
+  FGM: SCORING,
+  FGA: SCORING,
+  FG2M: SCORING,
+  FG2A: SCORING,
+  FG3M: THREES,
+  FG3A: THREES,
+  FTM: FREE_THROWS,
+  FTA: FREE_THROWS,
+  REB: ['PBP_SELF_OREB', 'PBP_PUTBACK_PTS', 'PBP_SECOND_CHANCE_PTS'],
+  AST: ['PBP_AST_POINTS', 'PBP_BAD_PASS_TOV'],
+  TOV: ['PBP_LIVE_TOV', 'PBP_DEAD_TOV', 'PBP_BAD_PASS_TOV', 'PBP_LOST_BALL_TOV'],
+  STL: ['PBP_BAD_PASS_STL', 'PBP_LOST_BALL_STL'],
+  BLK: ['PBP_RECOVERED_BLK'],
+  STKS: ['PBP_BAD_PASS_STL', 'PBP_LOST_BALL_STL', 'PBP_RECOVERED_BLK'],
+  PRA: COMBO,
+  PA: COMBO,
+  FD_PTS: COMBO,
+  PR: ['PBP_SHOT_QUALITY', 'PBP_SHOOTING_FOULS_DRAWN', 'PBP_SELF_OREB'],
+  RA: ['PBP_AST_POINTS', 'PBP_SELF_OREB'],
+};
+
 export const playByPlayFilterLabels = Object.fromEntries(
   playByPlayColumns.map(({ key, label, max, unit }) => [
     key,

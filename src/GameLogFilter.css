@@ -578,6 +578,9 @@ body {
 .game-logs-main {
   grid-column: 2;
   min-width: 0;
+  /* The strip's All metrics link scrolls here: land the heading below the
+     sticky header and the floating search toggle (header + 12px, 52px tall). */
+  scroll-margin-top: calc(var(--ct-header-height, 69px) + 72px);
 }
 
 /* The compact search toggle floats at the top centre of the viewport

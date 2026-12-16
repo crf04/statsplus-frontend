@@ -53,9 +53,17 @@ function PlayByPlaySummary({ averages, group }) {
   );
 }
 
-const GameLogsTable = ({ gameLogs, appliedFilters, isLoading, averages = [] }) => {
-  const [showPlayByPlay, setShowPlayByPlay] = useState(false);
-  const [category, setCategory] = useState();
+// `playByPlay` is the Play-by-play view, { open, category }, which the strip
+// under the chart can also open; any change to it starts the sort over.
+const GameLogsTable = ({
+  gameLogs,
+  appliedFilters,
+  isLoading,
+  averages = [],
+  playByPlay,
+  onPlayByPlayChange,
+}) => {
+  const { open: showPlayByPlay, category } = playByPlay;
   const groups = playByPlayGroups
     .map((group) => ({
       ...group,
@@ -73,6 +81,12 @@ const GameLogsTable = ({ gameLogs, appliedFilters, isLoading, averages = [] }) =
   const advanced = available && showPlayByPlay;
   const [sortField, setSortField] = useState('GAME_DATE');
   const [sortDirection, setSortDirection] = useState('desc');
+  const [sortedFor, setSortedFor] = useState(playByPlay);
+  if (sortedFor !== playByPlay) {
+    setSortedFor(playByPlay);
+    setSortField('GAME_DATE');
+    setSortDirection('desc');
+  }
 
   // Calculate player averages for relative comparison
   const playerAverages = React.useMemo(() => {
@@ -243,11 +257,7 @@ const GameLogsTable = ({ gameLogs, appliedFilters, isLoading, averages = [] }) =
               type="button"
               aria-pressed={advanced}
               className="pbp-switch"
-              onClick={() => {
-                setShowPlayByPlay(!advanced);
-                setSortField('GAME_DATE');
-                setSortDirection('desc');
-              }}
+              onClick={() => onPlayByPlayChange({ ...playByPlay, open: !advanced })}
             >
               Play-by-play
             </button>
@@ -266,11 +276,7 @@ const GameLogsTable = ({ gameLogs, appliedFilters, isLoading, averages = [] }) =
                   key={label}
                   className="pbp-switch"
                   aria-pressed={group.label === label}
-                  onClick={() => {
-                    setCategory(label);
-                    setSortField('GAME_DATE');
-                    setSortDirection('desc');
-                  }}
+                  onClick={() => onPlayByPlayChange({ ...playByPlay, category: label })}
                 >
                   {label}
                 </button>

@@ -127,6 +127,19 @@ const GameLogFilter = ({ notice = null }) => {
   };
   const [gameLogs, setGameLogs] = useState([]);
   const [averages, setAverages] = useState([]);
+  // The Game Logs Play-by-play view, which the strip under the chart opens too.
+  const [playByPlay, setPlayByPlay] = useState({ open: false, category: undefined });
+  const gameLogsRef = useRef(null);
+  // Scrolled after the opened view renders: on a short page the scroll would
+  // otherwise stop at the page's old end, short of Game Logs.
+  const [gameLogsScroll, setGameLogsScroll] = useState(0);
+  const openPlayByPlay = useCallback((category) => {
+    setPlayByPlay({ open: true, category });
+    setGameLogsScroll((count) => count + 1);
+  }, []);
+  useEffect(() => {
+    if (gameLogsScroll) gameLogsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [gameLogsScroll]);
   const [playerId, setPlayerId] = useState(null);
   // The player's posted lines for his next game, which the line defaults to.
   const [postedLine, setPostedLine] = useState(null);
@@ -1004,6 +1017,7 @@ const GameLogFilter = ({ notice = null }) => {
                       opponentRanks={opponentRanks}
                       lineSource={line.lineSource}
                       appliedFilters={appliedFilters}
+                      onOpenPlayByPlay={openPlayByPlay}
                     />
                     <OnMount onMount={handleChartReady} onUnmount={handleChartGone} />
                   </Suspense>
@@ -1081,12 +1095,14 @@ const GameLogFilter = ({ notice = null }) => {
                 />
               </div>
 
-              <div className="game-logs-main">
+              <div className="game-logs-main" ref={gameLogsRef}>
                 <GameLogsTable
                   averages={averages}
                   gameLogs={gameLogs}
                   appliedFilters={appliedFilters}
                   isLoading={isGameLogsLoading}
+                  playByPlay={playByPlay}
+                  onPlayByPlayChange={setPlayByPlay}
                 />
               </div>
             </div>

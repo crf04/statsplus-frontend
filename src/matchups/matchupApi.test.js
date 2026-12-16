@@ -3136,6 +3136,36 @@ describe('book_lines', () => {
     ]);
   });
 
+  test('decodes the BestBook markets FGM, STL, BLK, STKS and TOV (crf04/statsplus#544)', () => {
+    const [player] = decodeMatchup(
+      withBookLines({
+        FGM: bookQuote,
+        STL: { ...bookQuote, books: [{ ...bookQuote.books[0], line: 1.5, over: 120 }] },
+        BLK: bookQuote,
+        STKS: bookQuote,
+        TOV: bookQuote,
+      }),
+    ).players;
+
+    expect(Object.keys(player.bookLines)).toEqual(['FGM', 'STL', 'BLK', 'STKS', 'TOV']);
+    expect(player.bookLines.STL.books).toEqual([
+      {
+        book: 'draftkings',
+        line: 1.5,
+        over: 120,
+        under: -105,
+        updatedAt: '2026-10-21T21:02:40Z',
+        stale: false,
+        bestOver: false,
+        bestUnder: true,
+      },
+    ]);
+    expect(player.bookLines.TOV.books.map((entry) => [entry.book, entry.line])).toEqual([
+      ['draftkings', 27.5],
+      ['fanduel', 27.5],
+    ]);
+  });
+
   test('accepts a market no DFS provider posts for the player', () => {
     const [player] = decodeMatchup(withBookLines({ AST: bookQuote })).players;
 
@@ -3153,6 +3183,7 @@ describe('book_lines', () => {
     ['a null book_lines', null],
     ['an array book_lines', []],
     ['a market outside the book set', { FGA: bookQuote }],
+    ['an unknown market beside the BestBook markets', { STL: bookQuote, DD: bookQuote }],
     ['a quote that is not an object', { PTS: [] }],
     ['a quote without books', { PTS: { ...bookQuote, books: undefined } }],
     ['a missing as_of', { PTS: { ...bookQuote, as_of: undefined } }],

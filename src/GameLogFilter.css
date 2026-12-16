@@ -2544,7 +2544,7 @@ body {
 .pbp-chart {
   min-width: 0;
   padding: 14px;
-  background: var(--ct-overlay-fg-5);
+  background: var(--ct-overlay-bg-5);
   border: 1px solid var(--ct-overlay-fg-10);
   border-radius: 10px;
   font-size: 0.82rem;
@@ -2589,7 +2589,7 @@ body {
   border-block: 1px solid var(--ct-line-strong);
   background: linear-gradient(
     transparent calc(50% - 0.5px),
-    var(--ct-overlay-fg-10) 50%,
+    var(--ct-overlay-bg-10) 50%,
     transparent calc(50% + 0.5px)
   );
 }
@@ -2609,7 +2609,7 @@ body {
   max-width: 44px;
   min-height: 2px;
   border-radius: 3px 3px 0 0;
-  background: var(--ct-gold);
+  background: var(--ct-gold-fill);
   opacity: 0.6;
 }
 

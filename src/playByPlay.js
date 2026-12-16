@@ -45,6 +45,13 @@ export const playByPlayGroups = [
 
 export const playByPlayColumns = playByPlayGroups.flatMap((group) => group.columns);
 
+export const playByPlayFilterLabels = Object.fromEntries(
+  playByPlayColumns.map(({ key, label, max, unit }) => [
+    key,
+    label + (max ? ' (fraction)' : unit ? ' (ft)' : ''),
+  ]),
+);
+
 export function formatPlayByPlay(column, value, summary = false) {
   if (value == null) return '–';
   if (column.max) return formatPercent(value, 1);

@@ -628,3 +628,11 @@ test('play-by-play ranges ignore missing values and send fractions', () => {
   apply();
   expect(patch()['self_filters[PBP_SHOT_QUALITY]']).toBe('0.528,0.603');
 });
+
+test('the original play-by-play API supports display only', () => {
+  renderPanel({}, [{ GAME_DATE: '2026-01-01', PBP_SHOT_QUALITY: 0.6, PBP_AST_POINTS: 12 }]);
+  fireEvent.click(screen.getByRole('button', { name: /Own stat line/ }));
+  expect(screen.getByRole('option', { name: /Points \(PTS\)/ })).toBeVisible();
+  expect(screen.queryByRole('option', { name: /Shot quality/ })).toBeNull();
+  expect(screen.queryByRole('option', { name: /Assist points/ })).toBeNull();
+});

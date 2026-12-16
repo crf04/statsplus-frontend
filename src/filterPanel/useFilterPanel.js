@@ -1,4 +1,4 @@
-import { playByPlayColumns } from '../playByPlay';
+import { playByPlayColumns, playByPlayFilterLabels } from '../playByPlay';
 // One state model owns draft filters and the URL patch emitted on Apply.
 import { useCallback, useEffect, useState } from 'react';
 import { useReadAccess } from '../components/Auth/readAccess';
@@ -66,12 +66,7 @@ export const STAT_COLUMNS = [
 ];
 
 export const STAT_LABELS = {
-  ...Object.fromEntries(
-    playByPlayColumns.map(({ key, label, max, unit }) => [
-      key,
-      label + (max ? ' (fraction)' : unit ? ' (ft)' : ''),
-    ]),
-  ),
+  ...playByPlayFilterLabels,
   PTS: 'Points',
   REB: 'Rebounds',
   REB_CHANCES: 'Rebound chances',

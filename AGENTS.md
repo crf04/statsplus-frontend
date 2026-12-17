@@ -26,17 +26,14 @@ decoder and `e2e/fixtures/courtai.js` aligned with that contract.
 2. Add or update the smallest failing Jest or Playwright test.
 3. Make the smallest coherent implementation change.
 4. Update documentation and the browser fixture when public behavior changes.
-5. Inner loop: run `npm run check:changed`. It runs lint, format:check,
-   typecheck:e2e and build, Jest only for tests affected by the diff against
-   `origin/master`, and browser specs and flows only for changed files, plus the
-   `@critical` subset when `src/`, fixtures, the bridge or config changed.
+5. Inner loop: run `npm run check:changed`. It runs only what the diff against
+   `origin/master` can break and prints a summary of what ran.
 6. Completion gate: push and let CI run the full suite. All three jobs
    (validate, E2E, e2e flows), plus the `qa-evidence` and `parent-links`
    checks, must be green before a pull request is marked ready or merged. Do not run the full suite locally first; CI runs it in
    parallel and faster. Run `npm run check` locally only to reproduce a CI
-   failure. It runs lint, format:check, test:ci, build, test:e2e, typecheck:e2e
-   and test:flows in order. CI runs the same commands as parallel jobs, so a
-   command added to `.github/workflows/ci.yml` belongs in `check` too.
+   failure. CI runs the same commands as parallel jobs, so a command added to
+   `.github/workflows/ci.yml` belongs in `check` too.
 
 ## Agent skills
 

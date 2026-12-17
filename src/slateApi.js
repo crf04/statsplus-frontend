@@ -102,6 +102,15 @@ const decodeTeam = (team) => {
   };
 };
 
+// Each team's injury report, counted by status; a backend that omits it (or
+// sends something else) reads as no count, like an unnamed classification.
+const decodeInjuryCounts = (value) => {
+  if (!isRecord(value)) return null;
+  return Object.fromEntries(
+    Object.entries(value).filter(([, count]) => Number.isInteger(count) && count >= 0),
+  );
+};
+
 const decodeGame = (game) => {
   if (
     !game ||
@@ -127,6 +136,7 @@ const decodeGame = (game) => {
     statusLabel: game.status.label || null,
     classification: typeof game.classification === 'string' ? game.classification : null,
     preseason: game.preseason,
+    injuryCounts: decodeInjuryCounts(game.injury_counts),
   };
 };
 

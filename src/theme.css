@@ -443,7 +443,6 @@
   --ct-gold-fg-65: rgb(var(--ct-gold-fg-rgb) / calc(0.65 * var(--ct-k-accent-fg)));
   --ct-gold-fg-70: rgb(var(--ct-gold-fg-rgb) / calc(0.7 * var(--ct-k-accent-fg)));
   --ct-gold-fg-80: rgb(var(--ct-gold-fg-rgb) / calc(0.8 * var(--ct-k-accent-fg)));
-  --ct-gold-fill-50: rgb(var(--ct-gold-fill-rgb) / 0.5);
   --ct-gold-fill-72: rgb(var(--ct-gold-fill-rgb) / 0.72);
   --ct-hit-bg-15: rgb(var(--ct-hit-bg-rgb) / calc(0.15 * var(--ct-k-accent-bg)));
   --ct-hit-bg-30: rgb(var(--ct-hit-bg-rgb) / calc(0.3 * var(--ct-k-accent-bg)));

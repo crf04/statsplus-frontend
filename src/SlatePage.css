@@ -43,6 +43,7 @@
 
 /* One segmented pill rather than three loose boxes under a caption: the
    arrows and the field are the same control and should read as one. */
+
 .date-controls {
   display: inline-flex;
   align-items: stretch;
@@ -92,6 +93,7 @@
 }
 
 /* The native picker indicator is near-invisible on a dark surface. */
+
 .date-controls input::-webkit-calendar-picker-indicator {
   cursor: pointer;
   filter: invert(1);
@@ -102,31 +104,13 @@
   opacity: 0.9;
 }
 
-.date-controls .today-reset {
-  width: auto;
-  border-left: 1px solid var(--ct-line);
-  padding: 0 14px;
-  color: var(--ct-gold);
-  font-family: var(--ct-mono);
-  font-size: 0.74rem;
-  letter-spacing: 0.04em;
-}
-
-/* On today's slate the control is inert, so it reads as a marker of where you
-   are rather than an action that would do nothing. */
-.date-controls .today-reset:disabled {
-  color: var(--ct-dim);
-  opacity: 1;
-}
-
 .date-controls button:focus-visible,
 .date-controls input:focus-visible {
   outline: 2px solid var(--ct-gold);
   outline-offset: -2px;
 }
 
-/* One status line rather than a stacked block: the line names only the
-   degraded freshness surfaces, and every surface's age opens beneath it. */
+/* One status line rather than a stacked block. */
 
 .slate-status {
   display: flex;
@@ -141,167 +125,14 @@
   font-size: 0.72rem;
 }
 
-.slate-count {
-  font-family: var(--ct-mono);
-  font-size: 0.72rem;
-}
-
-/* How many Targets the day has, and the way to the page that holds them all. */
-.slate-targets {
-  font-family: var(--ct-mono);
-  font-size: 0.72rem;
-}
-
-.slate-targets a {
-  color: var(--ct-dim);
-  text-decoration: none;
-}
-
-.slate-targets a:hover {
-  color: var(--ct-gold);
-}
-
-.slate-targets.is-unavailable {
-  color: var(--ct-dim);
-}
-
-.freshness-line {
-  display: flex;
-  flex: 1 1 auto;
-  flex-wrap: wrap;
-  gap: 6px 18px;
-}
-
-.freshness-toggle {
-  border: 0;
-  background: none;
-  padding: 0;
-  color: var(--ct-dim);
-  font-family: var(--ct-mono);
-  font-size: 0.72rem;
-  text-align: left;
-  cursor: pointer;
-}
-
-.freshness-toggle-hint {
-  color: var(--ct-dim);
-}
-
-.freshness-toggle:hover .freshness-toggle-hint {
-  color: var(--ct-gold);
-}
-
-.freshness {
-  display: flex;
-  flex-basis: 100%;
-  flex-wrap: wrap;
-  gap: 4px 18px;
-  color: var(--ct-dim);
-  font-family: var(--ct-mono);
-  font-size: 0.72rem;
-}
-
 .freshness-warning {
   color: var(--ct-gold);
-}
-
-.freshness-note {
-  flex-basis: 100%;
-  margin: 0 0 2px;
-  color: var(--ct-text);
-  font-family: var(--ct-sans);
-  font-size: 0.8rem;
-}
-
-/* ---------- the board ---------- */
-
-.slate-board {
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
 }
 
 .slate-trailing-note {
   margin: 16px 0 0;
   color: var(--ct-dim);
   font-size: 0.86rem;
-}
-
-.slate-window {
-  display: grid;
-  grid-template-columns: 92px minmax(0, 1fr);
-  align-items: start;
-  border-bottom: 1px solid var(--ct-line);
-  padding: 14px 0;
-}
-
-.slate-window:last-child {
-  border-bottom: 0;
-}
-
-.slate-window-tip {
-  position: sticky;
-  top: 12px;
-  margin: 0;
-  padding-top: 14px;
-  color: var(--ct-gold);
-  font-family: var(--ct-mono);
-  font-size: 0.76rem;
-  font-weight: 400;
-  letter-spacing: 0.06em;
-}
-
-.slate-rows {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* The whole row is the control. There is no separate link to aim at. */
-.slate-row {
-  display: grid;
-  grid-template-columns: minmax(240px, 1.3fr) minmax(240px, 0.8fr) 20px;
-  align-items: center;
-  gap: 18px;
-  border: 1px solid transparent;
-  border-radius: var(--ct-radius-ctl);
-  padding: 9px 12px;
-  color: inherit;
-  text-decoration: none;
-}
-
-.slate-row:hover {
-  border-color: var(--ct-line-strong);
-  background: var(--ct-surface);
-}
-
-.slate-row:focus-visible {
-  outline: 2px solid var(--ct-gold);
-  outline-offset: 2px;
-}
-
-.slate-row.is-blocked {
-  opacity: 0.55;
-}
-
-.slate-row-title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.slate-row-title h3 {
-  margin: 0;
-  font-size: 1.5rem;
-  letter-spacing: 0.02em;
-}
-
-.slate-row-names {
-  display: block;
-  margin-top: 1px;
-  color: var(--ct-dim);
-  font-size: 0.74rem;
 }
 
 .slate-badge {
@@ -316,8 +147,9 @@
   white-space: nowrap;
 }
 
-/* A postponement changes whether the row is worth opening at all; a
+/* A postponement changes whether a game is worth opening at all; a
    classification only describes it. They should not look the same. */
+
 .slate-badge.is-blocked {
   border-color: var(--ct-miss);
   background: var(--ct-miss-soft);
@@ -326,80 +158,6 @@
 
 .slate-badge.is-event {
   border-color: var(--ct-gold);
-  color: var(--ct-gold);
-}
-
-.slate-depth {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 18px;
-  font-family: var(--ct-mono);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Marks run right-to-left from the figure, so the figure stays in a fixed
-   column and the shape of the count grows into the empty space beside it. */
-.slate-pips {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 4px 14px;
-}
-
-.slate-pip-group {
-  display: flex;
-  gap: 4px;
-}
-
-.slate-pip {
-  width: 6px;
-  height: 14px;
-  border-radius: 2px;
-}
-
-.slate-pip.is-away {
-  background: var(--ct-gold-fill);
-}
-
-.slate-pip.is-home {
-  background: var(--ct-gold-fill-50);
-}
-
-.slate-row.is-blocked .slate-pip {
-  background: var(--ct-overlay-bg-16);
-}
-
-.slate-depth-figure {
-  display: flex;
-  align-items: baseline;
-  gap: 7px;
-  /* Widest case is a two-digit count plus the unit; fixing it keeps every
-     figure on the same vertical rule down the slate. */
-  min-width: 128px;
-}
-
-.slate-depth-total {
-  min-width: 2ch;
-  font-size: 1.45rem;
-  font-weight: 500;
-  line-height: 1;
-  text-align: right;
-}
-
-.slate-depth-unit {
-  color: var(--ct-dim);
-  font-size: 0.7rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.slate-row-go {
-  color: var(--ct-dim);
-  text-align: right;
-}
-
-.slate-row:hover .slate-row-go {
   color: var(--ct-gold);
 }
 
@@ -485,28 +243,5 @@
     flex-direction: column;
     flex-wrap: nowrap;
     gap: 4px;
-  }
-
-  .slate-window {
-    grid-template-columns: 1fr;
-  }
-
-  .slate-window-tip {
-    position: static;
-    padding: 0 0 6px;
-  }
-
-  .slate-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 8px 12px;
-  }
-
-  .slate-depth {
-    grid-column: 1 / -1;
-  }
-
-  .slate-row-go {
-    grid-row: 1;
-    grid-column: 2;
   }
 }

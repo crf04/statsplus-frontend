@@ -9,7 +9,7 @@ test.setup(
   async ({ app, screen, browser, session }) => {
     await app.open('/__fixture/bootstrap/reader');
     await expect(screen.getByLabel('Slate date')).toHaveValue('2026-01-15');
-    await expect(screen.getByRole('heading', 'LAL @ BOS')).toBeVisible();
+    await expect(screen.getByRole('heading', 'Lakers @ Celtics')).toBeVisible();
     await app.open('/operations');
     await expect(screen.getByRole('heading', 'Administrator permission required')).toBeVisible();
     await app.open('/targets');

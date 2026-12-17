@@ -36,7 +36,7 @@ signedInTest(
   { tags: ['critical'] },
   async ({ app, screen, browser, api }) => {
     await app.open('/matchups?date=2026-01-15');
-    await screen.getByRole('link', { name: /Open Team Sheets/ }).tap();
+    await screen.getByRole('link', { name: /^Open game/ }).tap();
     await expect(browser).toHaveURL('/matchups/0022500584');
     await expect(screen.getByRole('heading', 'What BOS allows')).toBeVisible();
     // The page opens on points: the rail leads with LeBron's posted line.
@@ -61,7 +61,8 @@ signedInTest(
       'false',
     );
     await expect(screen.getByRole('heading', 'What LAL allows')).toBeVisible();
-    expect(api.sent('/api/games/matchup')).toHaveLength(1);
+    // One read for the slate's preview, one for the page; the controls read nothing.
+    expect(api.sent('/api/games/matchup')).toHaveLength(2);
     expect(await overflowsHorizontally(browser)).toBe(false);
   },
 );
@@ -208,8 +209,8 @@ signedInTest(
     await expect(screen.getByRole('heading', 'What BOS allows')).toBeVisible();
     await screen.getByRole('link', '← Slate').tap();
     await expect(browser).toHaveURL('/matchups?date=2026-01-15');
-    await expect(screen.getByRole('heading', 'LAL @ BOS')).toBeVisible();
-    await expect(screen.getByRole('link', { name: /Open Team Sheets/ })).toBeVisible();
+    await expect(screen.getByRole('button', { name: /^LAL @ BOS, / })).toBeVisible();
+    await expect(screen.getByRole('link', { name: /^Open game/ })).toBeVisible();
     await expect(screen.getByRole('heading', 'What BOS allows')).toHaveCount(0);
   },
 );
@@ -428,7 +429,7 @@ signedInTest(
       '/api/games/matchup': { body: selectedMatchup },
     });
     await app.open('/matchups?date=2026-01-15&season=2026-27');
-    await expect(screen.getByRole('combobox', 'Evidence season')).toHaveValue('2026-27');
+    await expect(screen.getByRole('button', 'Evidence season 2026-27')).toBeVisible();
     await expect(screen.getByTestId('evidence-season-chip')).toHaveCount(0);
     await expect(
       screen.getByText(
@@ -441,7 +442,7 @@ signedInTest(
     expect(await overflowsHorizontally(browser)).toBe(false);
     await app.screenshot('slate-evidence-2026-27');
 
-    await screen.getByRole('link', { name: /Open Team Sheets/ }).tap();
+    await screen.getByRole('link', { name: /^Open game/ }).tap();
     await expect(browser).toHaveURL('/matchups/0022500584?season=2026-27');
     await expect(screen.getByRole('heading', 'What BOS allows')).toBeVisible();
     await expect(screen.getByTestId('evidence-season-chip')).toHaveCount(0);
@@ -458,6 +459,8 @@ signedInTest(
       '/matchups?date=2026-01-15&season=2026-27',
     );
     expect(api.sent('/api/games/matchup').map((request) => request.search.get('season'))).toEqual([
+      // The slate's preview, then the page.
+      '2026-27',
       '2026-27',
     ]);
     expect(await overflowsHorizontally(browser)).toBe(false);
@@ -523,17 +526,19 @@ signedInTest(
         seasonOf(request) ? selectedMatchup : servingSeasonMatchupPayload,
     });
     await app.open('/matchups?date=2026-10-27');
-    await expect(screen.getByRole('combobox', 'Evidence season')).toHaveValue('2026-27');
+    await expect(screen.getByRole('button', 'Evidence season 2026-27')).toBeVisible();
     await expect(screen.getByTestId('evidence-season-chip')).toHaveCount(0);
     expect(api.sent('/api/games/slate').map((request) => request.search.get('season'))).toEqual([
       '2026-27',
     ]);
 
-    await screen.getByRole('link', { name: /Open Team Sheets/ }).tap();
+    await screen.getByRole('link', { name: /^Open game/ }).tap();
     await expect(browser).toHaveURL('/matchups/0022600003');
     await expect(screen.getByRole('heading', 'What BOS allows')).toBeVisible();
     await expect(screen.getByRole('combobox', 'Evidence season')).toHaveValue('2026-27');
     expect(api.sent('/api/games/matchup').map((request) => request.search.get('season'))).toEqual([
+      // The slate's preview, then the page.
+      '2026-27',
       '2026-27',
     ]);
     await app.screenshot('matchup-evidence-default-2026-27');

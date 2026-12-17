@@ -1,7 +1,7 @@
 // What the slate preview reads from a game's matchup payload: the Defense
 // Sheet's funnel rows at a chosen σ, and the players with a posted Points line.
-import { MARKET_PROVIDERS, bookName, sliceName } from '../displayConfig';
-import { PRICED_PROVIDERS, formatPrice } from '../linePrices';
+import { bookName, sliceName } from '../displayConfig';
+import { formatPrice } from '../linePrices';
 import { withSeason } from '../../EvidenceSeason';
 import { team as teamInfo } from '../teams';
 
@@ -120,6 +120,13 @@ export function RankTrack({ rank }) {
  * sides, else the first DFS or prediction-market provider that does.
  */
 const STAT = 'PTS';
+
+// Prediction markets price the line from what traders pay, so the line count
+// leads with them; listed in the order they win a tie.
+const MARKET_PROVIDERS = ['polymarket', 'novig', 'kalshi'];
+// Providers whose price sits on one pick, in the order they win a tie after
+// the sportsbooks.
+const PRICED_PROVIDERS = ['underdog', 'novig', 'polymarket', 'kalshi', 'dabble'];
 
 const providerRank = (provider) => {
   const market = MARKET_PROVIDERS.indexOf(provider);

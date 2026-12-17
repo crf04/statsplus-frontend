@@ -14,13 +14,11 @@ import {
   fetchMatchupSelection,
 } from './matchupApi';
 import {
-  MARKET_PROVIDERS,
   UNAVAILABLE_RELATIVE_LABEL,
   bookMark,
   bookName,
   categoryLabel,
   findDietShare,
-  formatScorePercent,
   dietBaseVolumePerGame,
   getDisplayableDietShare,
   isThinDietShare,
@@ -32,8 +30,11 @@ import { isSeasonRefusal, trailingSample, trailingSeason } from '../servingSeaso
 import { getTodaySlateDate } from '../calendarDate';
 import { EvidenceSeasonBar, SeasonRefusal, useEvidenceSeason, withSeason } from '../EvidenceSeason';
 import { seasonOfGameId } from '../gameSeason';
-import { bestPrices, formatPrice } from './linePrices';
+import { formatPrice } from './linePrices';
 import SelectionCard from './SelectionCard';
+import { quoteFor } from './quote';
+import TeamBadge from './TeamBadge';
+import { team as teamInfo } from './teams';
 import TargetCaptureModal from '../targets/TargetCaptureModal';
 import '../readings.css';
 import './MatchupDetailPage.css';
@@ -90,12 +91,9 @@ const toneClass = (value) =>
 // The game's date and tip-off read in the reader's own zone, as the
 // selection card does.
 const gameDay = (game) =>
-  new Date(game.scheduledAt).toLocaleDateString(undefined, {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
+  new Date(game.scheduledAt)
+    .toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
+    .replace(',', '');
 const clock = (iso) =>
   new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 const gameStatus = (game) =>
@@ -103,7 +101,7 @@ const gameStatus = (game) =>
     ? 'Final'
     : game.status === 'postponed'
       ? 'Postponed'
-      : `Tip-off ${clock(game.scheduledAt)}`;
+      : clock(game.scheduledAt);
 
 // A book with lines in the pool; a missing or unavailable one has none.
 const hasLines = (surface) => !['missing', 'unavailable'].includes(surface.status);
@@ -149,9 +147,9 @@ function MatchupSummary({ matchup, now }) {
     return (
       <section className="matchup-summary" aria-label="Matchup summary">
         <p>
-          {gameDay(game)} · {gameStatus(game)}.{' '}
+          {gameDay(game)} · {gameStatus(game)}{' '}
           <span>
-            Full-season defense ranks
+            · Full-season defense ranks
             {missing.length ? `; no ${listWords(missing, 'or')}.` : '.'}
           </span>
         </p>
@@ -163,10 +161,8 @@ function MatchupSummary({ matchup, now }) {
   return (
     <section className="matchup-summary" aria-label="Matchup summary">
       <p>
-        {gameDay(game)} · {gameStatus(game)}.{' '}
-        <span>
-          {books.length ? `Lines from ${listWords(books.map(bookName))}.` : 'No lines posted yet.'}
-        </span>
+        {gameDay(game)} · {gameStatus(game)}
+        {!books.length && ' · No lines yet'}
         {matchup.freshness.pool.status === 'closing' && (
           <> {getStatusPresentation('closing').currentPoolMessage}</>
         )}
@@ -183,25 +179,20 @@ function MatchupSummary({ matchup, now }) {
 
 /* --------------------------------- Rail -------------------------------- */
 
+// "Washington Wizards" → "Wizards"; two-word nicknames keep both words.
+const TWO_WORD_NICKNAMES = ['Trail Blazers'];
+const nickname = (tricode) => {
+  const name = teamInfo(tricode)?.name;
+  if (!name) return tricode;
+  return TWO_WORD_NICKNAMES.find((nick) => name.endsWith(nick)) ?? name.split(' ').at(-1);
+};
+
 // A player belongs under every market he holds a line in or has a Matchup
 // Score for: the Matchup scores markets CourtAI has no line for (statsplus#457).
 const listsUnder = (player, market) =>
   market === 'All' ||
   player.statCategories.includes(market) ||
   Object.hasOwn(player.scores, market);
-
-// A score is unavailable, not zero, when the contract could not compute it.
-// A Blend withheld alongside named missing inputs is an incomplete score, so
-// no single component may stand in for it. A defensive category from a backend
-// that predates its Blend names nothing missing, so its component is the whole
-// score.
-// The cell keeps its `thin` flag, which the rail shows as a dotted underline.
-const scoreFor = (player, stat, windowKey) => {
-  const score = player.scores[stat]?.[windowKey];
-  if (!score) return null;
-  if (score.blend === null && score.missingInputs.length > 0) return null;
-  return score.blend ?? Object.values(score.components)[0] ?? null;
-};
 
 // His season average in the stat. A backend that does not serve
 // `season_averages` still has his points, as `season_scoring`.
@@ -210,199 +201,34 @@ const seasonAverageFor = (player, stat) => {
   return Object.hasOwn(player.seasonAverages, stat) ? player.seasonAverages[stat] : null;
 };
 
-const postedLine = (player, provider, stat) => {
-  const markets = Object.hasOwn(player.lines, provider) ? player.lines[provider] : {};
-  return Object.hasOwn(markets, stat) ? markets[stat] : null;
-};
-
-/*
- * The line the row leads with: the one most sources post, counting every DFS
- * and prediction-market provider and every sportsbook that posts him in this
- * stat. A tie goes to the first source in order: Polymarket, Novig, Kalshi,
- * PrizePicks, the other providers, then the sportsbooks. A lone far rung on a
- * prediction market's ladder therefore never outvotes the books
- * (statsplus#338). No line anywhere is a null headline, never a guess.
- */
-const providerRank = (provider) => {
-  const market = MARKET_PROVIDERS.indexOf(provider);
-  if (market !== -1) return market;
-  return provider === 'prizepicks' ? MARKET_PROVIDERS.length : MARKET_PROVIDERS.length + 1;
-};
-const headlineFor = (player, stat) => {
-  const providers = Object.keys(player.provenance)
-    .filter((provider) => player.provenance[provider].includes(stat))
-    .sort((a, b) => providerRank(a) - providerRank(b))
-    .map((provider) => postedLine(player, provider, stat));
-  const books = (player.bookLines?.[stat]?.books ?? []).map((entry) => entry.line);
-  const lines = [...providers, ...books].filter((line) => line !== null);
-  const count = (line) => lines.filter((other) => other === line).length;
-  return lines.reduce(
-    (lead, line) => (lead === null || count(line) > count(lead) ? line : lead),
-    null,
-  );
-};
-
-// "Best Over −106 at Novig, best Under −102 at Novig, line 26.5"; a side no
-// source prices says so.
-const priceLabel = (best) => {
-  const side = (name, quote) =>
-    quote
-      ? `best ${name} ${formatPrice(quote.price)} at ${bookName(quote.provider)}`
-      : `no ${name} price`;
-  const label = `${side('Over', best.over)}, ${side('Under', best.under)}, line ${formatStat(best.line)}`;
-  return label.charAt(0).toUpperCase() + label.slice(1);
-};
-
-function RailPrices({ best }) {
-  const side = (letter, quote) => (
-    <span>
-      {letter} {quote ? <b>{formatPrice(quote.price)}</b> : <b>—</b>}
-      {quote && (
-        <>
-          {' '}
-          <i>{bookMark(quote.provider)}</i>
-        </>
-      )}
-    </span>
-  );
-  return (
-    <span className="rail-price" role="group" aria-label={priceLabel(best)}>
-      {best.offHeadline && (
-        <>
-          <em>books {formatStat(best.line)}</em>{' '}
-        </>
-      )}
-      {side('o', best.over)} {side('u', best.under)}
-    </span>
-  );
-}
-
-// The stat in words, for the Last 5 pill's label.
-const STAT_WORDS = {
-  PTS: 'points',
-  REB: 'rebounds',
-  AST: 'assists',
-  '3PM': 'threes made',
-  FGA: 'field goal attempts',
-  FG2A: 'two-point attempts',
-  FG3A: 'three-point attempts',
-  FGM: 'field goals made',
-  FG2M: 'two-pointers made',
-  FTA: 'free throw attempts',
-  FTM: 'free throws made',
-  PRA: 'points, rebounds and assists',
-  PA: 'points and assists',
-  PR: 'points and rebounds',
-  RA: 'rebounds and assists',
-  TOV: 'turnovers',
-  STL: 'steals',
-  BLK: 'blocks',
-  STKS: 'steals and blocks',
-};
-const statWords = (stat) => STAT_WORDS[stat] ?? categoryLabel(stat);
-
 // Game-log Line Types are market keys except 3PM, which they spell FG3M.
 const LINE_TYPE_FOR_STAT = { '3PM': 'FG3M' };
 
-// His Matchup Score beside his name: signed, toned, and underlined when thin.
-// It sits above the row's button so its label shows on hover, so a click on it
-// opens the card the way the rest of the row does.
-function RailScore({ score, onClick }) {
-  const percent = score === null ? null : formatScorePercent(score.value);
-  const label =
-    percent === null
-      ? 'Matchup Score unavailable'
-      : `Matchup Score ${percent}${score.thin ? ' · thin sample' : ''}`;
-  const tone = score === null ? 'tone-flat' : toneClass(Math.round(score.value * 100));
+// The source behind a quoted line, as its two-letter mark; its name on hover.
+function QuoteMark({ source }) {
   return (
-    <span
-      role="img"
-      aria-label={label}
-      title={label}
-      className={`rail-score ${tone}${score?.thin ? ' thin' : ''}`}
-      onClick={onClick}
-    >
-      {percent ?? '—'}
+    <i className="quote-mark" title={bookName(source)} aria-label={bookName(source)}>
+      {bookMark(source)}
+    </i>
+  );
+}
+
+// "O −137  U −110": the Over and Under of the quoted line, never mixed sources.
+function QuoteOdds({ quote }) {
+  if (quote.over === null || quote.under === null) return null;
+  return (
+    <span className="quote-odds">
+      <span>
+        O <b>{formatPrice(quote.over)}</b>
+      </span>
+      <span>
+        U <b>{formatPrice(quote.under)}</b>
+      </span>
     </span>
   );
 }
 
-const L5_SLOTS = 5;
-const L5_SLOT_WIDTH = 9;
-const L5_BAR_WIDTH = 7;
-const L5_HEIGHT = 16;
-const L5_STUB = 1.5;
-
-/*
- * His last five games as five bars against the mark (the line, or his season
- * average without one), oldest left. Games he has not played in the Evidence
- * season are grey stubs on the left; it is never topped up from another season.
- */
-function LastFivePill({ games, stat, mark, name, to }) {
-  const values = games.map((game) => game.stats[stat]);
-  const missing = L5_SLOTS - values.length;
-  const slots = [...Array(missing).fill(null), ...values];
-  const words = values.map(formatStat);
-  if (missing > 0) words.push(`${missing} ${missing === 1 ? 'game' : 'games'} not played`);
-  const top = Math.max(...values, mark ?? 0, 1) * 1.1;
-  const y = (value) => L5_HEIGHT - (value / top) * L5_HEIGHT;
-  const width = L5_SLOTS * L5_SLOT_WIDTH;
-  return (
-    <Link
-      className="rail-l5"
-      to={to}
-      aria-label={`Last 5 ${statWords(stat)}: ${words.join(', ')}. Open ${name}'s game logs.`}
-    >
-      L5
-      <svg
-        width={width}
-        height={L5_HEIGHT}
-        viewBox={`0 0 ${width} ${L5_HEIGHT}`}
-        aria-hidden="true"
-      >
-        {slots.map((value, index) =>
-          value === null ? (
-            <rect
-              key={index}
-              className="rail-l5-stub"
-              x={index * L5_SLOT_WIDTH}
-              y={L5_HEIGHT - L5_STUB}
-              width={L5_BAR_WIDTH}
-              height={L5_STUB}
-              rx="0.75"
-            />
-          ) : (
-            <rect
-              key={index}
-              className={`rail-l5-bar ${mark === null ? 'tone-flat' : toneClass(value - mark)}`}
-              x={index * L5_SLOT_WIDTH}
-              y={Math.min(y(value), L5_HEIGHT - L5_STUB)}
-              width={L5_BAR_WIDTH}
-              height={Math.max(L5_HEIGHT - y(value), L5_STUB)}
-              rx="1"
-            />
-          ),
-        )}
-        {mark !== null && (
-          <line className="rail-l5-mark" x1="0" x2={width} y1={y(mark)} y2={y(mark)} />
-        )}
-      </svg>
-      <ArrowUpRight size={12} strokeWidth={2.4} aria-hidden="true" />
-    </Link>
-  );
-}
-
-function RailRow({
-  player,
-  stat,
-  historical,
-  windowKey,
-  injury,
-  selected,
-  onSelect,
-  register,
-  season,
-}) {
+function RailRow({ player, stat, historical, injury, selected, onSelect, register, season }) {
   const serializedPlayerId = String(player.id);
   // Game Logs name the season the Matchup read, since their own default may differ,
   // and open on the stat this rail shows.
@@ -471,31 +297,9 @@ function RailRow({
     );
   }
 
-  // Before the game: his line beside his season average, or the average alone
-  // when no source posts a line; then his last five against that number.
-  const headline = headlineFor(player, stat);
-  const seasonAverage = seasonAverageFor(player, stat);
-  const mark = headline ?? seasonAverage;
-  const caption =
-    headline !== null
-      ? seasonAverage !== null
-        ? `${seasonAverage.toFixed(1)} avg`
-        : null
-      : seasonAverage !== null
-        ? 'season avg'
-        : null;
-  const best = bestPrices(player, stat, headline);
-  const prices = best && (best.over || best.under) ? <RailPrices best={best} /> : null;
-  const lastFive =
-    player.lastFiveGames && player.statCategories.includes(stat) ? (
-      <LastFivePill
-        games={player.lastFiveGames}
-        stat={stat}
-        mark={mark}
-        name={player.name}
-        to={gameLogsPath}
-      />
-    ) : null;
+  // Before the game: his name, his line and that source's Over and Under.
+  const quote = quoteFor(player, stat);
+  const headline = quote?.line ?? null;
   return (
     <article aria-label={`${player.name} player`} className={`${rowClass} rail-row-upcoming`}>
       <div className="rail-row-name">
@@ -507,93 +311,89 @@ function RailRow({
           >
             {player.name}
           </Link>
-        </h3>{' '}
-        <RailScore score={scoreFor(player, stat, windowKey)} onClick={() => onSelect(player)} />
-        {(injuryBadge || noLine) && (
-          <p>
-            {injuryBadge}
-            {noLine}
-          </p>
-        )}
+        </h3>
+        <p>
+          {injuryBadge}
+          {noLine}
+        </p>
       </div>
-      <div className="rail-row-value">
-        <b>{mark === null ? '—' : formatStat(mark)}</b>
-        {caption && <small>{caption}</small>}
+      <div className="rail-row-value line-quote">
+        {quote && <QuoteMark source={quote.source} />}
+        <b>{headline === null ? '—' : formatStat(headline)}</b>
+        {quote && <QuoteOdds quote={quote} />}
       </div>
-      {(lastFive || prices) && (
-        <div className="rail-row-foot">
-          {lastFive}
-          {prices}
-        </div>
-      )}
       {openButton}
     </article>
   );
 }
 
 /*
- * One stat at a time: the selected tab's, points on All. After the game each
- * row leads with what he did; before it, with his posted line, or his season
- * average when no source has posted a number.
+ * Both teams' players, away first, each team by season scoring, one market at
+ * a time (points on All). The team toggle narrows it to one side.
  */
+const sortBySeasonScoring = (a, b) => {
+  if ((a.seasonScoring === null) !== (b.seasonScoring === null)) {
+    return a.seasonScoring === null ? 1 : -1;
+  }
+  return (b.seasonScoring ?? 0) - (a.seasonScoring ?? 0) || a.name.localeCompare(b.name);
+};
+
 function PlayerRail({
   players,
-  teamTricode,
+  teams,
+  side,
+  onSide,
   injuries,
   historical,
   unavailableMessage,
   market,
-  windowKey,
-  targetableCount,
   selectedId,
   onSelect,
   registerTrigger,
   headingRef,
   season,
-  unscored,
 }) {
   const stat = market === 'All' ? 'PTS' : market;
   const injuryById = new Map(
     injuries.teams.flatMap((team) => team.entries).map((entry) => [entry.id, entry]),
   );
-  const scoped = players
-    .filter((player) => listsUnder(player, market))
-    .sort((a, b) => {
-      if ((a.seasonScoring === null) !== (b.seasonScoring === null)) {
-        return a.seasonScoring === null ? 1 : -1;
-      }
-      return (b.seasonScoring ?? 0) - (a.seasonScoring ?? 0) || a.name.localeCompare(b.name);
-    });
-  // A Rotation Player is listed for his minutes, not his line, so a rail that
-  // holds one is not called targetable (crf04/statsplus#459).
-  const noLineCount = players.filter((player) => player.playerSource === ROTATION_SOURCE).length;
-  const label = historical ? 'Players in game' : noLineCount ? 'Players' : 'Targetable players';
-  const count =
-    targetableCount === null
-      ? ''
-      : noLineCount
-        ? ` · ${targetableCount} with a line, ${noLineCount} without`
-        : ` · ${targetableCount} targetable returned`;
+  const shown = teams.filter((team) => side === 'both' || String(team.teamId) === side);
+  const groups = shown.map((team) => ({
+    team,
+    players: players
+      .filter((player) => player.teamId === team.teamId && listsUnder(player, market))
+      .sort(sortBySeasonScoring),
+  }));
+  const empty = groups.every((group) => group.players.length === 0);
   return (
-    <aside className="player-rail" aria-label={label}>
+    <aside className="player-rail" aria-label={historical ? 'Players in game' : 'Players'}>
       <div className="rail-heading">
-        <p className="matchup-eyebrow">
-          {label}
-          {!historical && <HelpTip tip={noLineCount ? 'matchupRailRotation' : 'matchupRail'} />}
-        </p>
         {/* Focus lands here when a closed card's own row is not on screen. */}
-        <h2 ref={headingRef} tabIndex={-1}>
-          {teamTricode ? `${teamTricode} · ` : ''}
+        <h2 ref={headingRef} tabIndex={-1} className="selection-visually-hidden">
           {categoryLabel(stat)}
         </h2>
-        <p className="rail-count">
-          {unscored ? 'By season points' : 'By season scoring'}
-          {count}
-        </p>
+        <div className="seg-control" role="group" aria-label="Players shown">
+          {[
+            { key: 'both', label: 'Both' },
+            ...teams.map((team) => ({
+              key: String(team.teamId),
+              label: team.tricode,
+            })),
+          ].map((item) => (
+            <button
+              type="button"
+              key={item.key}
+              aria-pressed={side === item.key}
+              onClick={() => onSide(item.key)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
       </div>
       {unavailableMessage ? (
         <p className="honest-empty">{unavailableMessage}</p>
-      ) : scoped.length === 0 ? (
+      ) : empty ? (
         <p className="honest-empty">
           {historical
             ? 'No participants are available for this Stat Category.'
@@ -601,19 +401,36 @@ function PlayerRail({
         </p>
       ) : (
         <div className="player-list">
-          {scoped.map((player) => (
-            <RailRow
-              key={player.id}
-              player={player}
-              stat={stat}
-              historical={historical}
-              windowKey={windowKey}
-              injury={historical ? undefined : injuryById.get(player.injuryBadgeRef)}
-              selected={selectedId === String(player.id)}
-              onSelect={onSelect}
-              register={registerTrigger}
-              season={season}
-            />
+          {groups.map(({ team, players: rows }, index) => (
+            <section
+              className="rail-team-group"
+              key={team.teamId}
+              aria-label={`${team.tricode} players`}
+              hidden={rows.length === 0}
+            >
+              {/* The team's badge stands once, over its players. */}
+              <h3 className="rail-team-head">
+                <TeamBadge tricode={team.tricode} size="sm" />
+                <span>{nickname(team.tricode)}</span>
+                {/* The column names its measure once, at the first team. */}
+                {!historical && groups.findIndex((group) => group.players.length) === index && (
+                  <small aria-hidden="true">Line</small>
+                )}
+              </h3>
+              {rows.map((player) => (
+                <RailRow
+                  key={player.id}
+                  player={player}
+                  stat={stat}
+                  historical={historical}
+                  injury={historical ? undefined : injuryById.get(player.injuryBadgeRef)}
+                  selected={selectedId === String(player.id)}
+                  onSelect={onSelect}
+                  register={registerTrigger}
+                  season={season}
+                />
+              ))}
+            </section>
           ))}
         </div>
       )}
@@ -814,9 +631,9 @@ function DefenseSheet({
   onCapture,
   unscored,
   historical,
+  defenseSwitch,
 }) {
   const inMarket = (row) => market === 'All' || row.markets.includes(market);
-  let hidden = 0;
   const sections = SHEET_BASES.filter((base) => team.defenseSheet[base]).map((base) => {
     // Play types read by points only; the possession rows repeat the same story.
     const rows = team.defenseSheet[base].filter(
@@ -855,16 +672,15 @@ function DefenseSheet({
         .filter((value) => value !== null);
       return values.length ? Math.max(...values) : null;
     };
-    const groups = groupBySlice(
+    const inView = groupBySlice(
       base,
       rows.filter((row) => row[windowKey] !== null),
-    )
-      .filter((group) => group.rows.some(inMarket))
+    ).filter((group) => group.rows.some(inMarket));
+    const groups = inView
       .filter((group) => {
         const shown = group.rows
           .filter(inMarket)
           .some((row) => Math.abs(row[windowKey].sigmaDeviation) >= deviation);
-        if (!shown) hidden += 1;
         return shown;
       })
       // Softest spot first; a slice with no league comparison reads last.
@@ -881,8 +697,10 @@ function DefenseSheet({
       missingRows,
       columns,
       groups,
+      hidden: inView.length - groups.length,
     };
   });
+  const hiddenCount = sections.reduce((total, section) => total + (section.hidden ?? 0), 0);
   const visibleCount = sections.reduce((total, section) => total + section.groups.length, 0);
   const hasNamedUnavailable = sections.some(
     (section) =>
@@ -892,13 +710,23 @@ function DefenseSheet({
   return (
     <section className="defense-sheet" aria-labelledby="defense-sheet-heading">
       <header className="sheet-heading">
-        <div className="help-tip-heading">
-          <h2 id="defense-sheet-heading">What {team.tricode} allows</h2>
-          <HelpTip tip="defenseSheet" />
+        <div className="sheet-title-row">
+          <div className="help-tip-heading">
+            <h2 id="defense-sheet-heading">What {team.tricode} allows</h2>
+            <HelpTip tip="defenseSheet" />
+          </div>
+          {defenseSwitch}
         </div>
         <p>
           Compared with the league average, softest spots first.
-          {hidden ? ` ${hidden} close to average hidden.` : ''}
+          {hiddenCount ? ` ${hiddenCount} close to average hidden.` : ''}
+        </p>
+        {/* One legend for every track on the sheet. */}
+        <p className="rank-legend" aria-hidden="true">
+          <span>Rank</span>
+          <em>1 fewest</em>
+          <i className="rank-track" />
+          <em>30 most</em>
         </p>
       </header>
       {unscored ? (
@@ -912,7 +740,7 @@ function DefenseSheet({
           <p className="honest-empty">No Defense Sheet rows match these controls.</p>
         )
       )}
-      <div className="sheet-sections">
+      <SheetColumns>
         {sections.map(({ base, availability, relevant, rows, missingRows, columns, groups }) => {
           const label = BASE_LABELS[base];
           const season = trailingSeason(
@@ -1035,17 +863,6 @@ function DefenseSheet({
                   </article>
                 );
               })}
-              {groups.length > 0 && (
-                <div className="sheet-legend" aria-hidden="true">
-                  <span />
-                  {columns.map((column) => (
-                    <span key={column}>
-                      <em>fewest</em>
-                      <em>most</em>
-                    </span>
-                  ))}
-                </div>
-              )}
               {missingRows.length > 0 && (
                 <p className="honest-empty">
                   Opponent {missingRowNames(base, rows, missingRows)} unavailable for {windowName}.
@@ -1054,8 +871,24 @@ function DefenseSheet({
             </section>
           );
         })}
-      </div>
+      </SheetColumns>
     </section>
+  );
+}
+
+// Play types on the left, every other base stacked on the right; a narrow
+// column, or a sheet with only one side, reads as one column.
+function SheetColumns({ children }) {
+  const shown = children.filter(Boolean);
+  const left = shown.filter((node) => node.key === 'playTypes');
+  const right = shown.filter((node) => node.key !== 'playTypes');
+  return (
+    <div
+      className={`sheet-sections sheet-columns${left.length && right.length ? ' is-split' : ''}`}
+    >
+      {left.length > 0 && <div className="sheet-column">{left}</div>}
+      {right.length > 0 && <div className="sheet-column">{right}</div>}
+    </div>
   );
 }
 
@@ -1092,8 +925,7 @@ function InjuryReport({ injuries, now }) {
         onClick={() => setOpen(!open)}
       >
         <span>Injuries · {summary}</span>
-        <span className="injury-line-action">
-          {open ? 'Hide' : 'Show'}
+        <span className="injury-line-action" aria-label={open ? 'Hide names' : 'Show names'}>
           <ChevronDown size={13} strokeWidth={2.4} aria-hidden="true" />
         </span>
       </button>
@@ -1103,7 +935,7 @@ function InjuryReport({ injuries, now }) {
             .filter((team) => team.entries.length)
             .map((team) => (
               <p key={team.tricode}>
-                <b>{team.tricode}</b>
+                <b className="tricode">{team.tricode}</b>
                 {byInjuryStatus(team.entries.map(injuryStatus)).map((status) => (
                   <span key={status}>
                     <em className={`injury-status-${status.toLowerCase().replace(/\W+/g, '-')}`}>
@@ -1129,30 +961,175 @@ function InjuryReport({ injuries, now }) {
   );
 }
 
-// Away first, then home, so the tabs read the same way as the title.
-function TeamTabs({ matchup, defenseTeam, onSelect }) {
-  const tabs = [matchup.game.away, matchup.game.home]
+// The sheet reads one defense; picking a player turns it to his opponent's.
+function DefenseSwitch({ matchup, defenseTeam, onSelect }) {
+  const teams = [matchup.game.away, matchup.game.home]
     .map((side) => matchup.teams.find((team) => team.teamId === side.teamId))
     .filter(Boolean);
   return (
-    <div className="team-tabs" role="group" aria-label="Defense team">
-      {tabs.map((team) => {
-        const opponent = matchup.teams.find((other) => other.teamId !== team.teamId);
-        return (
+    <div className="seg-control defense-switch" role="group" aria-label="Defense team">
+      <span className="seg-label" aria-hidden="true">
+        Defense
+      </span>
+      {teams.map((team) => (
+        <button
+          type="button"
+          key={team.teamId}
+          aria-label={`${team.tricode} defense`}
+          aria-pressed={team.teamId === defenseTeam.teamId}
+          onClick={() => onSelect(team.teamId)}
+        >
+          {team.tricode}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* ---------------------------- Market control --------------------------- */
+
+const MARKET_KEY = 'courtai:matchups-market';
+const readStoredMarket = () => {
+  try {
+    return window.localStorage.getItem(MARKET_KEY);
+  } catch {
+    return null;
+  }
+};
+const storeMarket = (market) => {
+  try {
+    window.localStorage.setItem(MARKET_KEY, market);
+  } catch {
+    // Private windows refuse storage; the pick still holds for this page.
+  }
+};
+const PRIMARY_MARKETS = ['PTS', 'REB', 'AST', '3PM'];
+const MORE_GROUPS = [
+  { label: 'Defense', items: ['STL', 'BLK', 'TOV'] },
+  { label: 'Shooting', items: ['FGA', 'FGM', 'FG2A', 'FG2M', 'FG3A', 'FTA', 'FTM'] },
+  { label: 'Combos', items: ['PR', 'PA', 'RA', 'PRA', 'STKS'] },
+];
+
+/*
+ * PTS REB AST 3PM, then More with every other market the game has. A market
+ * picked from More stands as a fifth button until another is picked.
+ */
+function MarketControl({ markets, market, onPick, label }) {
+  const [open, setOpen] = useState(false);
+  const wrap = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = (event) => {
+      if (event.type === 'keydown' ? event.key === 'Escape' : !wrap.current?.contains(event.target))
+        setOpen(false);
+    };
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', close);
+    };
+  }, [open]);
+  const listed = new Set([...PRIMARY_MARKETS, ...MORE_GROUPS.flatMap((group) => group.items)]);
+  const others = markets.filter((item) => item !== 'All' && !listed.has(item));
+  const groups = [
+    ...MORE_GROUPS.map((group) => ({
+      ...group,
+      items: group.items.filter((item) => markets.includes(item)),
+    })),
+    { label: 'Other', items: others },
+    { label: 'Every market', items: markets.includes('All') ? ['All'] : [] },
+  ].filter((group) => group.items.length);
+  const primary = PRIMARY_MARKETS.filter((item) => markets.includes(item));
+  const buttons = primary.includes(market) ? primary : [...primary, market];
+  const pick = (item) => {
+    onPick(item);
+    setOpen(false);
+  };
+  return (
+    <div className="market-control" ref={wrap}>
+      <div className="seg-control market-control-seg" role="group" aria-label={label}>
+        {buttons.map((item) => (
           <button
             type="button"
-            key={team.teamId}
-            aria-pressed={team.teamId === defenseTeam.teamId}
-            onClick={() => onSelect(team.teamId)}
+            key={item}
+            aria-pressed={market === item}
+            aria-label={categoryLabel(item)}
+            title={categoryLabel(item)}
+            onClick={() => pick(item)}
           >
-            <span className="team-tab-name">
-              {team.tricode} <small>defense</small>
-            </span>
-            {opponent && <span className="team-tab-sub">vs {opponent.tricode} players</span>}
+            {item}
           </button>
-        );
-      })}
+        ))}
+        {groups.length > 0 && (
+          <button
+            type="button"
+            className="market-more"
+            aria-expanded={open}
+            aria-controls="market-more-menu"
+            onClick={() => setOpen(!open)}
+          >
+            More
+            <ChevronDown size={13} strokeWidth={2.4} aria-hidden="true" />
+          </button>
+        )}
+      </div>
+      {open && (
+        <div className="market-more-menu" id="market-more-menu">
+          {groups.map((group) => (
+            <div key={group.label} role="group" aria-label={group.label}>
+              <span>{group.label}</span>
+              {group.items.map((item) => (
+                <button
+                  type="button"
+                  key={item}
+                  aria-pressed={market === item}
+                  aria-label={categoryLabel(item)}
+                  title={categoryLabel(item)}
+                  onClick={() => pick(item)}
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
+  );
+}
+
+/* The card's lead: his line with that source's Over and Under, then his
+   average. The whole lead opens every source's odds directly beneath it. */
+function CardLead({ player, stat, odds }) {
+  const quote = quoteFor(player, stat);
+  const average = seasonAverageFor(player, stat);
+  const content = (
+    <>
+      <b>{quote ? formatStat(quote.line) : '—'}</b>
+      {quote && <QuoteOdds quote={quote} />}
+      {quote && <QuoteMark source={quote.source} />}
+      <small>
+        {quote ? stat : 'no line'}
+        {average !== null && ` · ${average.toFixed(1)} avg`}
+      </small>
+    </>
+  );
+  if (!odds || odds.count === 0) return <div className="card-lead-line line-quote">{content}</div>;
+  return (
+    <button
+      type="button"
+      className="card-lead-line line-quote odds-trigger"
+      aria-expanded={odds.open}
+      aria-controls={odds.open ? odds.controls : undefined}
+      onClick={odds.onToggle}
+    >
+      {content}
+      <span className="odds-cue">
+        {odds.count} {odds.count === 1 ? 'source' : 'sources'}
+        <ChevronDown size={16} strokeWidth={2.2} aria-hidden="true" />
+      </span>
+    </button>
   );
 }
 
@@ -1171,7 +1148,7 @@ function Detail({ matchup, gameId, evidence }) {
     WINDOWS.find((item) => item.key === searchParams.get('window'))?.key ?? 'season';
   const deviation =
     DEVIATIONS.find((item) => String(item.value) === searchParams.get('deviation'))?.value ?? 1;
-  const chosenMarket = searchParams.get('stat');
+  const [chosenMarket, setChosenMarket] = useState(readStoredMarket);
   const selectedId = searchParams.get('player');
   const selectionTriggers = useRef(new Map());
   const previousSelectedId = useRef(null);
@@ -1183,6 +1160,14 @@ function Detail({ matchup, gameId, evidence }) {
     error: null,
   });
   const [capture, setCapture] = useState(null);
+  // With a player open, the right column shows him or the defense he faces.
+  const [sideView, setSideView] = useState('player');
+  useEffect(() => setSideView('player'), [selectedId]);
+  const orderedTeams = [matchup.game.away, matchup.game.home]
+    .map((side) => matchup.teams.find((team) => team.teamId === side.teamId))
+    .filter(Boolean);
+  const sideParam = searchParams.get('side');
+  const side = orderedTeams.some((team) => String(team.teamId) === sideParam) ? sideParam : 'both';
   const opposingTeam = matchup.teams.find((team) => team.teamId !== defenseTeam.teamId);
   const opposingTeamId = opposingTeam?.teamId;
   const experienceMode = matchup.experience.mode;
@@ -1200,34 +1185,31 @@ function Detail({ matchup, gameId, evidence }) {
   // The Matchup Selection answers only for the Player Pool, so a Rotation
   // Player's card has no games-vs-opponent log to load.
   const noSelection = selectedPlayer?.playerSource === ROTATION_SOURCE;
-  const opposingPlayers = useMemo(
-    () =>
-      participantsAvailable
-        ? matchup.players.filter((player) => player.teamId === opposingTeamId)
-        : [],
-    [matchup.players, opposingTeamId, participantsAvailable],
+  const allPlayers = useMemo(
+    () => (participantsAvailable ? matchup.players : []),
+    [matchup.players, participantsAvailable],
   );
-  const opposingGameTeam = [matchup.game.away, matchup.game.home].find(
-    (team) => team.teamId === opposingTeamId,
+  const opposingPlayers = useMemo(
+    () => allPlayers.filter((player) => player.teamId === opposingTeamId),
+    [allPlayers, opposingTeamId],
   );
   const markets = useMemo(
     () => [
       'All',
       ...orderCategories([
         ...new Set(
-          opposingPlayers.flatMap((player) => [
-            ...player.statCategories,
-            ...Object.keys(player.scores),
-          ]),
+          allPlayers.flatMap((player) => [...player.statCategories, ...Object.keys(player.scores)]),
         ),
       ]),
     ],
-    [opposingPlayers],
+    [allPlayers],
   );
-  // The page opens on points when the players on the sheet's other side have
-  // points, and the rail reads the same stat the sheet is filtered to.
-  // A chosen stat the other side does not have falls back the same way.
+  // The market is remembered across games; one this game lacks falls back to points.
   const market = markets.includes(chosenMarket) ? chosenMarket : openingMarket(markets);
+  const pickMarket = (item) => {
+    setChosenMarket(item);
+    storeMarket(item);
+  };
   // The decoder drops the score of a category with no Matchup Score.
   const unscoredMarket = opposingPlayers.some(
     (player) => player.statCategories.includes(market) && !Object.hasOwn(player.scores, market),
@@ -1282,12 +1264,21 @@ function Detail({ matchup, gameId, evidence }) {
     }
     previousSelectedId.current = selectedId;
   }, [selectedId]);
-  const updateSelectedPlayer = (playerId) => {
-    const serializedPlayerId = playerId === null ? null : String(playerId);
-    if (serializedPlayerId === selectedId) return;
+  // Opening a player also turns the sheet to the defense he faces.
+  const updateSelectedPlayer = (player, extra = {}) => {
+    const serializedPlayerId = player === null ? null : String(player.id);
+    if (serializedPlayerId === selectedId && !Object.keys(extra).length) return;
     const next = new URLSearchParams(searchParams);
-    if (serializedPlayerId) next.set('player', serializedPlayerId);
-    else next.delete('player');
+    if (serializedPlayerId) {
+      next.set('player', serializedPlayerId);
+      const opponent = matchup.teams.find((team) => team.teamId !== player.teamId);
+      if (opponent && opponent.teamId !== initialTeam.teamId)
+        next.set('team', String(opponent.teamId));
+      else next.delete('team');
+    } else next.delete('player');
+    Object.entries(extra).forEach(([param, value]) =>
+      value === null ? next.delete(param) : next.set(param, value),
+    );
     setSearchParams(next, { replace: false });
   };
   // Settings replace the current entry, so Back from Game Logs returns to them
@@ -1302,12 +1293,62 @@ function Detail({ matchup, gameId, evidence }) {
       },
       { replace: true },
     );
+  const facing = selectedPlayer
+    ? matchup.teams.find((team) => team.teamId !== selectedPlayer.teamId)
+    : null;
+  // The Defense tab reads the defense he faces, whichever the switch last showed.
+  const showSide = (view) => {
+    if (view === 'defense' && facing && facing.teamId !== defenseTeam.teamId)
+      updateSetting('team', facing.teamId, initialTeam.teamId);
+    setSideView(view);
+  };
+  const defenseSheet = (
+    <>
+      {/* A historical Defense Sheet is governed by its own Surface
+          availability, so the generic legacy stats marker never suppresses
+          it. The live journey keeps the gate it has always had. */}
+      {!historical && matchup.freshness.stats.status === 'missing' ? (
+        <section className="defense-sheet" aria-labelledby="defense-sheet-heading">
+          <h2 id="defense-sheet-heading">What {defenseTeam.tricode} allows</h2>
+          <p className="honest-empty">Defense Sheet unavailable because stats are missing.</p>
+        </section>
+      ) : (
+        <DefenseSheet
+          team={defenseTeam}
+          players={opposingPlayers}
+          market={market}
+          windowKey={windowKey}
+          deviation={deviation}
+          selectedPlayer={selectedPlayer?.teamId !== defenseTeam.teamId ? selectedPlayer : null}
+          surfaceAvailability={matchup.league.surfaceAvailability}
+          windowName={windowName}
+          windowSection={sections?.[WINDOW_SECTIONS[windowKey]]}
+          // The season the Matchup reads as its own: an explicit Evidence
+          // season, else the Published Season. A section serving another
+          // while its family trails is badged.
+          readSeason={matchup.seasonContext?.selectedSeason ?? matchup.asOfSeason}
+          trailing={matchup.trailing}
+          seasonContext={matchup.seasonContext}
+          onCapture={setCapture}
+          unscored={unscoredMarket}
+          historical={historical}
+          defenseSwitch={
+            <DefenseSwitch
+              matchup={matchup}
+              defenseTeam={defenseTeam}
+              onSelect={(teamId) => updateSetting('team', teamId, initialTeam.teamId)}
+            />
+          }
+        />
+      )}
+    </>
+  );
   const registerTrigger = (playerId, node) => {
     if (node) selectionTriggers.current.set(playerId, node);
     else selectionTriggers.current.delete(playerId);
   };
   return (
-    <>
+    <div className="matchup-detail">
       <header className="matchup-heading">
         <div>
           <Link
@@ -1316,14 +1357,15 @@ function Detail({ matchup, gameId, evidence }) {
               evidence.linked,
             )}
           >
-            ← Back to slate
+            ← Slate
           </Link>
-          <p className="matchup-eyebrow">
-            Matchup
-            <HelpTip tip="matchupPage" />
-          </p>
-          <h1>
-            {matchup.game.away.tricode} @ {matchup.game.home.tricode}
+          <h1
+            className="matchup-title"
+            aria-label={`${matchup.game.away.tricode} @ ${matchup.game.home.tricode}`}
+          >
+            <TeamBadge tricode={matchup.game.away.tricode} size="md" />
+            <span aria-hidden="true">@</span>
+            <TeamBadge tricode={matchup.game.home.tricode} size="md" />
           </h1>
         </div>
         <MatchupSummary matchup={matchup} now={now} />
@@ -1338,103 +1380,72 @@ function Detail({ matchup, gameId, evidence }) {
           Preseason matchup — current-season samples may be limited.
         </p>
       )}
-      <div className="detail-grid">
-        <div className="matchup-sidebar">
-          {/* An injury report nobody has is named in the summary sentence. */}
-          {injuriesAvailable && <InjuryReport injuries={matchup.injuries} now={now} />}
-          <TeamTabs
-            matchup={matchup}
-            defenseTeam={defenseTeam}
-            onSelect={(teamId) => updateSetting('team', teamId, initialTeam.teamId)}
-          />
+      {/* An injury report nobody has is named in the summary sentence. */}
+      {injuriesAvailable && <InjuryReport injuries={matchup.injuries} now={now} />}
+      <section className="matchup-controls" aria-label="Market and window">
+        <MarketControl
+          markets={markets}
+          market={market}
+          onPick={pickMarket}
+          label={historical ? 'Stat category' : 'Market'}
+        />
+        <div className="matchup-filters">
+          <div className="seg-control" role="group" aria-label="Stat window">
+            {windows.map((item) => (
+              <button
+                type="button"
+                aria-pressed={windowKey === item.key}
+                disabled={item.key === 'last15' && last15Blocked}
+                title={
+                  item.key === 'last15' && last15Blocked ? sectionReason(last15Section) : item.label
+                }
+                key={item.key}
+                onClick={() => updateSetting('window', item.key, 'season')}
+              >
+                {item.key === 'last15' ? `L${item.label.replace('Last ', '')}` : item.label}
+              </button>
+            ))}
+          </div>
+          <div className="seg-control sigma-filter" role="group" aria-label="Deviation filter">
+            <span className="seg-label" aria-hidden="true">
+              Sheet
+            </span>
+            {DEVIATIONS.map((item) => (
+              <button
+                type="button"
+                aria-pressed={deviation === item.value}
+                aria-label={item.label}
+                title={item.label}
+                key={item.value}
+                onClick={() => updateSetting('deviation', item.value, 1)}
+              >
+                {item.value === 0 ? 'All' : `${item.value}σ`}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+      <div className="matchup-grid">
+        <div className="matchup-main">
           <PlayerRail
-            players={opposingPlayers}
-            teamTricode={opposingTeam?.tricode}
+            players={allPlayers}
+            teams={orderedTeams}
+            side={side}
+            onSide={(value) => updateSetting('side', value, 'both')}
             injuries={matchup.injuries}
             historical={historical}
             unavailableMessage={
               historical && !participantsAvailable ? sectionReason(sections.participants) : null
             }
             market={market}
-            windowKey={windowKey}
-            targetableCount={
-              !historical && poolAvailable
-                ? (opposingGameTeam?.targetablePlayerCount ?? null)
-                : null
-            }
             selectedId={selectedId}
-            onSelect={(player) => updateSelectedPlayer(player.id)}
+            onSelect={(player) => updateSelectedPlayer(player)}
             registerTrigger={registerTrigger}
             headingRef={railHeading}
             season={season ?? matchup.asOfSeason ?? evidence.defaultSeason}
-            unscored={unscoredMarket}
           />
         </div>
-        <div className="matchup-workspace">
-          <section className="detail-controls" aria-label="Defense Sheet controls">
-            <div className="control-row">
-              <div className="control-group">
-                <span className="control-label">
-                  <span aria-hidden="true">Window</span>
-                  <HelpTip tip="matchupWindow" />
-                </span>
-                <div className="segmented" role="group" aria-label="Stat window">
-                  {windows.map((item) => (
-                    <button
-                      type="button"
-                      aria-pressed={windowKey === item.key}
-                      disabled={item.key === 'last15' && last15Blocked}
-                      title={
-                        item.key === 'last15' && last15Blocked
-                          ? sectionReason(last15Section)
-                          : undefined
-                      }
-                      key={item.key}
-                      onClick={() => updateSetting('window', item.key, 'season')}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="control-group">
-                <span className="control-label">
-                  <span aria-hidden="true">Show</span>
-                  <HelpTip tip="matchupShow" />
-                </span>
-                <div className="segmented" role="group" aria-label="Deviation filter">
-                  {DEVIATIONS.map((item) => (
-                    <button
-                      type="button"
-                      aria-pressed={deviation === item.value}
-                      key={item.value}
-                      onClick={() => updateSetting('deviation', item.value, 1)}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-            <div
-              className="market-tabs"
-              role="group"
-              aria-label={historical ? 'Stat category' : 'Market'}
-            >
-              {markets.map((item) => (
-                <button
-                  type="button"
-                  aria-pressed={market === item}
-                  aria-label={categoryLabel(item)}
-                  title={categoryLabel(item)}
-                  key={item}
-                  onClick={() => updateSetting('stat', item, openingMarket(markets))}
-                >
-                  {item}
-                </button>
-              ))}
-            </div>
-          </section>
+        <div className="matchup-side">
           {selectedId && !selectedPlayer && (
             <p role="alert" className="selection-card">
               That player is not available in this matchup.
@@ -1457,41 +1468,21 @@ function Detail({ matchup, gameId, evidence }) {
               windowName={windowName}
               response={matchup.response}
               sheetMarket={market}
-              whyRelevant={selectedPlayer.teamId !== defenseTeam.teamId}
               historical={historical}
+              season={season ?? matchup.asOfSeason ?? evidence.defaultSeason}
+              renderLead={(stat, odds) => (
+                <CardLead player={selectedPlayer} stat={stat} odds={odds} />
+              )}
               onClose={() => updateSelectedPlayer(null)}
+              view={sideView}
+              onView={showSide}
+              defense={sideView === 'defense' ? defenseSheet : null}
             />
           )}
-          {/* A historical Defense Sheet is governed by its own Surface
-              availability, so the generic legacy stats marker never suppresses
-              it. The live journey keeps the gate it has always had. */}
-          {!historical && matchup.freshness.stats.status === 'missing' ? (
-            <section className="defense-sheet" aria-labelledby="defense-sheet-heading">
-              <h2 id="defense-sheet-heading">What {defenseTeam.tricode} allows</h2>
-              <p className="honest-empty">Defense Sheet unavailable because stats are missing.</p>
-            </section>
-          ) : (
-            <DefenseSheet
-              team={defenseTeam}
-              players={opposingPlayers}
-              market={market}
-              windowKey={windowKey}
-              deviation={deviation}
-              selectedPlayer={selectedPlayer?.teamId !== defenseTeam.teamId ? selectedPlayer : null}
-              surfaceAvailability={matchup.league.surfaceAvailability}
-              windowName={windowName}
-              windowSection={sections?.[WINDOW_SECTIONS[windowKey]]}
-              // The season the Matchup reads as its own: an explicit Evidence
-              // season, else the Published Season. A section serving another
-              // while its family trails is badged.
-              readSeason={matchup.seasonContext?.selectedSeason ?? matchup.asOfSeason}
-              trailing={matchup.trailing}
-              seasonContext={matchup.seasonContext}
-              onCapture={setCapture}
-              unscored={unscoredMarket}
-              historical={historical}
-            />
-          )}
+          {/* On desktop the card stands in for the sheet while it is open. */}
+          <div className={`matchup-sheet-slot${selectedPlayer ? ' is-covered' : ''}`}>
+            {(!selectedPlayer || sideView === 'player') && defenseSheet}
+          </div>
         </div>
       </div>
       {/* The capture's Lab reads the season this Matchup's evidence is for,
@@ -1504,7 +1495,7 @@ function Detail({ matchup, gameId, evidence }) {
         }}
         onHide={() => setCapture(null)}
       />
-    </>
+    </div>
   );
 }
 

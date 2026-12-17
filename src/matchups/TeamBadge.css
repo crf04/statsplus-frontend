@@ -4,10 +4,10 @@
   justify-content: center;
   box-sizing: border-box;
   border-radius: 4px;
-  background: var(--team, #555);
+  background: var(--team, var(--ct-x-555555));
   /* Near-black team colours (BKN, SAS) still need an edge on the dark theme. */
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
-  color: #fff;
+  box-shadow: inset 0 0 0 1px var(--ct-overlay-fg-14);
+  color: var(--ct-on-ffffff);
   font-family: var(--ct-mono);
   font-weight: 700;
   letter-spacing: 0.02em;

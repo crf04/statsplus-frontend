@@ -1,15 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Modal } from 'react-bootstrap';
-import { bookMark, bookName, categoryLabel, orderCategories } from './displayConfig';
-import { bestSides, staleLabel } from './linePrices';
-import { ROTATION_SOURCE } from './matchupApi';
+import { bookName, categoryLabel, orderCategories } from './displayConfig';
+import { staleLabel } from './linePrices';
 import ErrorMessage from '../feedback/ErrorMessage';
-import { useFeedback } from '../feedback/useFeedback';
 import HelpTip from '../help/HelpTip';
 import { MarketReading, ScorePill, tone } from '../profileMatchup/ProfileMatchupCard';
 import { readMatchup, scoreText } from '../profileMatchup/matchupReading';
+import TeamBadge from './TeamBadge';
+import GameLogBars from './GameLogBars';
+import { quoteFor } from './quote';
 
-const BOOKS_SHOWN = 4;
 const WINDOW_LABELS = { season: 'Season', last15: 'Last 15' };
 const RESPONSE_WINDOWS = { season: 'season', last15: 'last_15' };
 
@@ -18,19 +17,6 @@ const signClass = (value) => {
   if (value > 0) return 'delta-up';
   if (value < 0) return 'delta-down';
   return 'delta-flat';
-};
-
-// The tip time is the schedule's own time in the reader's zone.
-const gameWhen = (game) => {
-  const when = new Date(game.scheduledAt);
-  if (Number.isNaN(when.getTime())) return null;
-  const day = when.toLocaleDateString(undefined, {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  });
-  const time = when.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-  return `${day}, ${time}`;
 };
 
 const formatPrice = (price) => (price === null ? '—' : price > 0 ? `+${price}` : `${price}`);
@@ -44,18 +30,15 @@ const asOfTime = (stamp) => {
   });
 };
 
-// Every app and market that numbers the stat, priced or not, then every
-// sportsbook quoting it. The rail shows one line, so this is where the others
-// are read. The best price is the backend's call (books on equal lines only),
-// never a stale book's. This table only marks it, with a star as well as
-// weight so colour is not the only signal.
+// Every app and market that numbers the stat, then every sportsbook quoting
+// it: the rail shows one line, so this is where the others are read.
 const APP_ORDER = ['prizepicks', 'underdog', 'dabble', 'novig', 'kalshi', 'polymarket'];
 const SOURCES = [
   { source: 'app', label: 'Apps' },
   { source: 'book', label: 'Sportsbooks' },
 ];
 
-const lineRows = (player, market) => [
+export const lineRows = (player, market) => [
   ...Object.keys(player.lines ?? {})
     .filter((provider) => typeof player.lines[provider]?.[market] === 'number')
     .sort((a, b) => {
@@ -69,95 +52,105 @@ const lineRows = (player, market) => [
       line: player.lines[provider][market],
       over: player.linePrices?.[provider]?.[market]?.over ?? null,
       under: player.linePrices?.[provider]?.[market]?.under ?? null,
-      best: { over: false, under: false },
     })),
   ...(player.bookLines?.[market]?.books ?? []).map((entry) => ({
     source: 'book',
     name: entry.book,
     line: entry.line,
-    over: entry.over,
-    under: entry.under,
-    best: bestSides(entry),
-    stale: entry.stale && staleLabel(entry.updatedAt),
+    over: entry.over ?? null,
+    under: entry.under ?? null,
+    stale: entry.stale ? staleLabel(entry.updatedAt) : null,
   })),
 ];
 
-function Lines({ market, rows, quote, noLine }) {
-  const [expanded, setExpanded] = useState(false);
+// The line most sources post (a tie goes to the headline line), and the
+// highest Over and Under on it. Other lines and stale quotes are never "best".
+export const bestOnLine = (rows, headline) => {
+  const counts = new Map();
+  for (const row of rows)
+    if (Number.isFinite(row.line)) counts.set(row.line, (counts.get(row.line) ?? 0) + 1);
+  let line = null;
+  for (const [value, count] of counts) {
+    const lead = line === null ? 0 : counts.get(line);
+    if (count > lead || (count === lead && value === headline)) line = value;
+  }
+  const eligible = rows.filter((row) => row.line === line && !row.stale);
+  const top = (side) => {
+    const prices = eligible.map((row) => row[side]).filter((price) => price !== null);
+    return prices.length ? Math.max(...prices) : null;
+  };
+  return { line, over: top('over'), under: top('under') };
+};
+
+// Every source's line and prices, BestBook style, opened from the lead.
+function OddsTable({ id, market, rows, best, asOf, closing }) {
   const books = rows.filter((row) => row.source === 'book').length;
-  const hidden = books - BOOKS_SHOWN;
-  const time = asOfTime(quote?.asOf);
-  const price = (value, best) => (
-    <td className={best ? 'book-best' : undefined}>
-      {formatPrice(value)}
-      {best && (
-        <span role="img" aria-label="best price">
-          {' '}
-          ★
-        </span>
-      )}
-    </td>
-  );
+  const time = asOfTime(asOf);
+  const price = (row, side) => {
+    const isBest =
+      row.line === best.line && !row.stale && row[side] !== null && row[side] === best[side];
+    return (
+      <td className={isBest ? 'odds-best' : undefined}>
+        {formatPrice(row[side])}
+        {isBest && <span className="selection-visually-hidden"> best {side}</span>}
+      </td>
+    );
+  };
   return (
-    <section className="selection-panel selection-panel-books" aria-label="Lines">
-      <h3>
-        Lines · {market}
-        <span className="book-stamp">
-          {/* The stamp dates the sportsbook quote, so apps alone carry none. */}
-          {books > 0 && (quote.closing ? 'Closing' : time && `as of ${time}`)}
-        </span>
-      </h3>
-      {noLine && <p className="honest-empty">No line in CourtAI’s books.</p>}
-      {rows.length > 0 && (
-        <div className="selection-table-wrap">
-          <table aria-label={`${market} lines`} className="selection-books">
-            <thead>
-              <tr>
-                <th scope="col">Source</th>
-                <th scope="col">Line</th>
-                <th scope="col">Over</th>
-                <th scope="col">Under</th>
+    <div className="odds-panel" id={id}>
+      <table aria-label={`${market} odds by source`} className="odds-table">
+        <thead>
+          <tr>
+            <th scope="col">Book</th>
+            <th scope="col">Line</th>
+            <th scope="col">Over</th>
+            <th scope="col">Under</th>
+          </tr>
+        </thead>
+        {SOURCES.map(({ source, label }) => {
+          const group = rows.filter((row) => row.source === source);
+          if (group.length === 0) return null;
+          return (
+            <tbody key={source}>
+              <tr className="odds-group">
+                <th scope="colgroup" colSpan={4}>
+                  {label}
+                </th>
               </tr>
-            </thead>
-            {SOURCES.map(({ source, label }) => {
-              const group = rows.filter((row) => row.source === source);
-              if (group.length === 0) return null;
-              const visible = source === 'book' && !expanded ? group.slice(0, BOOKS_SHOWN) : group;
-              return (
-                <tbody key={source}>
-                  <tr className="selection-books-group">
-                    <th scope="colgroup" colSpan={4}>
-                      {label}
-                    </th>
-                  </tr>
-                  {visible.map((row) => (
-                    <tr key={row.name}>
-                      <th scope="row">
-                        {bookName(row.name)}
-                        {row.stale && <small className="book-stale"> {row.stale}</small>}
-                      </th>
-                      <td>{row.line}</td>
-                      {price(row.over, row.best.over)}
-                      {price(row.under, row.best.under)}
-                    </tr>
-                  ))}
-                </tbody>
-              );
-            })}
-          </table>
-        </div>
-      )}
-      {hidden > 0 && (
-        <button
-          type="button"
-          className="book-more"
-          aria-expanded={expanded}
-          onClick={() => setExpanded(!expanded)}
-        >
-          {expanded ? 'Show fewer' : `+${hidden} more`}
-        </button>
-      )}
-    </section>
+              {group.map((row) => (
+                <tr key={`${source}:${row.name}`} className={row.stale ? 'odds-stale' : undefined}>
+                  <th scope="row">
+                    {bookName(row.name)}
+                    {row.stale && <small> {row.stale}</small>}
+                  </th>
+                  <td>
+                    {row.line === best.line ? (
+                      row.line
+                    ) : (
+                      <span
+                        className="odds-other-line"
+                        title="A different line: its prices are not compared"
+                      >
+                        {row.line}
+                        <span className="selection-visually-hidden"> (different line)</span>
+                      </span>
+                    )}
+                  </td>
+                  {price(row, 'over')}
+                  {price(row, 'under')}
+                </tr>
+              ))}
+            </tbody>
+          );
+        })}
+      </table>
+      <div className="odds-foot">
+        {/* The stamp dates the sportsbook quotes, so apps alone carry none. */}
+        {books > 0 && (closing || time) && (
+          <small>{closing ? 'Closing prices' : `As of ${time}`}</small>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -217,7 +210,7 @@ function StatStrip({ player, categories, reading, windowName, activeStat, onPick
   return (
     <div className="selection-strip" role="group" aria-label="Selection log stat">
       <div className="selection-strip-tile selection-strip-minutes">
-        <span>{line ? 'MIN' : 'MIN, last 10'}</span>
+        <span>MIN</span>
         <b>
           {line
             ? line.minutes.toFixed(1)
@@ -228,12 +221,6 @@ function StatStrip({ player, categories, reading, windowName, activeStat, onPick
         </b>
       </div>
       {categories.map((category) => {
-        const providers = line
-          ? []
-          : Object.entries(player.provenance)
-              .filter(([, markets]) => markets.includes(category))
-              .map(([provider]) => provider);
-        const books = providers.map(bookMark);
         return (
           <button
             type="button"
@@ -248,27 +235,9 @@ function StatStrip({ player, categories, reading, windowName, activeStat, onPick
             {line ? (
               <b id={`selection-strip-${category}`}>{line.stats[category]?.toFixed(1) ?? '—'}</b>
             ) : (
-              <b className="selection-strip-books">
-                <span className="selection-visually-hidden" id={`selection-strip-${category}`}>
-                  {providers.length
-                    ? `Posted by ${providers.map(bookName).join(' and ')}`
-                    : player.bookLines?.[category]
-                      ? 'Quoted by sportsbooks only'
-                      : 'Not posted'}
-                </span>
-                {(books.length || !player.bookLines?.[category]
-                  ? books
-                  : player.bookLines[category].books.map((entry) => bookMark(entry.book))
-                ).map((mark) => (
-                  <i key={mark} aria-hidden="true">
-                    {mark}
-                  </i>
-                ))}
-                {!books.length && !player.bookLines?.[category] && (
-                  <em className="selection-strip-no-line" aria-hidden="true">
-                    no line
-                  </em>
-                )}
+              // The market’s line, never the books that post it.
+              <b className="strip-line" id={`selection-strip-${category}`}>
+                {quoteFor(player, category)?.line ?? '—'}
               </b>
             )}
             <StripScore
@@ -283,57 +252,58 @@ function StatStrip({ player, categories, reading, windowName, activeStat, onPick
   );
 }
 
+// Games vs this opponent as one line; the games themselves fold beneath it.
 function OpponentLog({ table, market, excludesFocalGame }) {
   const games = table.rows.filter((row) => !row.average);
   const average = table.rows.find((row) => row.average);
   if (games.length === 0) {
-    return <p className="honest-empty">No games vs this opponent data is available.</p>;
+    return <p className="h2h-line">No games vs this opponent yet.</p>;
   }
   const opponent = games[0].matchup.replace(/^.*(?:vs\.|@)\s*/, '');
   return (
-    <>
-      {average && (
-        <p className="selection-average">
-          <b>{average.stats[market].toFixed(1)}</b>
+    <details className="h2h-games">
+      <summary className="h2h-line">
+        <span>
+          vs <b className="tricode">{opponent}</b> · {games.length}{' '}
+          {games.length === 1 ? 'game' : 'games'}
+          {excludesFocalGame ? ' before this one' : ''}
+        </span>
+        {average && (
           <span>
-            {market} avg <em>in {average.minutes.toFixed(1)} min</em>
+            <b>{average.stats[market].toFixed(1)}</b> {market} in {average.minutes.toFixed(1)} min
+            <span className={signClass(average.deltas[market])}>
+              {' '}
+              {formatDelta(average.deltas[market])}/min
+            </span>
           </span>
-          <span className={signClass(average.deltas[market])}>
-            {formatDelta(average.deltas[market])} /min
+        )}
+        {table.thin && (
+          <span className="thin-flag" title="Thin sample: interpret cautiously">
+            thin
           </span>
-        </p>
-      )}
-      <p className="selection-log-kicker">
-        vs {opponent}, {games.length} {games.length === 1 ? 'game' : 'games'}
-        {excludesFocalGame ? ' before this one' : ''}
-        {table.thin && <span className="thin-flag">thin</span>}
-      </p>
-      {table.thin && <p className="thin-note">Thin sample — interpret cautiously.</p>}
-      <div className="selection-table-wrap">
-        <table className="selection-log-table">
-          <thead>
-            <tr>
-              <th scope="col">Game</th>
-              <th scope="col">MIN</th>
-              <th scope="col">{market}</th>
-              <th scope="col">±/MIN</th>
+        )}
+      </summary>
+      <table className="h2h-table" aria-label={`${market} games vs ${opponent}`}>
+        <thead>
+          <tr>
+            <th scope="col">Game</th>
+            <th scope="col">MIN</th>
+            <th scope="col">{market}</th>
+            <th scope="col">±/MIN</th>
+          </tr>
+        </thead>
+        <tbody>
+          {games.map((row) => (
+            <tr key={row.date}>
+              <th scope="row">{row.date}</th>
+              <td>{row.minutes.toFixed(1)}</td>
+              <td>{row.stats[market].toFixed(1)}</td>
+              <td className={signClass(row.deltas[market])}>{formatDelta(row.deltas[market])}</td>
             </tr>
-          </thead>
-          <tbody>
-            {games.map((row) => (
-              <tr key={row.date}>
-                <th scope="row">
-                  {row.date} · <small>{row.matchup}</small>
-                </th>
-                <td>{row.minutes.toFixed(1)}</td>
-                <td className="selection-log-stat">{row.stats[market].toFixed(1)}</td>
-                <td className={signClass(row.deltas[market])}>{formatDelta(row.deltas[market])}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </>
+          ))}
+        </tbody>
+      </table>
+    </details>
   );
 }
 
@@ -345,12 +315,17 @@ export default function SelectionCard({
   error,
   windowKey,
   windowName = WINDOW_LABELS[windowKey],
+  season,
   response,
   sheetMarket,
-  whyRelevant,
   historical,
+  renderLead,
   onClose,
+  view = 'player',
+  onView,
+  defense,
 }) {
+  const heading = useRef(null);
   const previousPlayerId = useRef(player.id);
   const previousSheetMarket = useRef(sheetMarket);
   const categories = orderCategories(player.statCategories);
@@ -359,6 +334,7 @@ export default function SelectionCard({
     [player.statCategories, player.bookLines, player.scores],
   );
   const opponent = player.teamId === game.home.teamId ? game.away.tricode : game.home.tricode;
+  const own = player.teamId === game.home.teamId ? game.home.tricode : game.away.tricode;
   const reading = useMemo(
     () =>
       readMatchup(response, opponent, {
@@ -391,141 +367,208 @@ export default function SelectionCard({
   }));
   const line = player.focalGameLine;
   const lines = lineRows(player, activeStat);
-  const noLine = player.playerSource === ROTATION_SOURCE;
-  // Feedback opened from the page before the sheet sits outside it; trapping focus
-  // would keep the reader from typing in it.
-  const feedback = useFeedback();
-  const feedbackOutside = Boolean(feedback?.panel && !feedback.panel.container);
-  // The URL owns whether the dialog is open, and the page hands focus back to
-  // the rail when it closes.
+  const best = bestOnLine(lines, quoteFor(player, activeStat)?.line ?? null);
+  // The odds table stays open or closed across stats while this player's card is open.
+  const [oddsOpen, setOddsOpen] = useState(false);
+  useEffect(() => setOddsOpen(false), [player.id]);
+  // The card opens with focus on his tab; Escape closes it.
+  useEffect(() => {
+    heading.current?.focus();
+  }, [player.id]);
+  const tabs = [
+    {
+      key: 'player',
+      id: 'card-tab-player',
+      label: <span id="selection-heading">{player.name}</span>,
+    },
+    {
+      key: 'defense',
+      id: 'card-tab-defense',
+      label: (
+        <>
+          <TeamBadge tricode={opponent} size="sm" />
+          <span>defense</span>
+        </>
+      ),
+      ariaLabel: `${opponent} defense`,
+    },
+  ];
+  // Left and right move between the two tabs, as a tab list does.
+  const onTabKey = (event) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const next = view === 'player' ? 'defense' : 'player';
+    const target = event.key === 'Home' ? 'player' : event.key === 'End' ? 'defense' : next;
+    onView?.(target);
+    event.currentTarget.parentElement.querySelector(`[data-tab="${target}"]`)?.focus();
+  };
+  useEffect(() => {
+    const onKey = (event) => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
   return (
-    <Modal
-      show
-      onHide={onClose}
-      id="matchup-selection-card"
-      centered
-      scrollable
-      size="xl"
-      fullscreen="md-down"
-      restoreFocus={false}
-      enforceFocus={!feedbackOutside}
-      className="selection-layer"
-      backdropClassName="selection-backdrop"
-      aria-labelledby="selection-heading"
-      contentClassName="selection-card"
-    >
-      <div className="selection-card-heading">
-        <div>
-          <h2 id="selection-heading">{player.name}</h2>
-          <p className="selection-game">
-            {line
-              ? `${line.matchup}, ${line.gameDate}.`
-              : `${[`${game.away.tricode} @ ${game.home.tricode}`, gameWhen(game)]
-                  .filter(Boolean)
-                  .join(', ')}. ${
-                  noLine
-                    ? 'No line in CourtAI’s books.'
-                    : `Markets posted by ${Object.keys(player.provenance)
-                        .map(bookName)
-                        .join(' and ')}.`
-                }`}
-          </p>
+    <>
+      {/* The phone's bottom sheet dims the page behind it; a tap there closes it. */}
+      <div className="card-scrim" aria-hidden="true" onClick={onClose} />
+      <aside
+        id="matchup-selection-card"
+        className="selection-card player-card"
+        role="dialog"
+        aria-labelledby="selection-heading"
+      >
+        <div className="selection-card-heading card-tabs-head">
+          <div className="card-tabs" role="tablist" aria-label="Player or defense">
+            {tabs.map((tab) => (
+              <button
+                type="button"
+                role="tab"
+                key={tab.key}
+                id={tab.id}
+                data-tab={tab.key}
+                ref={tab.key === 'player' ? heading : undefined}
+                aria-label={tab.ariaLabel}
+                aria-selected={view === tab.key}
+                aria-controls={`card-panel-${tab.key}`}
+                tabIndex={view === tab.key ? 0 : -1}
+                onClick={() => onView?.(tab.key)}
+                onKeyDown={onTabKey}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="selection-close"
+            aria-label="Close player, back to the Defense Sheet"
+            title="Close (Esc)"
+            onClick={onClose}
+          >
+            ×
+          </button>
         </div>
-        <button
-          type="button"
-          className="selection-close"
-          aria-label="Close selection card"
-          onClick={onClose}
-        >
-          ×
-        </button>
-      </div>
-      <Modal.Body className="selection-card-body">
-        <StatStrip
-          player={player}
-          categories={stats}
-          reading={reading}
-          windowName={windowName}
-          activeStat={activeStat}
-          onPick={setActiveStat}
-        />
-        <section className="selection-panel selection-panel-score" aria-label="Matchup Score">
-          <div className="selection-score-heading">
-            <div className="help-tip-heading">
-              <h3>{activeStat} Matchup Score</h3>
-              <HelpTip tip="matchupScore" />
+        {view === 'defense' ? (
+          <div
+            className="card-panel card-panel-defense"
+            role="tabpanel"
+            id="card-panel-defense"
+            aria-labelledby="card-tab-defense"
+          >
+            {defense}
+          </div>
+        ) : (
+          <div
+            className="card-panel"
+            role="tabpanel"
+            id="card-panel-player"
+            aria-labelledby="card-tab-player"
+          >
+            <p className="card-teams">
+              {own} vs {opponent}
+              {line && <span>{line.gameDate}</span>}
+            </p>
+            <div className="card-lead">
+              <span className="selection-score-pill">
+                <ScorePill
+                  market={reading.markets[activeStat]}
+                  title={`${activeStat} ${windowName} Matchup Score`}
+                />
+                <HelpTip tip="matchupScore" />
+              </span>
             </div>
-            <span className="selection-score-pill">
-              <ScorePill
-                market={reading.markets[activeStat]}
-                title={`${activeStat} ${windowName} Matchup Score`}
+            {!line &&
+              renderLead?.(activeStat, {
+                open: oddsOpen,
+                count: lines.length,
+                controls: 'odds-table',
+                onToggle: () => setOddsOpen((open) => !open),
+              })}
+            {!line && oddsOpen && lines.length > 0 && (
+              <OddsTable
+                id="odds-table"
+                market={activeStat}
+                rows={lines}
+                best={best}
+                asOf={player.bookLines?.[activeStat]?.asOf}
+                closing={player.bookLines?.[activeStat]?.closing}
               />
-            </span>
-          </div>
-          <div className="pmc">
-            <MarketReading reading={reading} name={activeStat} windowName={windowName} />
-          </div>
-        </section>
-        <section
-          className="selection-panel selection-panel-log"
-          aria-label="Games vs this opponent"
-        >
-          <h3>Games vs this opponent</h3>
-          {status === 'loading' && <p role="status">Loading selection logs…</p>}
-          {status === 'error' && (
-            <p role="alert">
-              <ErrorMessage message={error} />
-            </p>
-          )}
-          {status === 'ready' && !categories.includes(activeStat) && (
-            <p className="honest-empty">
-              Games vs this opponent covers the markets with a line in CourtAI’s books, so it has no{' '}
-              {activeStat} log.
-            </p>
-          )}
-          {status === 'ready' && categories.includes(activeStat) && (
-            <OpponentLog
-              table={selection.h2h}
-              market={activeStat}
-              excludesFocalGame={Boolean(selection.experience?.samples.excludesFocalGame)}
-            />
-          )}
-        </section>
-        {(lines.length > 0 || noLine) && (
-          // Keyed so a new player or stat starts collapsed again.
-          <Lines
-            key={`${player.id}:${activeStat}`}
-            market={activeStat}
-            rows={lines}
-            quote={player.bookLines?.[activeStat]}
-            noLine={noLine}
-          />
-        )}
-        {rows
-          .filter(({ score }) => Object.keys(score.components).length === 0 && score.blend === null)
-          .map(({ market }) => (
-            <p className="honest-empty" key={`degraded-${market}`}>
-              No score components were computable for {market} in {windowName}.
-            </p>
-          ))}
-        {/* Component evidence can survive a score the contract could not
+            )}
+            <div className="selection-card-body">
+              <StatStrip
+                player={player}
+                categories={stats}
+                reading={reading}
+                windowName={windowName}
+                activeStat={activeStat}
+                onPick={setActiveStat}
+              />
+              {!line && (
+                <GameLogBars
+                  playerName={player.name}
+                  season={season}
+                  stat={activeStat}
+                  line={quoteFor(player, activeStat)?.line ?? null}
+                />
+              )}
+              <section className="selection-panel selection-panel-score" aria-label="Matchup Score">
+                <div className="pmc">
+                  <MarketReading reading={reading} name={activeStat} windowName={windowName} />
+                </div>
+              </section>
+              <section
+                className="selection-panel selection-panel-log h2h"
+                aria-label="Games vs this opponent"
+              >
+                <h3>Head to head</h3>
+                {status === 'loading' && <p role="status">Loading selection logs…</p>}
+                {status === 'error' && (
+                  <p role="alert">
+                    <ErrorMessage message={error} />
+                  </p>
+                )}
+                {status === 'ready' && !categories.includes(activeStat) && (
+                  <p className="honest-empty">
+                    Games vs this opponent covers the markets with a line in CourtAI’s books, so it
+                    has no {activeStat} log.
+                  </p>
+                )}
+                {status === 'ready' && categories.includes(activeStat) && (
+                  <OpponentLog
+                    table={selection.h2h}
+                    market={activeStat}
+                    excludesFocalGame={Boolean(selection.experience?.samples.excludesFocalGame)}
+                  />
+                )}
+              </section>
+              {rows
+                .filter(
+                  ({ score }) => Object.keys(score.components).length === 0 && score.blend === null,
+                )
+                .map(({ market }) => (
+                  <p className="honest-empty" key={`degraded-${market}`}>
+                    No score components were computable for {market} in {windowName}.
+                  </p>
+                ))}
+              {/* Component evidence can survive a score the contract could not
             complete, so the card names what that score was missing. */}
-        {rows
-          .filter(({ score }) => score.blend === null && score.missingInputs.length > 0)
-          .map(({ market, score }) => (
-            <p className="honest-empty" key={`withheld-${market}`}>
-              {market} Matchup Score unavailable in {windowName}: missing{' '}
-              {score.missingInputs.join(', ')}.
-            </p>
-          ))}
-        <p className="selection-explainer">
-          {whyRelevant
-            ? 'Highlighted Defense Sheet rows show displayed Season Diet Share inputs.'
-            : 'This player is not opposing the viewed Defense Sheet, so no why rows are highlighted.'}{' '}
-          Scores and deltas are delivered by the API.
-          {historical ? ' Matchup Scores reflect completed-season context.' : ''}
-        </p>
-      </Modal.Body>
-    </Modal>
+              {rows
+                .filter(({ score }) => score.blend === null && score.missingInputs.length > 0)
+                .map(({ market, score }) => (
+                  <p className="honest-empty" key={`withheld-${market}`}>
+                    {market} Matchup Score unavailable in {windowName}: missing{' '}
+                    {score.missingInputs.join(', ')}.
+                  </p>
+                ))}
+              {historical && (
+                <p className="honest-empty">Matchup Scores reflect completed-season context.</p>
+              )}
+            </div>
+          </div>
+        )}
+      </aside>
+    </>
   );
 }

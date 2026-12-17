@@ -1,5 +1,5 @@
 {
-  "tailBaseline": 96,
+  "tailBaseline": 94,
   "entries": [
     {
       "path": "src/connect/ReplayCardFrame.js",
@@ -58,6 +58,10 @@
       "path": "src/theme/themeStore.js",
       "match": "#f3f4f6",
       "reason": "The browser chrome colour (meta theme-color) of each theme, written before CSS can be read; it is --ct-ink, which themeStore.test.js checks against src/theme.css."
+    },
+    {
+      "path": "src/matchups/teams.js",
+      "reason": "Team colours: each team's own brand colour, the same in every theme."
     }
   ]
 }

@@ -72,9 +72,6 @@ const BOOK_MARKS = {
   pinnacle: 'PN',
   hardrockbet: 'HR',
 };
-// Prediction markets price the line from what traders pay, so a row leads with
-// one when it can. Listed in the order they win a tie.
-export const MARKET_PROVIDERS = Object.freeze(['polymarket', 'novig', 'kalshi']);
 export const bookName = (provider) =>
   BOOK_NAMES[provider] || provider.charAt(0).toUpperCase() + provider.slice(1);
 export const bookMark = (provider) => BOOK_MARKS[provider] || provider.slice(0, 2).toUpperCase();

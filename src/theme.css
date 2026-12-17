@@ -351,6 +351,7 @@
   --ct-x-4f8ef7-10: rgba(79, 142, 247, 0.1);
   --ct-x-4f8ef7-40: rgba(79, 142, 247, 0.4);
   --ct-x-4f8ef7-fill: #4f8ef7;
+  --ct-x-555555: #555555;
   --ct-x-5855e0-fill: #5855e0;
   --ct-x-5fce93: #5fce93;
   --ct-x-5fd08a-45-fill: rgba(95, 208, 138, 0.45);
@@ -491,7 +492,9 @@
   --ct-overlay-fg-5: rgb(var(--ct-overlay-fg-rgb) / calc(0.05 * var(--ct-k-overlay-fg)));
   --ct-overlay-fg-6: rgb(var(--ct-overlay-fg-rgb) / calc(0.06 * var(--ct-k-overlay-fg)));
   --ct-overlay-fg-10: rgb(var(--ct-overlay-fg-rgb) / calc(0.1 * var(--ct-k-overlay-fg)));
+  --ct-overlay-fg-14: rgb(var(--ct-overlay-fg-rgb) / calc(0.14 * var(--ct-k-overlay-fg)));
   --ct-overlay-fg-20: rgb(var(--ct-overlay-fg-rgb) / calc(0.2 * var(--ct-k-overlay-fg)));
+  --ct-overlay-fg-28: rgb(var(--ct-overlay-fg-rgb) / calc(0.28 * var(--ct-k-overlay-fg)));
   --ct-overlay-fg-30: rgb(var(--ct-overlay-fg-rgb) / calc(0.3 * var(--ct-k-overlay-fg)));
   --ct-overlay-fg-50: rgb(var(--ct-overlay-fg-rgb) / calc(0.5 * var(--ct-k-overlay-fg)));
   --ct-overlay-fg-60: rgb(var(--ct-overlay-fg-rgb) / calc(0.6 * var(--ct-k-overlay-fg)));
@@ -502,12 +505,15 @@
   --ct-scrim-5: rgb(var(--ct-scrim-rgb) / 0.05);
   --ct-scrim-10: rgb(var(--ct-scrim-rgb) / 0.1);
   --ct-scrim-20: rgb(var(--ct-scrim-rgb) / 0.2);
+  --ct-scrim-45: rgb(var(--ct-scrim-rgb) / 0.45);
   --ct-scrim-75: rgb(var(--ct-scrim-rgb) / 0.75);
   --ct-scrim-76: rgb(var(--ct-scrim-rgb) / 0.76);
   --ct-scrim-80: rgb(var(--ct-scrim-rgb) / 0.8);
   --ct-shadow-10: rgb(var(--ct-shadow-rgb) / calc(0.1 * var(--ct-k-shadow)));
   --ct-shadow-20: rgb(var(--ct-shadow-rgb) / calc(0.2 * var(--ct-k-shadow)));
+  --ct-shadow-28: rgb(var(--ct-shadow-rgb) / calc(0.28 * var(--ct-k-shadow)));
   --ct-shadow-30: rgb(var(--ct-shadow-rgb) / calc(0.3 * var(--ct-k-shadow)));
+  --ct-shadow-35: rgb(var(--ct-shadow-rgb) / calc(0.35 * var(--ct-k-shadow)));
   --ct-shadow-40: rgb(var(--ct-shadow-rgb) / calc(0.4 * var(--ct-k-shadow)));
   --ct-shadow-45: rgb(var(--ct-shadow-rgb) / calc(0.45 * var(--ct-k-shadow)));
   --ct-shadow-50: rgb(var(--ct-shadow-rgb) / calc(0.5 * var(--ct-k-shadow)));
@@ -616,6 +622,7 @@
   --ct-x-4f8ef7-10: rgba(79, 142, 247, 0.135);
   --ct-x-4f8ef7-40: rgba(79, 142, 247, 0.54);
   --ct-x-4f8ef7-fill: #3573da;
+  --ct-x-555555: #555555;
   --ct-x-5855e0-fill: #5653de;
   --ct-x-5fce93: #328c5f;
   --ct-x-5fd08a-45-fill: rgba(95, 208, 138, 0.608);

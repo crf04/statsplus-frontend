@@ -24,15 +24,6 @@
   line-height: 1;
 }
 
-.matchup-eyebrow {
-  margin: 6px 0 3px;
-  color: var(--ct-gold);
-  font-family: var(--ct-mono);
-  font-size: 0.74rem;
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
-}
-
 .matchup-page button:focus-visible,
 .matchup-page a:focus-visible {
   outline: 2px solid var(--ct-gold);
@@ -53,204 +44,7 @@
   font-size: 0.81rem;
 }
 
-.detail-grid {
-  display: grid;
-  grid-template-columns: 290px minmax(0, 1fr);
-  gap: 12px;
-  align-items: start;
-}
-
-.matchup-sidebar,
-.matchup-workspace {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.detail-controls {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-  padding: 0;
-}
-
-.control-row,
-.control-group,
-.segmented {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-}
-
-.control-row {
-  gap: 8px 22px;
-}
-
-.control-group {
-  gap: 6px 10px;
-}
-
-.control-label {
-  min-width: 46px;
-  color: var(--ct-dim);
-  font-family: var(--ct-mono);
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.segmented {
-  gap: 0;
-}
-
-.segmented button {
-  border: 1px solid var(--ct-line-strong);
-  border-radius: 0;
-  padding: 5px 12px;
-  background: transparent;
-  color: var(--ct-dim);
-  font-family: var(--ct-mono);
-  font-size: 0.79rem;
-  font-weight: 700;
-}
-
-.segmented button:first-child {
-  border-radius: var(--ct-radius-ctl) 0 0 var(--ct-radius-ctl);
-}
-
-.segmented button:last-child {
-  border-radius: 0 var(--ct-radius-ctl) var(--ct-radius-ctl) 0;
-}
-
-/* Stat categories sit directly on the Defense Sheet as an underlined strip. */
-.market-tabs {
-  display: flex;
-  gap: 2px;
-  overflow-x: auto;
-  border-bottom: 1px solid var(--ct-line);
-  scrollbar-width: none;
-  /* Fade the right edge so a cut-off tab reads as "more to the right". The
-     trailing spacer keeps the last tab clear of the fade at full scroll. */
-  mask-image: linear-gradient(90deg, var(--ct-mask) calc(100% - 28px), transparent);
-}
-
-.market-tabs::after {
-  content: '';
-  flex: 0 0 28px;
-}
-
-.market-tabs::-webkit-scrollbar {
-  display: none;
-}
-
-.market-tabs button {
-  flex: 0 0 auto;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  padding: 6px 10px 7px;
-  background: transparent;
-  color: var(--ct-dim);
-  font-family: var(--ct-mono);
-  font-size: 0.79rem;
-  font-weight: 700;
-}
-
-.market-tabs button:hover {
-  color: var(--ct-text);
-}
-
-.market-tabs button[aria-pressed='true'] {
-  border-bottom-color: var(--ct-gold);
-  color: var(--ct-gold);
-}
-
-/* The team switch heads the sidebar: it decides whose sheet and whose
-   players the page shows, so it sits above both. */
-.team-tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  overflow: hidden;
-  border: 1px solid var(--ct-line);
-  border-radius: var(--ct-radius-card);
-  background: var(--ct-surface);
-}
-
-.team-tabs button {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-  border: 0;
-  border-top: 2px solid transparent;
-  padding: 9px 12px 10px;
-  background: transparent;
-  color: var(--ct-dim);
-  text-align: left;
-}
-
-.team-tabs button + button {
-  border-left: 1px solid var(--ct-line);
-}
-
-.team-tabs button:hover {
-  color: var(--ct-text);
-}
-
-.team-tabs button[aria-pressed='true'] {
-  border-top-color: var(--ct-gold);
-  background: var(--ct-gold-soft);
-  color: var(--ct-text);
-}
-
-.team-tab-name {
-  font-family: var(--ct-display);
-  font-size: 1.38rem;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: 0.02em;
-}
-
-.team-tabs button[aria-pressed='true'] .team-tab-name {
-  color: var(--ct-gold);
-}
-
-.team-tab-name small {
-  margin-left: 2px;
-  font-family: var(--ct-sans);
-  font-size: 0.69rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  opacity: 0.8;
-}
-
-.team-tab-sub {
-  color: var(--ct-dim);
-  font-family: var(--ct-mono);
-  font-size: 0.67rem;
-}
-
-.segmented button[aria-pressed='true'] {
-  border-color: var(--ct-gold);
-  background: var(--ct-gold-soft);
-  color: var(--ct-gold);
-}
-
-.section-heading h2 {
-  margin: 0;
-  color: var(--ct-gold);
-  font-size: 0.95rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.honest-empty,
-.rail-count,
-.selection-provenance {
+.honest-empty {
   margin: 0;
   color: var(--ct-dim);
   font-size: 0.79rem;
@@ -266,19 +60,13 @@
   font-size: 0.67rem;
 }
 
-.selection-close,
-.selection-stat-control button {
+.selection-close {
   border: 1px solid var(--ct-line-strong);
   border-radius: var(--ct-radius-ctl);
   padding: 4px 7px;
   background: transparent;
   color: var(--ct-dim);
   font-size: 0.69rem;
-}
-
-.selection-stat-control button[aria-pressed='true'] {
-  border-color: var(--ct-gold);
-  color: var(--ct-gold);
 }
 
 .player-list {
@@ -439,81 +227,8 @@
   font-size: 0.74rem;
 }
 
-/* Before the game, two lines: name and score beside the line and average,
-   then the Last 5 pill beside the best prices. */
 .rail-row-upcoming {
   row-gap: 6px;
-}
-
-.rail-score {
-  position: relative;
-  z-index: 1;
-  font-size: 0.82rem;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.rail-score.thin {
-  text-decoration: underline dotted;
-  text-underline-offset: 3px;
-}
-
-.rail-row-foot {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.rail-row-foot .rail-price {
-  margin: 0 0 0 auto;
-}
-
-.rail-l5 {
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 7px;
-  border: 1px solid var(--ct-line);
-  border-radius: 999px;
-  padding: 3px 10px;
-  color: var(--ct-dim);
-  font-size: 0.78rem;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.rail-l5:hover,
-.rail-l5:focus-visible {
-  border-color: var(--ct-gold);
-  background: var(--ct-gold-soft);
-}
-
-.rail-l5 svg {
-  overflow: visible;
-}
-
-.rail-l5 > svg:last-child {
-  color: var(--ct-gold);
-}
-
-.rail-l5-bar {
-  fill: currentColor;
-  opacity: 0.85;
-}
-
-.rail-l5-stub {
-  fill: var(--ct-overlay-bg-16);
-}
-
-.rail-l5-mark {
-  stroke: var(--ct-gold);
-  stroke-width: 1.2;
-  stroke-dasharray: 3 2;
 }
 
 /* Defense Sheet: no box around a category, one header row naming its
@@ -549,8 +264,7 @@
 }
 
 .sheet-base-head,
-.sheet-row,
-.sheet-legend {
+.sheet-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) repeat(var(--cols, 1), 112px) 30px;
   column-gap: 14px;
@@ -674,23 +388,6 @@
   font-weight: 700;
 }
 
-.sheet-legend {
-  padding-top: 5px;
-}
-
-.sheet-legend span {
-  display: flex;
-  justify-content: space-between;
-  width: 92px;
-  justify-self: center;
-}
-
-.sheet-legend em {
-  color: var(--ct-dim);
-  font-size: 0.7rem;
-  font-style: normal;
-}
-
 /* Save as Target: an icon at the row's end, revealed on hover or focus and
    always shown where there is no hover. */
 .sheet-save {
@@ -776,13 +473,6 @@
 }
 
 /* Above the app header, which paints over the page's own layers. */
-.selection-layer {
-  z-index: 2020;
-}
-
-.selection-backdrop {
-  z-index: 2010;
-}
 
 .selection-card-heading {
   display: flex;
@@ -798,12 +488,6 @@
   font-weight: 600;
   letter-spacing: 0.01em;
   line-height: 1;
-}
-
-.selection-game {
-  margin: 4px 0 0;
-  color: var(--ct-dim);
-  font-size: 0.83rem;
 }
 
 .selection-close {
@@ -955,19 +639,6 @@ button.selection-strip-tile:focus-visible {
   color: var(--ct-miss);
 }
 
-.selection-score-heading {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 6px 10px;
-  margin-bottom: 8px;
-}
-
-.selection-score-heading h3 {
-  margin: 0;
-}
-
 .selection-score-pill {
   display: inline-flex;
   align-items: center;
@@ -995,140 +666,17 @@ button.selection-strip-tile:focus-visible {
   border-color: var(--ct-gold-fg-35);
 }
 
-.selection-panel-log,
-.selection-panel-books {
+.selection-panel-log {
   margin-top: 12px;
 }
 
-.selection-panel-books h3 {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.book-stamp {
-  color: var(--ct-dim);
-  font-size: 0.62rem;
-  font-weight: 500;
-}
-
-.selection-table-wrap .selection-books-group th {
-  padding-top: 8px;
-  color: var(--ct-dim);
-  font-size: 0.62rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.selection-books .book-best {
-  color: var(--ct-gold);
-  font-weight: 700;
-}
-
 /* A stale quote keeps its row; the age sits under the book's name. */
-.selection-books .book-stale {
-  display: block;
-  color: var(--ct-dim);
-  font-size: 0.62rem;
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.book-more {
-  margin-top: 6px;
-  border: 0;
-  padding: 2px 0;
-  background: transparent;
-  color: var(--ct-gold);
-  font: inherit;
-  font-size: 0.66rem;
-  cursor: pointer;
-}
-
-.selection-table-wrap {
-  overflow-x: auto;
-}
-
-.selection-table-wrap table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.selection-table-wrap th,
-.selection-table-wrap td {
-  border-bottom: 1px solid var(--ct-line);
-  padding: 4px 8px;
-  text-align: right;
-  white-space: nowrap;
-  font-family: var(--ct-mono);
-  font-size: 0.76rem;
-}
-
-.selection-table-wrap th:first-child {
-  text-align: left;
-  font-family: var(--ct-sans);
-}
-
-.selection-table-wrap thead th {
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--ct-line-strong);
-  color: var(--ct-dim);
-  font-family: var(--ct-sans);
-  font-weight: 500;
-}
-
-.selection-table-wrap tbody th {
-  font-weight: 600;
-}
 
 .delta-flat {
   color: var(--ct-dim);
 }
 
 /* Opponent log: the average leads, one row per game follows. */
-.selection-log-kicker {
-  margin: 0 0 4px;
-  color: var(--ct-dim);
-  font-size: 0.79rem;
-}
-
-.selection-average {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px;
-  margin: 0 0 8px;
-  font-size: 0.83rem;
-}
-
-.selection-average b {
-  color: var(--ct-gold);
-  font-family: var(--ct-display);
-  font-size: 2.42rem;
-  font-weight: 600;
-  line-height: 1;
-}
-
-.selection-average em {
-  color: var(--ct-dim);
-  font-style: normal;
-}
-
-.selection-log-table th small {
-  margin-left: 2px;
-  color: var(--ct-dim);
-  font-size: 0.69rem;
-}
-
-.selection-log-table td {
-  color: var(--ct-dim);
-}
-
-.selection-log-table .selection-log-stat {
-  color: var(--ct-text);
-  font-weight: 700;
-}
 
 .delta-up {
   color: var(--ct-hit);
@@ -1136,31 +684,6 @@ button.selection-strip-tile:focus-visible {
 
 .delta-down {
   color: var(--ct-miss);
-}
-
-.selection-log-table td.delta-up,
-.selection-log-table td.delta-down {
-  color: inherit;
-}
-
-.selection-log-table td.delta-up {
-  color: var(--ct-hit);
-}
-
-.selection-log-table td.delta-down {
-  color: var(--ct-miss);
-}
-
-.selection-explainer,
-.thin-note {
-  color: var(--ct-dim);
-  font-size: 0.79rem;
-}
-
-.selection-explainer {
-  margin: 12px 0 0;
-  font-size: 0.72rem;
-  opacity: 0.8;
 }
 
 .signed-out-detail {
@@ -1183,10 +706,6 @@ button.selection-strip-tile:focus-visible {
     gap: 8px;
   }
 
-  .detail-grid {
-    grid-template-columns: 1fr;
-  }
-
   .selection-card {
     padding: 12px;
   }
@@ -1203,14 +722,12 @@ button.selection-strip-tile:focus-visible {
 
 @media (max-width: 520px) {
   .sheet-base-head,
-  .sheet-row,
-  .sheet-legend {
+  .sheet-row {
     grid-template-columns: minmax(0, 1fr) repeat(var(--cols, 1), 78px) 28px;
     column-gap: 8px;
   }
 
-  .rank-track,
-  .sheet-legend span {
+  .rank-track {
     width: 68px;
   }
 
@@ -1223,44 +740,7 @@ button.selection-strip-tile:focus-visible {
   }
 }
 
-/* The best Over and Under price: one quiet line under the headline and marks. */
-.rail-price {
-  display: inline-flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 2px 8px;
-  margin-top: 2px;
-  color: var(--ct-dim);
-  font-size: 0.74rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.rail-price em {
-  flex-basis: 100%;
-  color: var(--ct-gold);
-  font-style: normal;
-}
-
-.rail-price b {
-  color: var(--ct-text);
-  font-family: var(--ct-sans);
-  font-size: 0.8rem;
-  font-weight: 650;
-  line-height: 1.2;
-}
-
-.rail-price i {
-  font-size: 0.64rem;
-  font-style: normal;
-  letter-spacing: 0.02em;
-}
-
-/* The page's own label, larger than the section eyebrows, carries its help tip. */
-.matchup-heading .matchup-eyebrow {
-  font-size: 1.05rem;
-}
-
-/* The injury report: one quiet line above the team tabs that opens the names. */
+/* The injury report: one quiet line above the controls that opens the names. */
 .injury-line {
   margin: 0 0 10px;
   padding: 2px 2px 8px;
@@ -1347,4 +827,1342 @@ button.selection-strip-tile:focus-visible {
 
 .injury-line a {
   color: var(--ct-gold);
+}
+
+/* ---------- The game page's own layer ----------
+   Every rule below sits under .matchup-detail, over the base rules above. */
+
+.matchup-detail .matchup-summary p {
+  font-family: var(--ct-mono);
+  font-size: 0.8125rem;
+}
+
+.matchup-detail .matchup-summary p > span[title] {
+  border-bottom: 1px dotted var(--ct-line-strong);
+  cursor: help;
+}
+
+.matchup-detail .injury-line {
+  margin: 8px 0 12px;
+}
+
+.matchup-detail .selection-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- segmented controls (market, window, σ, team, defense) ---------- */
+
+.matchup-detail .seg-control {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  border: 1px solid var(--ct-line-strong);
+  border-radius: var(--ct-radius-ctl);
+  overflow: hidden;
+}
+
+.matchup-detail .seg-control button {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  border: 0;
+  border-radius: 0;
+  padding: 6px 11px;
+  background: transparent;
+  color: var(--ct-dim);
+  font-family: var(--ct-mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: none;
+}
+
+.matchup-detail .seg-control button + button {
+  border-left: 1px solid var(--ct-line);
+}
+
+.matchup-detail .seg-control button:hover:not(:disabled) {
+  background: var(--ct-overlay-bg-4);
+  color: var(--ct-text);
+}
+
+.matchup-detail .seg-control button[aria-pressed='true'] {
+  background: var(--ct-gold-soft);
+  color: var(--ct-gold);
+}
+
+.matchup-detail .seg-control button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.matchup-detail .matchup-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 16px;
+  margin: 0 0 14px;
+}
+
+.matchup-detail .matchup-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.matchup-detail .market-control {
+  position: relative;
+}
+
+.matchup-detail .market-control-seg button {
+  padding: 7px 14px;
+  font-size: 0.9375rem;
+}
+
+.matchup-detail .market-more[aria-expanded='true'] {
+  color: var(--ct-text);
+}
+
+.matchup-detail .market-more svg {
+  transition: transform 0.15s;
+}
+
+.matchup-detail .market-more[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.matchup-detail .market-more-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: max-content;
+  max-width: min(420px, calc(100vw - 24px));
+  border: 1px solid var(--ct-line-strong);
+  border-radius: var(--ct-radius-card);
+  padding: 10px 12px;
+  background: var(--ct-surface);
+  box-shadow: 0 12px 32px var(--ct-shadow-28);
+}
+
+.matchup-detail .market-more-menu > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.matchup-detail .market-more-menu span {
+  width: 74px;
+  color: var(--ct-dim);
+  font-size: 0.75rem;
+}
+
+.matchup-detail .market-more-menu button {
+  border: 1px solid var(--ct-line);
+  border-radius: var(--ct-radius-ctl);
+  padding: 4px 8px;
+  background: transparent;
+  color: var(--ct-text);
+  font-family: var(--ct-mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.matchup-detail .market-more-menu button:hover {
+  border-color: var(--ct-line-strong);
+  background: var(--ct-overlay-bg-4);
+}
+
+.matchup-detail .market-more-menu button[aria-pressed='true'] {
+  border-color: var(--ct-gold);
+  background: var(--ct-gold-soft);
+  color: var(--ct-gold);
+}
+
+/* ---------- layout: players lead, the sheet or the card beside them ---------- */
+
+/* Name and line need little width, so the list stays narrow and the sheet or
+   card takes the rest. */
+.matchup-detail .matchup-grid {
+  display: grid;
+  grid-template-columns: minmax(300px, 440px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.matchup-detail .matchup-main,
+.matchup-detail .matchup-side {
+  min-width: 0;
+}
+
+.matchup-detail .matchup-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* ---------- player rail as a table ---------- */
+
+.matchup-detail .player-rail {
+  padding: 12px 14px;
+}
+
+.matchup-detail .rail-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.matchup-detail .rail-heading h2 {
+  font-size: 1.375rem;
+}
+
+.matchup-detail .rail-row-upcoming {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+}
+
+.matchup-detail .player-list {
+  margin-top: 0;
+}
+
+.matchup-detail .rail-team-group:empty {
+  display: none;
+}
+
+.matchup-detail .rail-team-group + .rail-team-group {
+  border-top: 2px solid var(--ct-line-strong);
+}
+
+.matchup-detail .rail-row-upcoming {
+  padding: 9px 4px;
+}
+
+.matchup-detail .rail-row-name h3 {
+  display: block;
+  width: fit-content;
+  font-size: 1.0625rem;
+}
+
+.matchup-detail .rail-row-name p {
+  margin-top: 2px;
+}
+
+.matchup-detail .rail-row-name p:empty {
+  display: none;
+}
+
+.matchup-detail .rail-row-value b {
+  font-size: 1.375rem;
+}
+
+.matchup-detail .rail-row-value {
+  text-align: right;
+}
+
+/* ---------- text cut: labels the controls already make plain ---------- */
+
+.matchup-detail .evidence-season-field > span,
+.matchup-detail .pmc-title,
+.matchup-detail .pmc-legend > b {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- the Defense Sheet: the base spacing, on the page's type scale ---------- */
+
+.matchup-detail .defense-sheet {
+  gap: 14px;
+}
+
+.matchup-detail .sheet-heading .help-tip-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.matchup-detail .sheet-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.matchup-detail .sheet-heading h2 {
+  font-size: 1.375rem;
+  line-height: 1.2;
+}
+
+.matchup-detail .sheet-heading p {
+  margin: 4px 0 0;
+  color: var(--ct-text-2);
+  font-size: 0.8125rem;
+}
+
+.matchup-detail .rank-legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.matchup-detail .sheet-heading .rank-legend {
+  margin-top: 8px;
+  color: var(--ct-dim);
+  font-size: 0.75rem;
+}
+
+.matchup-detail .rank-legend span {
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.matchup-detail .rank-legend em {
+  font-style: normal;
+}
+
+.matchup-detail .rank-legend .rank-track {
+  width: 72px;
+}
+
+/* Play types left; shot types, shot zones and the box score right, once the
+   column is wide enough for both. */
+.matchup-detail .matchup-sheet-slot,
+.matchup-detail .card-panel-defense {
+  container-type: inline-size;
+}
+
+.matchup-detail .sheet-sections.sheet-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: 36px;
+  columns: auto;
+}
+
+/* One column reads at today's width rather than stretching the measures away
+   from their names. */
+.matchup-detail .sheet-column {
+  max-width: 720px;
+}
+
+/* The page caps the side column near 780px at desktop widths, so the split
+   comes in there with tighter measure columns. */
+@container (min-width: 740px) {
+  .matchup-detail .sheet-sections.sheet-columns.is-split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 28px;
+  }
+
+  .matchup-detail .sheet-sections.sheet-columns.is-split .sheet-column {
+    max-width: none;
+  }
+
+  .matchup-detail .is-split :is(.sheet-base-head, .sheet-row) {
+    grid-template-columns: minmax(0, 1fr) repeat(var(--cols, 1), 84px) 28px;
+    column-gap: 8px;
+  }
+
+  .matchup-detail .is-split .rank-track {
+    width: 72px;
+  }
+
+  .matchup-detail .is-split .sheet-base-head span {
+    white-space: nowrap;
+  }
+}
+
+.matchup-detail .sheet-base {
+  margin: 0 0 26px;
+}
+
+.matchup-detail .sheet-base-head,
+.matchup-detail .sheet-row {
+  grid-template-columns: minmax(0, 1fr) repeat(var(--cols, 1), 104px) 30px;
+  column-gap: 12px;
+}
+
+.matchup-detail .sheet-base-head {
+  min-height: 32px;
+  padding-bottom: 8px;
+}
+
+.matchup-detail .sheet-base-head h3 {
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+}
+
+.matchup-detail .sheet-base-head span {
+  font-size: 0.75rem;
+}
+
+.matchup-detail .sheet-row {
+  min-height: 64px;
+  padding: 12px 0;
+}
+
+.matchup-detail .sheet-row.selection-why {
+  padding-right: 8px;
+  padding-left: 14px;
+}
+
+.matchup-detail .sheet-row h4 {
+  font-size: 1.0625rem;
+  line-height: 1.25;
+}
+
+.matchup-detail .sheet-cell {
+  gap: 7px;
+}
+
+.matchup-detail .sheet-cell b {
+  font-size: 1.375rem;
+}
+
+.matchup-detail .rank-track {
+  width: 88px;
+}
+
+.matchup-detail .sheet-leans {
+  gap: 6px 8px;
+  margin-top: 10px;
+}
+
+.matchup-detail .sheet-leans li {
+  padding: 4px 11px;
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 520px) {
+  .matchup-detail .sheet-base-head,
+  .matchup-detail .sheet-row {
+    grid-template-columns: minmax(0, 1fr) repeat(var(--cols, 1), 76px) 28px;
+    column-gap: 8px;
+  }
+
+  .matchup-detail .rank-track {
+    width: 66px;
+  }
+
+  .matchup-detail .sheet-cell b {
+    font-size: 1.25rem;
+  }
+}
+
+/* ---------- the card: a side panel on desktop, a bottom sheet on phone ---------- */
+
+.matchup-detail .card-scrim {
+  display: none;
+}
+
+.matchup-detail .player-card {
+  position: sticky;
+  top: 12px;
+}
+
+.matchup-detail .player-card .selection-card-heading h2:focus {
+  outline: none;
+}
+
+.matchup-detail .card-lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin: 12px 0 0;
+}
+
+.matchup-detail .card-lead .pmc-pill {
+  padding: 4px 10px;
+  font-size: 1.0625rem;
+}
+
+.matchup-detail .card-lead-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.matchup-detail .card-lead-line > b {
+  color: var(--ct-gold);
+  font-family: var(--ct-display);
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.matchup-detail .card-lead-line small {
+  color: var(--ct-dim);
+  font-family: var(--ct-mono);
+  font-size: 0.8125rem;
+}
+
+.matchup-detail .player-card .selection-strip {
+  margin: 12px 0;
+}
+
+@media (min-width: 821px) {
+  .matchup-detail .matchup-sheet-slot.is-covered {
+    display: none;
+  }
+}
+
+@media (max-width: 1100px) and (min-width: 821px) {
+  .matchup-detail .matchup-grid {
+    grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 820px) {
+  .matchup-detail .matchup-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .matchup-detail .matchup-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .matchup-detail .market-control-seg {
+    display: flex;
+  }
+
+  .matchup-detail .market-control-seg button {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 8px 6px;
+  }
+
+  .matchup-detail .matchup-sheet-slot {
+    margin-top: 8px;
+  }
+
+  .matchup-detail .card-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 2010;
+    display: block;
+    background: var(--ct-scrim-45);
+  }
+
+  .matchup-detail .player-card {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    top: auto;
+    z-index: 2020;
+    max-height: calc(100vh - 48px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 16px 16px 0 0;
+    border-bottom: 0;
+    box-shadow: 0 -12px 32px var(--ct-shadow-35);
+  }
+
+  .matchup-detail .player-card::before {
+    content: '';
+    display: block;
+    width: 40px;
+    height: 4px;
+    margin: -4px auto 10px;
+    border-radius: 999px;
+    background: var(--ct-overlay-bg-16);
+  }
+}
+
+/* ---------- one source's line with its Over and Under ---------- */
+
+.matchup-detail .line-quote,
+.matchup-detail .rail-row-value.line-quote {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.matchup-detail .rail-row-value.line-quote b {
+  min-width: 2.6ch;
+  font-size: 1.375rem;
+}
+
+.matchup-detail .quote-mark {
+  padding: 1px 4px;
+  border: 1px solid var(--ct-line-strong);
+  border-radius: 4px;
+  color: var(--ct-dim);
+  font-family: var(--ct-mono);
+  font-size: 0.6875rem;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  cursor: help;
+}
+
+.matchup-detail .quote-odds {
+  display: inline-flex;
+  gap: 10px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--ct-overlay-bg-5);
+  color: var(--ct-dim);
+  font-family: var(--ct-mono);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.matchup-detail .quote-odds > span {
+  min-width: 6ch;
+}
+
+.matchup-detail .quote-odds b,
+.matchup-detail .rail-row-value .quote-odds b {
+  color: var(--ct-text);
+  font-family: var(--ct-mono);
+  font-size: inherit;
+  font-weight: 600;
+  line-height: inherit;
+}
+
+.matchup-detail .card-lead-line.line-quote {
+  align-items: center;
+}
+
+.matchup-detail .card-lead-line.line-quote .quote-odds {
+  font-size: 0.9375rem;
+}
+
+/* The strip names each market's line in place of the books posting it. */
+.matchup-detail .strip-line {
+  font-family: var(--ct-mono);
+  font-size: 0.9375rem;
+}
+
+/* ---------- last 20 games against tonight's line ---------- */
+
+.matchup-detail .game-log-bars {
+  margin: 4px 0 14px;
+}
+
+.matchup-detail .game-log-bars h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 0 8px;
+  font-size: 0.9375rem;
+}
+
+.matchup-detail .game-log-bars h3 span,
+.matchup-detail .game-log-note {
+  color: var(--ct-dim);
+  font-family: var(--ct-mono);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.matchup-detail .bars-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.matchup-detail .bars-chart {
+  min-width: calc(var(--bar-games) * 32px);
+  padding-left: 34px;
+}
+
+.matchup-detail .bars-plot {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--bar-games), minmax(0, 1fr));
+  gap: 4px;
+  align-items: end;
+  height: 170px;
+  padding-top: 16px;
+  border-bottom: 1px solid var(--ct-line-strong);
+}
+
+.matchup-detail .bars-col {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  height: 100%;
+}
+
+.matchup-detail .bar {
+  position: relative;
+  width: 100%;
+  min-height: 2px;
+  border-radius: 3px 3px 0 0;
+}
+
+.matchup-detail .bar b {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding-bottom: 2px;
+  color: var(--ct-text);
+  font-family: var(--ct-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.matchup-detail .bar-over {
+  background: var(--ct-hit-fill);
+}
+
+.matchup-detail .bar-under {
+  background: var(--ct-miss-fill);
+}
+
+.matchup-detail .bar-flat {
+  background: var(--ct-overlay-bg-16);
+}
+
+.matchup-detail .bars-line {
+  position: absolute;
+  right: 0;
+  left: -34px;
+  border-top: 1.5px dashed var(--ct-gold);
+  pointer-events: none;
+}
+
+.matchup-detail .bars-line i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translateY(-50%);
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--ct-gold-fill);
+  color: var(--ct-on-gold);
+  font-family: var(--ct-mono);
+  font-size: 0.6875rem;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.matchup-detail .bars-axis {
+  display: grid;
+  grid-template-columns: repeat(var(--bar-games), minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.matchup-detail .bars-axis span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--ct-dim);
+  font-family: var(--ct-mono);
+  font-size: 0.6875rem;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.matchup-detail .bars-axis b {
+  color: var(--ct-text);
+  font-weight: 600;
+}
+
+/* ---------- shot zones secondary, beside their slices ---------- */
+
+.matchup-detail .player-card .pmc-s4:not(.pmc-solo) {
+  grid-template-columns: minmax(0, 210px) minmax(0, 1fr);
+  gap: 12px 18px;
+  font-size: 0.85em;
+}
+
+.matchup-detail .player-card .pmc-court-col {
+  max-width: 210px;
+}
+
+@media (max-width: 820px) {
+  .matchup-detail .player-card .pmc-s4,
+  .matchup-detail .player-card .pmc-s4:not(.pmc-solo) {
+    grid-template-columns: 1fr;
+  }
+
+  .matchup-detail .player-card .pmc-court-col {
+    width: 62%;
+    margin: 0 auto;
+  }
+}
+
+/* ---------- one type scale, numerals that line up, focus you can see ----------
+   Sizes in use: 11 (chart labels only), 12, 13, 15, 17, 20, 22, 32 px. */
+
+.matchup-detail {
+  font-variant-numeric: tabular-nums;
+}
+
+.matchup-detail :is(button, a, summary, [tabindex='0']):focus-visible {
+  outline: 2px solid var(--ct-gold);
+  outline-offset: 2px;
+}
+
+.matchup-detail .rail-row-open:focus-visible {
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+
+/* ---------- team badges ---------- */
+
+.matchup-detail .team-badge--sm {
+  min-width: 36px;
+  height: 20px;
+  padding: 0 5px;
+  font-size: 0.75rem;
+}
+
+/* Near-black teams (BKN, SAS) need a firmer edge on the dark ground. */
+.matchup-detail .team-badge {
+  box-shadow: inset 0 0 0 1px var(--ct-overlay-fg-28);
+}
+
+[data-theme='light'] .matchup-detail .team-badge {
+  box-shadow: none;
+}
+
+.matchup-detail .matchup-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.matchup-detail .matchup-title .team-badge {
+  min-width: 64px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-family: var(--ct-display);
+  font-size: 1.375rem;
+  letter-spacing: 0.04em;
+}
+
+.matchup-detail .matchup-title > span[aria-hidden] {
+  color: var(--ct-dim);
+  font-size: 1.25rem;
+}
+
+.matchup-detail .seg-control .team-badge {
+  pointer-events: none;
+}
+
+.matchup-detail .rail-row-name p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.matchup-detail .injury-line p .team-badge {
+  margin-right: 6px;
+  vertical-align: 1px;
+}
+
+.matchup-detail .card-teams {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  color: var(--ct-dim);
+  font-size: 0.8125rem;
+}
+
+.matchup-detail .card-teams > span:not(.team-badge) {
+  margin-left: 6px;
+  font-family: var(--ct-mono);
+}
+
+.matchup-detail .seg-label {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 4px 0 10px;
+  color: var(--ct-dim);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ---------- the lead opens every source's odds ---------- */
+
+.matchup-detail .odds-trigger {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 6px 10px;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 10px;
+  border: 1px solid var(--ct-line-strong);
+  border-radius: 10px;
+  padding: 8px 12px;
+  background: var(--ct-surface-2);
+  color: var(--ct-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.matchup-detail .odds-trigger:hover {
+  border-color: var(--ct-gold);
+}
+
+.matchup-detail .odds-trigger[aria-expanded='true'] {
+  border-bottom-color: var(--ct-line);
+  border-radius: 10px 10px 0 0;
+}
+
+.matchup-detail .odds-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  color: var(--ct-dim);
+  font-family: var(--ct-mono);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.matchup-detail .odds-cue svg {
+  transition: transform 0.15s;
+}
+
+.matchup-detail .odds-trigger[aria-expanded='true'] .odds-cue svg {
+  transform: rotate(180deg);
+}
+
+.matchup-detail .odds-panel {
+  border: 1px solid var(--ct-line-strong);
+  border-top: 0;
+  border-radius: 0 0 10px 10px;
+  padding: 2px 12px 8px;
+  background: var(--ct-surface-2);
+}
+
+.matchup-detail .odds-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.8125rem;
+}
+
+.matchup-detail .odds-table :is(th, td) {
+  padding: 7px 0;
+  border-bottom: 1px solid var(--ct-line);
+}
+
+.matchup-detail .odds-table thead th {
+  color: var(--ct-dim);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.matchup-detail .odds-table :is(th, td):nth-child(n + 2) {
+  width: 22%;
+  text-align: right;
+  font-family: var(--ct-mono);
+}
+
+.matchup-detail .odds-table thead th:nth-child(n + 2) {
+  font-family: inherit;
+}
+
+.matchup-detail .odds-table tbody th {
+  overflow-wrap: anywhere;
+  color: var(--ct-text);
+  font-weight: 500;
+  text-align: left;
+}
+
+.matchup-detail .odds-table tbody th small {
+  color: var(--ct-dim);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.matchup-detail .odds-table td {
+  color: var(--ct-dim);
+}
+
+.matchup-detail .odds-table td.odds-best {
+  color: var(--ct-text-max);
+  font-weight: 700;
+}
+
+.matchup-detail .odds-table .odds-group th {
+  padding: 10px 0 4px;
+  color: var(--ct-dim);
+  font-family: var(--ct-sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.matchup-detail .odds-table tbody tr:last-child :is(th, td) {
+  border-bottom: 0;
+}
+
+/* A different line: a dashed box marks it, and its prices are never "best". */
+.matchup-detail .odds-other-line {
+  padding: 0 4px;
+  border: 1px dashed var(--ct-line-strong);
+  border-radius: 4px;
+  cursor: help;
+}
+
+.matchup-detail .odds-stale th {
+  color: var(--ct-dim);
+}
+
+.matchup-detail .odds-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.matchup-detail .odds-foot small {
+  margin-left: auto;
+  color: var(--ct-dim);
+  font-family: var(--ct-mono);
+  font-size: 0.75rem;
+}
+
+/* ---------- head to head, one line ---------- */
+
+.matchup-detail .selection-panel.h2h {
+  padding: 10px 12px;
+}
+
+.matchup-detail .h2h h3 {
+  margin: 0 0 4px;
+  color: var(--ct-dim);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.matchup-detail .h2h-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0;
+  color: var(--ct-text-2);
+  font-size: 0.8125rem;
+}
+
+.matchup-detail .h2h-line b {
+  color: var(--ct-text);
+  font-family: var(--ct-mono);
+}
+
+.matchup-detail .h2h-line .team-badge {
+  vertical-align: middle;
+}
+
+.matchup-detail summary.h2h-line {
+  min-height: 32px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.matchup-detail summary.h2h-line::-webkit-details-marker {
+  display: none;
+}
+
+.matchup-detail summary.h2h-line::after {
+  content: 'Games ▾';
+  margin-left: auto;
+  color: var(--ct-dim);
+  font-size: 0.75rem;
+}
+
+.matchup-detail .h2h-games[open] summary.h2h-line::after {
+  content: 'Hide ▴';
+}
+
+.matchup-detail .h2h-table {
+  width: 100%;
+  margin-top: 6px;
+  border-collapse: collapse;
+  font-family: var(--ct-mono);
+  font-size: 0.75rem;
+}
+
+.matchup-detail .h2h-table :is(th, td) {
+  padding: 4px 0;
+  border-top: 1px solid var(--ct-line);
+  font-weight: 400;
+  text-align: right;
+}
+
+.matchup-detail .h2h-table :is(th, td):first-child {
+  text-align: left;
+}
+
+.matchup-detail .h2h-table thead th {
+  border-top: 0;
+  color: var(--ct-dim);
+}
+
+/* ---------- phone tap targets ---------- */
+
+@media (max-width: 820px) {
+  .matchup-detail .seg-control button,
+  .matchup-detail .market-more-menu button,
+  .matchup-detail .injury-line-toggle,
+  .matchup-detail summary.h2h-line {
+    min-height: 44px;
+  }
+
+  .matchup-detail .rail-row-upcoming {
+    min-height: 56px;
+  }
+
+  .matchup-detail .odds-panel {
+    padding: 2px 10px 8px;
+  }
+}
+
+/* ---------- contrast (4.5:1 for text in both themes) ---------- */
+
+/* Rank chips carry white numerals: a darker scale keeps the green end legible. */
+.matchup-detail .rank-track i {
+  background: hsl(calc((var(--rank) - 1) * 4.1) 62% 27%);
+}
+
+.matchup-detail .pmc-rank:not(.pmc-rank-none) {
+  background: hsl(calc((var(--rank) - 1) * 4.1) 55% 27%);
+}
+
+/* The dark theme's red text sits at 4.2:1 on the card; a lighter red reads. */
+[data-theme='dark'] .matchup-detail {
+  --ct-miss: var(--ct-x-e06666);
+}
+
+.matchup-detail .quote-odds {
+  color: var(--ct-text-2);
+}
+
+/* The lead's prices, source and average wrap as one block under the line. */
+.matchup-detail .odds-trigger > small {
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .matchup-detail .odds-cue {
+    flex-basis: 100%;
+    justify-content: flex-end;
+    margin-left: 0;
+  }
+}
+
+/* Phone: wider chart columns so each date label clears its neighbour. */
+@media (max-width: 820px) {
+  .matchup-detail .bars-chart {
+    min-width: calc(var(--bar-games) * 40px);
+  }
+}
+
+/* ---------- segmented controls share one height, padding and state ---------- */
+
+.matchup-detail .seg-control {
+  align-items: stretch;
+}
+
+.matchup-detail .seg-control button {
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  line-height: 1;
+}
+
+.matchup-detail .market-control-seg button {
+  padding: 0 14px;
+}
+
+/* Selected reads at a glance: gold fill, gold text and a gold edge. */
+.matchup-detail .seg-control button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px var(--ct-gold-fg-55);
+  color: var(--ct-gold);
+}
+
+.matchup-detail .seg-label {
+  padding: 0 10px 0 12px;
+  border-right: 1px solid var(--ct-line);
+}
+
+.matchup-detail .defense-switch button {
+  min-width: 52px;
+  font-family: var(--ct-mono);
+  font-size: 0.8125rem;
+  letter-spacing: 0.02em;
+}
+
+.matchup-detail .tricode {
+  margin-right: 6px;
+  color: var(--ct-text);
+  font-family: var(--ct-mono);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+/* ---------- each team's badge once, over its players ---------- */
+
+.matchup-detail .rail-team-group + .rail-team-group {
+  margin-top: 12px;
+  border-top: 0;
+}
+
+.matchup-detail .rail-team-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 14px 4px 10px;
+  border-bottom: 1px solid var(--ct-line-strong);
+  color: var(--ct-text);
+  font-family: var(--ct-display);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.matchup-detail .rail-team-head > small {
+  margin-left: auto;
+  color: var(--ct-dim);
+  font-family: var(--ct-sans);
+  font-size: 0.75rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.matchup-detail .rail-row-upcoming {
+  padding: 12px 4px;
+}
+
+.matchup-detail .rail-row-name p {
+  margin-top: 4px;
+}
+
+/* ---------- the right column's two tabs, player and defense ---------- */
+
+.matchup-detail .card-tabs-head {
+  align-items: center;
+  gap: 12px;
+  margin: -6px -18px 14px;
+  padding: 0 12px 0 10px;
+  border-bottom: 1px solid var(--ct-line-strong);
+}
+
+.matchup-detail .card-tabs {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+}
+
+.matchup-detail .card-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 48px;
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 0 10px;
+  background: none;
+  box-shadow: none;
+  color: var(--ct-dim);
+  font-family: var(--ct-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.matchup-detail .card-tabs button > span:not(.team-badge) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.matchup-detail .card-tabs button:hover {
+  color: var(--ct-text);
+}
+
+.matchup-detail .card-tabs button[aria-selected='true'] {
+  border-bottom-color: var(--ct-gold);
+  color: var(--ct-text-max);
+}
+
+.matchup-detail .card-tabs button:focus-visible {
+  outline-offset: -2px;
+}
+
+.matchup-detail .card-tabs-head .selection-close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--ct-line-strong);
+  font-size: 1.25rem;
+}
+
+.matchup-detail .card-teams {
+  margin: 0;
+  font-family: var(--ct-mono);
+}
+
+.matchup-detail .card-panel-defense .defense-sheet {
+  padding-top: 2px;
+}
+
+@media (max-width: 820px) {
+  .matchup-detail .card-tabs-head {
+    position: sticky;
+    top: -16px;
+    z-index: 2;
+    margin-top: -4px;
+    background: var(--ct-surface);
+  }
+
+  .matchup-detail .card-tabs button {
+    font-size: 1.0625rem;
+  }
+
+  .matchup-detail .card-tabs-head .selection-close {
+    width: 44px;
+    height: 44px;
+  }
 }

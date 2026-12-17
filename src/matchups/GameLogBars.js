@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { fetchGameLogsData, getRequestErrorMessage } from '../gameLogsApi';
+import ErrorMessage from '../feedback/ErrorMessage';
 
 const GAMES = 20;
 // Game-log columns are market keys except 3PM, which they spell FG3M, and the
@@ -88,7 +89,12 @@ export default function GameLogBars({ playerName, season, stat, line }) {
   }, [games.length, stat]);
 
   if (state.status === 'loading') return <p className="game-log-note">Loading game logs…</p>;
-  if (state.status === 'error') return <p className="game-log-note">{state.error}</p>;
+  if (state.status === 'error')
+    return (
+      <p className="game-log-note">
+        <ErrorMessage message={state.error} />
+      </p>
+    );
   if (games.length === 0) return <p className="game-log-note">No {stat} game logs this season.</p>;
 
   const top = Math.max(...games.map((game) => game.value), line ?? 0, 1) * 1.12;

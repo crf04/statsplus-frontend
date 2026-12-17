@@ -56,6 +56,7 @@ const renderChart = (lineType, averages = [filtered, season]) =>
   );
 
 const strip = () => screen.queryByRole('region', { name: 'Play-by-play strip' });
+const title = () => strip().querySelector('.pbp-strip-title');
 const cells = () =>
   [...strip().querySelectorAll('.pbp-strip-cell')].map((cell) =>
     [...cell.children].map((part) => part.textContent),
@@ -227,9 +228,7 @@ test('filtered games without play-by-play show season values but no All metrics 
     ['Assist points', '–', 'from 12.0'],
     ['Bad pass turnovers', '–', 'from 0.0'],
   ]);
-  expect(within(strip()).getByText(/^Play-by-play · per game/)).toHaveTextContent(
-    'Play-by-play · per game · 0 of 2 filtered games have play-by-play',
-  );
+  expect(title()).toHaveTextContent('Play-by-play · 0 of 2 games', { normalizeWhitespace: true });
   expect(within(strip()).queryByRole('button', { name: 'All 20 metrics →' })).toBeNull();
 });
 
@@ -239,25 +238,20 @@ test('a season value of zero leaves the filtered value neutral', () => {
   expect(valueOf('Bad pass turnovers')).toHaveClass('pbp-strip-value', { exact: true });
 });
 
-test('the footer says every filtered game has play-by-play', () => {
+test('the title names no game count when every filtered game has play-by-play', () => {
   renderChart('PTS');
-  expect(within(strip()).getByText(/^Play-by-play · per game/)).toHaveTextContent(
-    'Play-by-play · per game · All 10 filtered games have play-by-play',
-  );
+  expect(title().textContent).toBe('Play-by-play');
 });
 
-test('the footer counts the best-covered metric when some games lack play-by-play', () => {
+test('the title counts the best-covered metric when some games lack play-by-play', () => {
   const coverage = { TOTAL: 10, PBP_SHOT_QUALITY: 7, PBP_SELF_FG_PCT: 8, PBP_AST_POINTS: 9 };
   renderChart('PTS', [{ ...filtered, PBP_COVERAGE: coverage }, season]);
-  expect(within(strip()).getByText(/^Play-by-play · per game/)).toHaveTextContent(
-    'Play-by-play · per game · 8 of 10 filtered games have play-by-play',
-  );
+  expect(title().textContent).toBe('Play-by-play · 8 of 10 games');
 });
 
-test('the strip sits under the Potential line and above the applied-filter chips', () => {
+test('the strip closes the stat band, above the applied-filter chips', () => {
   renderChart('AST', [{ ...filtered, POTENTIAL_AST: 11.2 }, season]);
-  const potential = document.querySelector('.tracking-averages');
-  const chips = document.querySelector('.chart-filters');
-  expect(potential.nextElementSibling).toBe(strip());
-  expect(strip().nextElementSibling).toBe(chips);
+  const band = document.querySelector('.stats-band');
+  expect(band.lastElementChild).toBe(strip());
+  expect(band.nextElementSibling).toBe(document.querySelector('.chart-filters'));
 });

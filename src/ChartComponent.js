@@ -79,25 +79,16 @@ const TRACKING = {
   },
 };
 
-// The average chances, one decimal; null when the backend sends none.
-const trackingAverageText = (average, tracking) => {
-  const chances = toFiniteNumber(average?.[tracking.chances]);
-  return chances === null ? null : formatNumber(chances, 1);
-};
-
-const TrackingAverages = ({ tracking, averages }) => {
-  const filtered = trackingAverageText(averages?.[0], tracking);
-  if (filtered === null) return null;
-  const season = trackingAverageText(averages?.[1], tracking);
-  return (
-    <div className="tracking-averages mt-2 flex items-baseline gap-2 font-mono text-sm">
-      <span className="text-[color:var(--ct-dim)] uppercase text-xs tracking-wider">
-        {tracking.rowLabel}
-      </span>{' '}
-      <span className="text-[color:var(--ct-gold)] font-bold">{filtered}</span>
-      {season !== null && <span className="text-[color:var(--ct-dim)]"> · season {season}</span>}
-    </div>
-  );
+// The tracking card: the filtered chances against the season; null when the
+// backend sends no filtered chances.
+const trackingCard = (tracking, averages) => {
+  const current = toFiniteNumber(averages?.[0]?.[tracking.chances]);
+  if (current === null) return null;
+  return {
+    title: tracking.rowLabel,
+    current,
+    previous: toFiniteNumber(averages?.[1]?.[tracking.chances]),
+  };
 };
 
 const ChartComponent = ({
@@ -287,18 +278,20 @@ const ChartComponent = ({
     <>
       {hasGames && (
         <>
-          <MetricsDashboardRow
-            lineType={lineType}
-            rawValue={numericOrZero(averages?.[0]?.[lineType])}
-            per36Value={getPer36Value(averages?.[0], lineType)}
-            seasonRawValue={numericOrZero(averages?.[1]?.[lineType])}
-            seasonPer36Value={getPer36Value(averages?.[1], lineType)}
-            ratio={`${overLineCount(gameLogs)}/${gameLogs.length}`}
-            last5ratio={`${overLineCount(gameLogs.slice(-5))}/${Math.min(5, gameLogs.length)}`}
-            last10ratio={`${overLineCount(gameLogs.slice(-10))}/${Math.min(10, gameLogs.length)}`}
-          />
-          {tracking && <TrackingAverages tracking={tracking} averages={averages} />}
-          <PlayByPlayStrip lineType={lineType} averages={averages} onOpenAll={onOpenPlayByPlay} />
+          <div className="stats-band">
+            <MetricsDashboardRow
+              lineType={lineType}
+              rawValue={numericOrZero(averages?.[0]?.[lineType])}
+              per36Value={getPer36Value(averages?.[0], lineType)}
+              seasonRawValue={numericOrZero(averages?.[1]?.[lineType])}
+              seasonPer36Value={getPer36Value(averages?.[1], lineType)}
+              ratio={`${overLineCount(gameLogs)}/${gameLogs.length}`}
+              last5ratio={`${overLineCount(gameLogs.slice(-5))}/${Math.min(5, gameLogs.length)}`}
+              last10ratio={`${overLineCount(gameLogs.slice(-10))}/${Math.min(10, gameLogs.length)}`}
+              chances={tracking && trackingCard(tracking, averages)}
+            />
+            <PlayByPlayStrip lineType={lineType} averages={averages} onOpenAll={onOpenPlayByPlay} />
+          </div>
           {/* The Player box above already names the player. */}
           <div className="chart-filters">
             <AppliedFilters filters={withoutPlayer} />

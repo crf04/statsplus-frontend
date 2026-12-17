@@ -129,24 +129,50 @@
 
 .line-sources-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-  gap: 8px;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 6px 12px;
+}
+
+/* One row per posted line: the line, then every source posting it. */
+.line-sources-group {
+  display: contents;
+}
+
+.line-sources-value {
+  line-height: 1.6rem;
+  color: var(--ct-text-max);
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.line-sources-value[data-chosen='true'] {
+  color: var(--ct-gold);
+}
+
+.line-sources-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
 }
 
 .line-source {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  min-width: 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  max-width: 100%;
   border: 1px solid var(--ct-rule);
-  border-radius: 8px;
-  padding: 8px 10px;
+  border-radius: 6px;
+  padding: 4px 9px;
   background-color: var(--ct-overlay-bg-5);
   color: var(--ct-text-2);
   font: inherit;
   text-align: left;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   transition:
     border-color 0.2s ease,
     background-color 0.2s ease;
@@ -179,25 +205,14 @@
   white-space: nowrap;
 }
 
-.line-source-line {
-  color: var(--ct-text-max);
-  font-size: 1.05rem;
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-.line-source[aria-pressed='true'] .line-source-line {
-  color: var(--ct-gold);
-}
-
 .line-source-prices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 8px;
-  color: var(--ct-dim);
+  color: var(--ct-text-2);
   font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-  font-size: 0.68rem;
-  white-space: nowrap;
+  font-size: 0.75rem;
+}
+
+.line-source[aria-pressed='true'] .line-source-prices {
+  color: var(--ct-gold);
 }
 
 .line-source-stale {
@@ -215,14 +230,5 @@
   .player-selector-input,
   .player-selector-select {
     font-size: 13px;
-  }
-
-  .line-sources-list {
-    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-    gap: 6px;
-  }
-
-  .line-source {
-    padding: 6px 8px;
   }
 }

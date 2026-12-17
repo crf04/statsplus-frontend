@@ -43,3 +43,17 @@ for (const width of [1920, 1440, 1280, 992, 768, 576, 390]) {
     expect(await collisions(page)).toEqual([]);
   });
 }
+
+// A rebound chart adds the Chances card: four cards, two by two on a phone.
+for (const width of [1920, 1440, 1280, 992, 768, 576, 390]) {
+  test(`the four rebound stat cards fit their text at ${width}px`, async ({
+    authenticatedPage: page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/?player_name=Stephen+Curry');
+    await page.getByLabel('Line Type:').selectOption('REB');
+    await expect(page.locator('.metric-card')).toHaveCount(4);
+    await expect(page.locator('.metric-card').last()).toContainText('Chances');
+    expect(await collisions(page)).toEqual([]);
+  });
+}

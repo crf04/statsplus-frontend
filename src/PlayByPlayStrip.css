@@ -1,39 +1,41 @@
+/* One wrapping row under the stat cards: each metric per game against season. */
 .pbp-strip {
-  container-type: inline-size;
-  margin-top: 8px;
-  padding: 10px 14px;
-  border: 1px solid var(--ct-overlay-fg-x14);
-  border-radius: 8px;
-  background: var(--ct-surface);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 18px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--ct-overlay-fg-x14);
+  font-size: 12px;
 }
 
-.pbp-strip-cells {
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  gap: 12px;
+.pbp-strip-title {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--ct-dim);
+}
+
+.pbp-strip-coverage {
+  text-transform: none;
+  letter-spacing: 0;
 }
 
 .pbp-strip-cell {
-  display: flex;
-  flex-direction: column;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
   min-width: 0;
 }
 
 .pbp-strip-label {
-  overflow: hidden;
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.8px;
-  text-overflow: ellipsis;
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: var(--ct-dim);
+  color: var(--ct-text-2);
 }
 
 .pbp-strip-value {
   font-family: var(--ct-mono);
-  font-size: 17px;
+  font-size: 14px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--ct-text-2);
@@ -53,29 +55,12 @@
   color: var(--ct-dim);
 }
 
-.pbp-strip-foot {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 8px;
-  margin-top: 8px;
-  font-size: 11px;
-  color: var(--ct-dim);
-}
-
 .pbp-strip-link {
+  margin-left: auto;
   padding: 0;
   border: 0;
   background: none;
   font-size: 12px;
   white-space: nowrap;
   color: var(--ct-gold);
-}
-
-/* By the strip's own width, as the metric strip above it does. */
-@container (max-width: 620px) {
-  .pbp-strip-cells {
-    grid-auto-flow: row;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }

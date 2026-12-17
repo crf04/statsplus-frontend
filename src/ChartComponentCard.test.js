@@ -130,3 +130,49 @@ test('a change too small to show reads ±0%, not a signed zero', () => {
   expect(pillFor(100.04, 100)).toBe('±0%');
   expect(pillFor(99.96, 100)).toBe('±0%');
 });
+
+describe('the chances card', () => {
+  const trackingLogs = [
+    { GAME_DATE: '2026-01-01', MATCHUP: 'LAL @ BOS', MIN: 30, REB: 8, AST: 7 },
+    { GAME_DATE: '2026-01-03', MATCHUP: 'LAL vs. DEN', MIN: 28, REB: 8, AST: 7 },
+  ];
+  const avg = [
+    { REB: 8, AST: 7, MIN: 30, REB_CHANCES: 15.8, POTENTIAL_AST: 12.1 },
+    { REB: 7, AST: 6, MIN: 30, REB_CHANCES: 14.2, POTENTIAL_AST: null },
+  ];
+  const cards = (lineType, averages) => {
+    const { container } = render(
+      <ChartComponent
+        gameLogs={trackingLogs}
+        lineType={lineType}
+        lineValue=""
+        averages={averages}
+      />,
+    );
+    return [...container.querySelectorAll('.metric-card')].map((card) => card.textContent);
+  };
+
+  test('a rebound chart adds the chances against the season as a fourth card', () => {
+    expect(cards('REB', avg)[3]).toBe('Chances15.8 from 14.2+11.3%');
+  });
+
+  test('an assist chart adds the potential assists; a null season drops the aside', () => {
+    expect(cards('AST', avg)[3]).toBe('Potential12.1');
+  });
+
+  test('a season value shows the aside and change for potential assists too', () => {
+    expect(cards('AST', [avg[0], { ...avg[1], POTENTIAL_AST: 11.4 }])[3]).toBe(
+      'Potential12.1 from 11.4+6.1%',
+    );
+  });
+
+  test('no fourth card without filtered chances, or for PTS', () => {
+    expect(cards('REB', [{ ...avg[0], REB_CHANCES: null }, avg[1]])).toHaveLength(3);
+    expect(
+      cards('PTS', [
+        { PTS: 20, MIN: 30 },
+        { PTS: 20, MIN: 30 },
+      ]),
+    ).toHaveLength(3);
+  });
+});

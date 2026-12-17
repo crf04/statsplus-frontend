@@ -14,14 +14,13 @@ const tone = (filtered, season) => {
   return ratio > 1.05 ? ' is-up' : ratio < 0.95 ? ' is-down' : '';
 };
 
-// "All 10 filtered games…", or "8 of 10…" by the best-covered metric shown.
+// "8 of 10 games" by the best-covered metric shown; null when every filtered
+// game has play-by-play.
 const coverageText = (coverage, keys) => {
   if (!coverage) return null;
   const total = coverage.TOTAL;
   const covered = Math.max(0, ...keys.map((key) => coverage[key] ?? 0));
-  return covered === total
-    ? `All ${total} filtered games have play-by-play`
-    : `${covered} of ${total} filtered games have play-by-play`;
+  return covered === total ? null : `${covered} of ${total} games`;
 };
 
 // The play-by-play averages behind the charted stat, filtered against season.
@@ -39,29 +38,25 @@ const PlayByPlayStrip = ({ lineType, averages, onOpenAll }) => {
   const canOpen = playByPlayColumns.some(({ key }) => filtered?.[key] != null);
   return (
     <section className="pbp-strip" aria-label="Play-by-play strip">
-      <div className="pbp-strip-cells">
-        {columns.map((column) => (
-          <div key={column.key} className="pbp-strip-cell">
-            <span className="pbp-strip-label">{column.label}</span>
-            <span
-              className={'pbp-strip-value' + tone(filtered?.[column.key], season?.[column.key])}
-            >
-              {formatPlayByPlay(column, filtered?.[column.key], true)}
-            </span>
-            <span className="pbp-strip-season">
-              from {formatPlayByPlay(column, season?.[column.key], true)}
-            </span>
-          </div>
-        ))}
-      </div>
-      <div className="pbp-strip-foot">
-        <span>Play-by-play · per game{coverage && ` · ${coverage}`}</span>
-        {canOpen && (
-          <button type="button" className="pbp-strip-link" onClick={() => onOpenAll(category)}>
-            All {playByPlayColumns.length} metrics →
-          </button>
-        )}
-      </div>
+      <span className="pbp-strip-title">
+        Play-by-play{coverage && <span className="pbp-strip-coverage"> · {coverage}</span>}
+      </span>
+      {columns.map((column) => (
+        <span key={column.key} className="pbp-strip-cell">
+          <span className="pbp-strip-label">{column.label}</span>
+          <span className={'pbp-strip-value' + tone(filtered?.[column.key], season?.[column.key])}>
+            {formatPlayByPlay(column, filtered?.[column.key], true)}
+          </span>
+          <span className="pbp-strip-season">
+            from {formatPlayByPlay(column, season?.[column.key], true)}
+          </span>
+        </span>
+      ))}
+      {canOpen && (
+        <button type="button" className="pbp-strip-link" onClick={() => onOpenAll(category)}>
+          All {playByPlayColumns.length} metrics →
+        </button>
+      )}
     </section>
   );
 };

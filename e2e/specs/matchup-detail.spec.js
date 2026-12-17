@@ -1295,7 +1295,8 @@ test('on a phone the open sheet hides the page behind it from assistive technolo
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(card).toHaveAttribute('aria-modal', 'true');
 
-  await card.getByRole('button', { name: 'Close player, back to the Defense Sheet' }).click();
+  // A tap on the dimmed page above the sheet closes it.
+  await page.locator('.card-scrim').click({ position: { x: 195, y: 20 } });
   await expect(card).toHaveCount(0);
   expect(await insideInert(rail)).toBe(false);
   expect(await insideInert(nav)).toBe(false);

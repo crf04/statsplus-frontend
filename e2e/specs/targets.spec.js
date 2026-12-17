@@ -304,10 +304,10 @@ test('@critical saved Targets show fits on the list and under the Slate game', a
   );
   await expect(card(page, 'OKC vs Corner 3 ≥ 40%')).toContainText('no game today');
   await page.goto('/matchups?date=2026-01-15');
-  await expect(page.getByText('2 Targets active')).toBeVisible();
-  const row = page
-    .getByRole('listitem')
-    .filter({ has: page.getByRole('heading', { name: 'LAL @ BOS' }) });
+  await expect(page.getByRole('link', { name: '2 Targets' })).toBeVisible();
+  // The chosen game's Targets fold to one line until opened.
+  await page.getByRole('button', { name: /^\d Targets? · \d players? fits?$/ }).click();
+  const row = page.getByRole('region', { name: /Lakers.*Celtics/ });
   const fits = row.getByRole('article').filter({ hasText: 'At-rim assists' });
   // Graded by AST, which nobody posts for him: his last five read with no line.
   const lebron = fits.getByRole('row', { name: /LeBron James/ });
@@ -328,9 +328,8 @@ test('completed-game Targets use canonical game-log participants on the Slate', 
   await composeTarget(page, { opponent: 'MIL', slice: 'Restricted Area', percent: 25 });
   await saveTarget(page);
   await page.goto('/matchups?date=2026-03-29');
-  const row = page
-    .getByRole('listitem')
-    .filter({ has: page.getByRole('heading', { name: 'LAC @ MIL' }) });
+  await page.getByRole('button', { name: /^\d Targets? · \d players? fits?$/ }).click();
+  const row = page.getByRole('region', { name: /Clippers.*Bucks/ });
   await expect(row.getByRole('row', { name: /Kawhi Leonard/ })).toBeVisible();
   await expect(row.getByText('from game logs')).toBeVisible();
 });
@@ -650,6 +649,7 @@ test('Slate fits show the line, its best Over price and the last five on a phone
     summaryItem(card(page, 'BOS vs Transition offense ≥ 15%'), 'Player-games'),
   ).toHaveText('0 player-games');
   await page.goto('/matchups?date=2026-01-15');
+  await page.getByRole('button', { name: /^\d Targets? · \d players? fits?$/ }).click();
   // Graded by PTS. PrizePicks, Polymarket and Dabble post 27.5 against
   // Underdog's 26.5; Polymarket's -110 is the best Over at 27.5.
   const lebron = page.getByRole('row', { name: /LeBron James/ });
@@ -887,7 +887,10 @@ test('Slate fits honor a defender who is out and an inclusive date window', asyn
   await expect(page.getByText('0 fit tonight vs BOS')).toBeVisible();
   await saveTarget(page);
   await page.goto('/matchups?date=2026-01-15');
-  await expect(page.getByText('No LAL player meets every Qualifier today.')).toBeVisible();
+  // The Slate counts the Target, but a game nobody fits folds nothing.
+  await expect(page.getByRole('link', { name: '1 Target' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open game' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Targets? ·/ })).toHaveCount(0);
 });
 
 test('@critical a Target remembers PTS/36 across reload and its collection card', async ({

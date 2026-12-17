@@ -302,6 +302,26 @@ test('Points lines list each team’s posted players, highest first, with one so
   expect(screen.queryByText('Jaylen Brown')).not.toBeInTheDocument();
 });
 
+test('Points lines put the higher line first within a team', async () => {
+  // Listed before LeBron and with a lower line, so only the sort puts him second.
+  const davis = {
+    id: 203076,
+    name: 'Anthony Davis',
+    tricode: 'LAL',
+    provenance: { prizepicks: ['PTS'] },
+    lines: { prizepicks: { PTS: 18.5 } },
+    linePrices: {},
+  };
+  fetchMatchup.mockResolvedValue({ ...matchup, players: [davis, ...matchup.players] });
+  renderSlate();
+
+  const lal = within(await screen.findByRole('region', { name: 'LAL lines' }));
+  expect(lal.getAllByRole('link').map((link) => link.textContent)).toEqual([
+    'LeBron James27.5O −110U −112',
+    'Anthony Davis18.5no prices',
+  ]);
+});
+
 test('a game with no posted Points line says so', async () => {
   fetchMatchup.mockResolvedValue({ ...matchup, players: [reaves] });
   renderSlate();

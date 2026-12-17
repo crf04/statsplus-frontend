@@ -384,10 +384,10 @@ function TargetsPageContent() {
         centered
         scrollable
         backdrop="static"
-        className="target-new-layer"
+        className="target-dialog-layer"
         dialogClassName="target-new-dialog target-compose-dialog"
         contentClassName="target-new-modal"
-        backdropClassName="target-new-backdrop"
+        backdropClassName="target-dialog-backdrop"
         aria-labelledby="new-target-heading"
       >
         <Modal.Header closeButton closeVariant="white">

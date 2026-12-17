@@ -1355,10 +1355,12 @@ button.selection-strip-tile:focus-visible {
     margin-top: 8px;
   }
 
+  /* Layers: the app header (2001), then this sheet over the dimmed page, then
+     dialogs raised from it, such as the Target capture (2010, 2020). */
   .matchup-detail .card-scrim {
     position: fixed;
     inset: 0;
-    z-index: 2010;
+    z-index: 2002;
     display: block;
     background: var(--ct-scrim-45);
   }
@@ -1369,7 +1371,7 @@ button.selection-strip-tile:focus-visible {
     bottom: 0;
     left: 0;
     top: auto;
-    z-index: 2020;
+    z-index: 2003;
     max-height: calc(100vh - 48px);
     overflow-y: auto;
     overscroll-behavior: contain;

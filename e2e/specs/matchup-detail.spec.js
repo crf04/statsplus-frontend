@@ -1219,6 +1219,54 @@ test('capture stays reachable and the sheet stays unscrolled at a phone width', 
   );
 });
 
+test('on a phone the card is modal: capture rises above it, Escape closes the top layer, Tab stays inside', async ({
+  authenticatedPage: page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installApiContract(page);
+  await page.goto('/matchups/0022500584');
+  const row = page
+    .getByRole('article', { name: 'LeBron James player' })
+    .getByRole('button', { name: 'Open selection card' });
+  await row.click();
+  const card = page.getByRole('dialog', { name: 'LeBron James' });
+  const playerTab = card.getByRole('tab', { name: 'LeBron James' });
+  await expect(playerTab).toBeFocused();
+
+  // Shift+Tab from the first stop wraps to the last one in the card, never the dimmed page.
+  await page.keyboard.press('Shift+Tab');
+  expect(await card.evaluate((node) => node.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press('Tab');
+  await expect(playerTab).toBeFocused();
+
+  // The capture raised from the card's Defense tab takes pointer input above it.
+  await card.getByRole('tab', { name: 'BOS defense' }).click();
+  await card.getByRole('button', { name: 'Save Transition as a Target' }).click();
+  const capture = page.getByRole('dialog', { name: 'Save as Target' });
+  const threshold = capture.getByRole('slider', { name: 'Qualifier 1 threshold percent' });
+  await threshold.click({ timeout: 2000 });
+  await expect(threshold).toBeFocused();
+
+  // Escape closes the capture alone; a second Escape closes the card and hands focus back.
+  await page.keyboard.press('Escape');
+  await expect(capture).toHaveCount(0);
+  await expect(card).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(card).toHaveCount(0);
+  await expect(row).toBeFocused();
+});
+
+test('on a desktop the card is a side panel and Tab moves on past it', async ({
+  authenticatedPage: page,
+}) => {
+  await installApiContract(page);
+  await page.goto('/matchups/0022500584?player=2544');
+  const card = page.getByRole('dialog', { name: 'LeBron James' });
+  await expect(card.getByRole('tab', { name: 'LeBron James' })).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  expect(await card.evaluate((node) => node.contains(document.activeElement))).toBe(false);
+});
+
 /*
  * What the sheet looks like is CSS, which jsdom does not apply, so these read
  * computed styles in the browser (crf04/statsplus#179 AC 9, 13, 15, 17, 18).

@@ -2385,6 +2385,22 @@ test.each([
   },
 );
 
+test('Escape in a Target capture raised from the card closes the capture, not the card', async () => {
+  renderMatchup('/matchups/game-1?player=2544');
+  const card = await screen.findByRole('dialog', { name: 'LeBron James' });
+  await userEvent.click(within(card).getByRole('tab', { name: 'BOS defense' }));
+  await userEvent.click(within(card).getByRole('button', { name: 'Save Transition as a Target' }));
+  await screen.findByRole('dialog', { name: 'Save as Target' });
+
+  await userEvent.keyboard('{Escape}');
+
+  await waitFor(() =>
+    expect(screen.queryByRole('dialog', { name: 'Save as Target' })).not.toBeInTheDocument(),
+  );
+  expect(screen.getByRole('dialog', { name: 'LeBron James' })).toBeVisible();
+  expect(screen.getByTestId('location')).toHaveTextContent('/matchups/game-1?player=2544');
+});
+
 test('Escape on an open help note inside the dialog closes the note, not the dialog', async () => {
   renderMatchup('/matchups/game-1?player=2544');
   const dialog = await screen.findByRole('dialog', { name: 'LeBron James' });
@@ -3764,7 +3780,7 @@ describe('crf04/statsplus-frontend#555: the C5 game page', () => {
     const candidate = lebronWith({
       name: 'Bars Probe',
       statCategories: ['PTS', 'FGA', 'PRA'],
-      lines: { prizepicks: { PTS: 26.5 }, underdog: { PTS: 26.5 } },
+      lines: { prizepicks: { PTS: 26.5, PRA: 29 }, underdog: { PTS: 26.5 } },
     });
     // Head to head stays loading: these bars are read from Game Logs alone.
     fetchMatchupSelection.mockImplementation(() => new Promise(() => {}));
@@ -3795,6 +3811,13 @@ describe('crf04/statsplus-frontend#555: the C5 game page', () => {
     // Oldest left: the two earliest games fall outside the last 20.
     expect(titles[0]).toBe('2026-01-03 PHX · 30 PTS · 34 min');
     expect(titles.at(-1)).toBe('2026-01-22 @PHX · 20 PTS · 34 min');
+    // Each bar reads against the line: over, under, or on it and neutral.
+    const tones = (region, stat) =>
+      within(region)
+        .getAllByTitle(new RegExp(` ${stat} · `))
+        .map((column) => column.querySelector('.bar').classList[1]);
+    const run = (tone, count) => Array(count).fill(tone);
+    expect(tones(bars, 'PTS')).toEqual([...run('bar-over', 7), ...run('bar-under', 13)]);
     expect(fetchGameLogsData).toHaveBeenCalledWith({
       player_name: 'Bars Probe',
       season_filter: '2025-26',
@@ -3809,6 +3832,7 @@ describe('crf04/statsplus-frontend#555: the C5 game page', () => {
     );
     const fga = within(dialog).getByRole('region', { name: 'Last 20 games, FGA' });
     expect(within(fga).getByRole('heading', { level: 3 })).toHaveTextContent(/^Last 20 · FGA$/);
+    expect(tones(fga, 'FGA')).toEqual(run('bar-flat', 20));
     expect(fetchGameLogsData).toHaveBeenCalledTimes(1);
 
     // No row carries a combo: it is the sum of its parts.
@@ -3823,6 +3847,7 @@ describe('crf04/statsplus-frontend#555: the C5 game page', () => {
       'title',
       '2026-01-03 PHX · 39 PRA · 34 min',
     );
+    expect(tones(pra, 'PRA')).toEqual([...run('bar-over', 7), ...run('bar-flat', 13)]);
   });
 
   test('game logs that fail to load say so in place of the bars', async () => {

@@ -307,6 +307,8 @@ function OpponentLog({ table, market, excludesFocalGame }) {
   );
 }
 
+const FOCUS_STOPS = 'a[href], button, input, select, textarea, summary, [tabindex]';
+
 export default function SelectionCard({
   player,
   game,
@@ -326,6 +328,8 @@ export default function SelectionCard({
   defense,
 }) {
   const heading = useRef(null);
+  const card = useRef(null);
+  const scrim = useRef(null);
   const previousPlayerId = useRef(player.id);
   const previousSheetMarket = useRef(sheetMarket);
   const categories = orderCategories(player.statCategories);
@@ -402,22 +406,42 @@ export default function SelectionCard({
     onView?.(target);
     event.currentTarget.parentElement.querySelector(`[data-tab="${target}"]`)?.focus();
   };
+  // Escape closes the top layer. A dialog raised over the card, such as the
+  // Target capture, holds focus and closes itself, so the card leaves it be.
   useEffect(() => {
     const onKey = (event) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key !== 'Escape') return;
+      const layer =
+        event.target instanceof Element ? event.target.closest('[role="dialog"]') : null;
+      if (layer && layer !== card.current) return;
+      onClose();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
+  // The phone's sheet dims the page behind it, so there Tab wraps inside the
+  // card. On a desktop the card is a panel beside the page and Tab moves on.
+  const containTab = (event) => {
+    if (event.key !== 'Tab' || getComputedStyle(scrim.current).display === 'none') return;
+    const stops = [...card.current.querySelectorAll(FOCUS_STOPS)].filter(
+      (node) => node.tabIndex >= 0 && !node.disabled && (node.checkVisibility?.() ?? true),
+    );
+    const edge = event.shiftKey ? stops[0] : stops.at(-1);
+    if (document.activeElement !== edge) return;
+    event.preventDefault();
+    (event.shiftKey ? stops.at(-1) : stops[0]).focus();
+  };
   return (
     <>
       {/* The phone's bottom sheet dims the page behind it; a tap there closes it. */}
-      <div className="card-scrim" aria-hidden="true" onClick={onClose} />
+      <div className="card-scrim" aria-hidden="true" onClick={onClose} ref={scrim} />
       <aside
         id="matchup-selection-card"
         className="selection-card player-card"
         role="dialog"
         aria-labelledby="selection-heading"
+        ref={card}
+        onKeyDown={containTab}
       >
         <div className="selection-card-heading card-tabs-head">
           <div className="card-tabs" role="tablist" aria-label="Player or defense">

@@ -103,7 +103,7 @@ npm run test:e2e   # hermetic browser tests with mocked API contracts
 ```
 
 See [`docs/testing.md`](docs/testing.md) for the feature-testing workflow, deployed smoke tests, and
-Codex exploratory QA process.
+exploratory QA.
 
 ### Environment Variables
 

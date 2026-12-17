@@ -2208,7 +2208,7 @@ test('choosing a posted line source redraws the line and its over counts', async
   // A Line Type change closes the odds tables.
   await page.getByLabel('Line Type:').selectOption('PTS');
   await expect(lineValue).toHaveValue('26.5');
-  await expect(sources.locator('.line-odds')).toHaveCount(0);
+  await expect(sources.getByRole('table')).toHaveCount(0);
   await openOddsTables(sources);
   await expect(books.and(page.locator('[aria-pressed="true"]'))).toHaveAccessibleName(/^Dabble/);
 });

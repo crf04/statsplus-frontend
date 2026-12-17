@@ -127,97 +127,179 @@
   font-size: 0.75rem;
 }
 
+/* One row per posted line: the line, the best Over and Under with their
+   books, and a toggle opening that line's odds table across the row. */
 .line-sources-list {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  gap: 6px 12px;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  border: 1px solid var(--ct-rule);
+  border-radius: 8px;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
 }
 
-/* One row per posted line: the line, then every source posting it. */
 .line-sources-group {
   display: contents;
 }
 
+.line-sources-group > * {
+  min-width: 0;
+  padding: 6px 12px;
+  border-top: 1px solid var(--ct-rule);
+}
+
+.line-sources-group:first-child > * {
+  border-top: 0;
+}
+
 .line-sources-value {
-  line-height: 1.6rem;
   color: var(--ct-text-max);
   font-family: ui-monospace, 'SF Mono', Menlo, monospace;
   font-size: 1.05rem;
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
 }
 
 .line-sources-value[data-chosen='true'] {
   color: var(--ct-gold);
 }
 
-.line-sources-chips {
+.line-best {
   display: flex;
-  flex-wrap: wrap;
+  align-items: baseline;
   gap: 6px;
-  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--ct-text-2);
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.line-best:hover {
+  background-color: var(--ct-overlay-bg-8);
+}
+
+.line-best:focus-visible,
+.line-sources-toggle:focus-visible,
+.line-source:focus-visible {
+  outline: 2px solid var(--ct-gold);
+  outline-offset: -2px;
+}
+
+.line-best-none {
+  color: var(--ct-dim);
+}
+
+.line-best-side {
+  color: var(--ct-dim);
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.line-best-price {
+  color: var(--ct-text-max);
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.line-best[aria-pressed='true'] .line-best-price {
+  color: var(--ct-gold);
+}
+
+.line-best-books {
+  overflow: hidden;
+  color: var(--ct-dim);
+  font-size: 0.7rem;
+  text-overflow: ellipsis;
+}
+
+.line-sources-toggle {
+  border: 0;
+  background: none;
+  color: var(--ct-gold);
+  font: inherit;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+/* The odds table spans the whole row under its line. */
+.line-sources-group > .line-odds {
+  padding: 0;
+}
+
+.line-odds {
+  grid-column: 1 / -1;
+  width: 100%;
+  border-collapse: collapse;
+  background-color: var(--ct-overlay-bg-5);
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 0.8rem;
+}
+
+.line-odds th,
+.line-odds td {
+  padding: 4px 12px;
+  border-top: 1px solid var(--ct-rule);
+  text-align: right;
+}
+
+.line-odds thead th {
+  color: var(--ct-dim);
+  font-family: inherit;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.line-odds th:first-child {
+  text-align: left;
+}
+
+.line-odds-row {
+  cursor: pointer;
+}
+
+.line-odds-row:hover {
+  background-color: var(--ct-overlay-bg-8);
+}
+
+.line-odds-best {
+  color: var(--ct-hit);
+  font-weight: 700;
 }
 
 .line-source {
   display: inline-flex;
   align-items: baseline;
   gap: 6px;
-  max-width: 100%;
-  border: 1px solid var(--ct-rule);
-  border-radius: 6px;
-  padding: 4px 9px;
-  background-color: var(--ct-overlay-bg-5);
+  border: 0;
+  padding: 0;
+  background: none;
   color: var(--ct-text-2);
-  font: inherit;
-  text-align: left;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  transition:
-    border-color 0.2s ease,
-    background-color 0.2s ease;
-}
-
-.line-source:hover {
-  border-color: var(--ct-gold-fg-60);
-  background-color: var(--ct-overlay-bg-8);
-}
-
-.line-source:focus-visible {
-  outline: 2px solid var(--ct-gold);
-  outline-offset: 2px;
-}
-
-.line-source[aria-pressed='true'] {
-  border-color: var(--ct-gold);
-  background-color: var(--ct-gold-soft);
-}
-
-.line-source-name {
-  max-width: 100%;
-  overflow: hidden;
-  color: var(--ct-dim);
+  font-family: var(--ct-sans);
   font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.5px;
-  text-overflow: ellipsis;
   text-transform: uppercase;
-  white-space: nowrap;
 }
 
-.line-source-prices {
-  color: var(--ct-text-2);
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-  font-size: 0.75rem;
+.line-source:hover {
+  color: var(--ct-gold);
 }
 
-.line-source[aria-pressed='true'] .line-source-prices {
+.line-source[aria-pressed='true'] {
   color: var(--ct-gold);
 }
 
 .line-source-stale {
   color: var(--ct-dim);
   font-size: 0.68rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
   white-space: nowrap;
 }
 
@@ -230,5 +312,14 @@
   .player-selector-input,
   .player-selector-select {
     font-size: 13px;
+  }
+
+  /* On a phone the best prices stand alone; the table names every book. */
+  .line-best-books {
+    display: none;
+  }
+
+  .line-sources-group > * {
+    padding: 6px 8px;
   }
 }

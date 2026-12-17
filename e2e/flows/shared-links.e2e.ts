@@ -41,15 +41,37 @@ const setLastNGames = async (screen: Screen, games: string) => {
   await screen.getByRole('button', { name: /^Apply/ }).tap();
 };
 
-const postedLineLabels = async (screen: Screen) => {
-  const buttons = await screen.getByRole('group', 'Posted Lines:').getByRole('button').all();
-  return Promise.all(buttons.map((button) => button.getAttribute('aria-label')));
+// Opens every posted line's odds table.
+const openOddsTables = async (screen: Screen) => {
+  const toggles = await screen
+    .getByRole('group', 'Posted Lines:')
+    .getByRole('button', { name: /^Odds at / })
+    .all();
+  for (const toggle of toggles) {
+    if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.tap();
+  }
 };
 
-// What each posted-line button shows: the source, then its prices only when it
-// has them; the line heads the row the button sits in.
-const postedLineTexts = (screen: Screen) =>
-  screen.getByRole('group', 'Posted Lines:').getByRole('button').allTextContents();
+// The source buttons in the odds tables: every button, less the best prices
+// and the toggles.
+const sourceButtons = async (screen: Screen) => {
+  await openOddsTables(screen);
+  const buttons = await screen.getByRole('group', 'Posted Lines:').getByRole('button').all();
+  const labelled = await Promise.all(
+    buttons.map(async (button) => [button, await button.getAttribute('aria-label')] as const),
+  );
+  return labelled.filter(
+    ([, label]) => label !== null && !label.startsWith('Best ') && !label.startsWith('Odds at '),
+  );
+};
+
+const postedLineLabels = async (screen: Screen) =>
+  (await sourceButtons(screen)).map(([, label]) => label);
+
+// What each source button shows: its name, and a stale book's age; prices sit
+// in the table cells beside it.
+const postedLineTexts = async (screen: Screen) =>
+  Promise.all((await sourceButtons(screen)).map(([button]) => button.textContent()));
 
 const UNPRICED_TEXTS = ['DABBLE', 'UNDERDOG', 'DRAFTKINGS', 'FANDUEL', 'BETRIVERS'];
 
@@ -104,6 +126,8 @@ signedOutTest(
     // Dabble's 26.5 is the default line; one of his two games clears it.
     await expect(screen.getByRole('heading', 'Hit rate')).toBeVisible();
     await expect(screen.getByText('1/2', { exact: true }).first()).toBeVisible();
+    // Measured before opening the odds tables, which scrolls the page.
+    expect(await noticeLinesUnderSearchToggle(browser)).toEqual([]);
     expect(await postedLineLabels(screen)).toEqual([
       'Dabble 26.5',
       'Underdog 26.5',
@@ -118,7 +142,6 @@ signedOutTest(
     for (const request of gameLogReads(api)) {
       expect([request.authorization, request.search.has('ref')]).toEqual([undefined, false]);
     }
-    expect(await noticeLinesUnderSearchToggle(browser)).toEqual([]);
     expect(await overflowsHorizontally(browser)).toBe(false);
     await app.screenshot('shared-link-signed-out');
 
@@ -233,6 +256,8 @@ waitlistedTest(
     await expect(screen.getByRole('status').filter({ hasText: WAITLISTED_NOTICE })).toBeVisible();
     await expect(browser).toHaveURL('/?player_name=Stephen+Curry');
     await expect(screen.getByRole('cell', '42')).toBeVisible();
+    // Measured before opening the odds tables, which scrolls the page.
+    expect(await noticeLinesUnderSearchToggle(browser)).toEqual([]);
     expect(await postedLineLabels(screen)).toEqual([
       'Dabble 26.5',
       'Underdog 26.5',
@@ -245,7 +270,6 @@ waitlistedTest(
     await expect(screen.getByLabel('Player:')).toBeDisabled();
     await expect(screen.getByTestId('filter-panel').getByRole('button', 'Save')).toHaveCount(0);
     await expect(screen.getByRole('tab', { name: /^Saved/ })).toHaveCount(0);
-    expect(await noticeLinesUnderSearchToggle(browser)).toEqual([]);
     expect(await overflowsHorizontally(browser)).toBe(false);
     await app.screenshot('shared-link-waitlisted');
   },

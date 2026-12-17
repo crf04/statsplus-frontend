@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import PlayerSelector from './PlayerSelector';
 import { decodeGameLogsResponse } from './gameLogsApi';
 import { lineTypeOptions } from './filterUtils';
@@ -39,10 +39,40 @@ const renderSelector = (props) =>
     />,
   );
 
+const group = () => screen.getByRole('group', { name: 'Posted Lines:' });
+
+// Opens every line's odds table.
+const openTables = () =>
+  within(group())
+    .getAllByRole('button', { name: /^Odds at /, expanded: false })
+    .forEach((toggle) => fireEvent.click(toggle));
+
+// The source buttons in the open odds tables, by accessible name.
 const sourceLabels = (options) =>
-  within(screen.getByRole('group', { name: 'Posted Lines:' }))
-    .getAllByRole('button', options)
+  [...group().querySelectorAll('.line-source')]
+    .filter(
+      (button) => options?.pressed === undefined || button.ariaPressed === String(options.pressed),
+    )
     .map((button) => button.getAttribute('aria-label'));
+
+// Each line's row as shown: line, chosen mark, best Over, best Under, toggle.
+const lineRows = () =>
+  [...group().querySelectorAll('.line-sources-group')].map((row) =>
+    [...row.children]
+      .filter((cell) => !cell.matches('table'))
+      .map((cell, index) =>
+        index === 0 ? [cell.textContent, cell.dataset.chosen] : cell.textContent,
+      )
+      .flat(),
+  );
+
+// Each open table's rows: book (and stale age), Over, Under; best cells starred.
+const tableRows = () =>
+  [...group().querySelectorAll('.line-odds tbody tr')].map((row) =>
+    [...row.children].map((cell) =>
+      cell.classList.contains('line-odds-best') ? `${cell.textContent}*` : cell.textContent,
+    ),
+  );
 
 test('without sources for the Line Type there is nothing to pick', () => {
   renderSelector({
@@ -51,11 +81,11 @@ test('without sources for the Line Type there is nothing to pick', () => {
   expect(screen.queryByRole('group', { name: 'Posted Lines:' })).not.toBeInTheDocument();
 });
 
-test('lists every provider and book with its line, prices and game; the named one pressed', () => {
+test('the odds tables list every provider and book with its line and prices; the named one pressed', () => {
   renderSelector({ postedLine: sourcedLine, lineSource: 'book:betrivers' });
-  expect(screen.getByRole('group', { name: 'Posted Lines:' })).toHaveTextContent(
-    'GSW vs LAL · Wed, Oct 21',
-  );
+  expect(group()).toHaveTextContent('GSW vs LAL · Wed, Oct 21');
+  expect(sourceLabels()).toEqual([]);
+  openTables();
   expect(sourceLabels()).toEqual([
     'Dabble 26.5, Over −122, Under −122',
     'DraftKings 26.5, Over −110, Under −115',
@@ -64,40 +94,129 @@ test('lists every provider and book with its line, prices and game; the named on
   expect(sourceLabels({ pressed: true })).toEqual(['BetRivers 27.5, Over +102, no Under price']);
 });
 
-// One row per posted line, lowest first, each holding the sources that post it
-// in the order the backend sends; the chosen source's line is marked.
-test('groups the sources by line, lowest line first, and marks the chosen line', () => {
-  const { container } = renderSelector({
-    postedLine: decodePosted({
-      lines: { PTS: { value: 27.5, provider: 'dabble' } },
-      provider_lines: { dabble: { PTS: 27.5 } },
-      line_prices: { dabble: { PTS: { over: -122, under: -122 } } },
-      book_lines: {
-        PTS: {
-          books: [
-            { book: 'draftkings', line: 26.5, over: -142, under: 108 },
-            { book: 'fanduel', line: 27.5, over: 110, under: -150 },
-            { book: 'betrivers', line: 26.5, over: -138, under: 113 },
-          ],
-        },
-      },
-    }),
-    lineSource: 'book:fanduel',
+const slate = decodePosted({
+  lines: { PTS: { value: 27.5, provider: 'dabble' } },
+  provider_lines: { dabble: { PTS: 27.5 } },
+  line_prices: { dabble: { PTS: { over: -122, under: -122 } } },
+  book_lines: {
+    PTS: {
+      books: [
+        { book: 'draftkings', line: 26.5, over: -142, under: 108 },
+        { book: 'fanduel', line: 27.5, over: 110, under: -150 },
+        { book: 'betrivers', line: 26.5, over: -138, under: 113 },
+        { book: 'caesars', line: 26.5, over: -138, under: 100 },
+      ],
+    },
+  },
+});
+
+// One row per posted line, lowest first: the best Over and Under across the
+// sources posting it, every source tied at the best named, and the chosen
+// source's line marked.
+test('each line shows its best Over and Under with their books, lowest line first', () => {
+  renderSelector({ postedLine: slate, lineSource: 'book:fanduel' });
+  expect(lineRows()).toEqual([
+    ['26.5', 'false', 'O−138BetRivers · Caesars', 'U+113BetRivers', '3 books ▾'],
+    ['27.5', 'true', 'O+110FanDuel', 'U−122Dabble', '2 books ▾'],
+  ]);
+  expect(within(group()).getByRole('button', { pressed: true })).toHaveAccessibleName(
+    'Best Over 27.5 +110, FanDuel',
+  );
+});
+
+test('tapping a best price picks its source, keeping the chosen one among a tie', () => {
+  const chosen = [];
+  const { rerender } = renderSelector({
+    postedLine: slate,
+    lineSource: null,
+    onChooseSource: (id) => chosen.push(id),
   });
-  const rows = [...container.querySelectorAll('.line-sources-group')].map((row) => [
-    row.querySelector('.line-sources-value').textContent,
-    row.querySelector('.line-sources-value').dataset.chosen,
-    [...row.querySelectorAll('button')].map((button) => button.textContent),
+  fireEvent.click(screen.getByRole('button', { name: 'Best Under 27.5 −122, Dabble' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Best Over 26.5 −138, BetRivers, Caesars' }));
+  rerender(
+    <PlayerSelector
+      selectedPlayer="Stephen Curry"
+      setSelectedPlayer={() => {}}
+      lineType="PTS"
+      setLineType={() => {}}
+      lineValue=""
+      onTypeLineValue={() => {}}
+      lineSource="book:caesars"
+      onChooseSource={(id) => chosen.push(id)}
+      playerList={[]}
+      postedLine={slate}
+    />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Best Over 26.5 −138, BetRivers, Caesars' }));
+  expect(chosen).toEqual(['provider:dabble', 'book:betrivers', 'book:caesars']);
+});
+
+test("a line's toggle opens its odds table with the best prices marked, and closes it", () => {
+  renderSelector({ postedLine: slate, lineSource: 'book:fanduel' });
+  const toggle = screen.getByRole('button', { name: 'Odds at 26.5, 3 books' });
+  fireEvent.click(toggle);
+  expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  expect(screen.getByRole('table', { name: 'Odds at 26.5' })).toHaveAttribute(
+    'id',
+    toggle.getAttribute('aria-controls'),
+  );
+  expect(tableRows()).toEqual([
+    ['DraftKings', '−142', '+108'],
+    ['BetRivers', '−138*', '+113*'],
+    ['Caesars', '−138*', '+100'],
   ]);
-  expect(rows).toEqual([
-    ['26.5', 'false', ['DraftKings−142/+108', 'BetRivers−138/+113']],
-    ['27.5', 'true', ['Dabble−122/−122', 'FanDuel+110/−150']],
-  ]);
+  fireEvent.click(toggle);
+  expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  expect(tableRows()).toEqual([]);
+});
+
+test('tapping anywhere on an odds-table row picks its source', () => {
+  const chosen = [];
+  renderSelector({ postedLine: slate, onChooseSource: (id) => chosen.push(id) });
+  fireEvent.click(screen.getByRole('button', { name: 'Odds at 26.5, 3 books' }));
+  const table = screen.getByRole('table', { name: 'Odds at 26.5' });
+  fireEvent.click(within(table).getByText('−142'));
+  fireEvent.click(within(table).getByRole('button', { name: /^Caesars/ }));
+  expect(chosen).toEqual(['book:draftkings', 'book:caesars']);
+});
+
+const selectorAt = (props) => (
+  <PlayerSelector
+    selectedPlayer="Stephen Curry"
+    setSelectedPlayer={() => {}}
+    lineType="PTS"
+    setLineType={() => {}}
+    lineValue=""
+    onTypeLineValue={() => {}}
+    lineSource={null}
+    onChooseSource={() => {}}
+    playerList={[]}
+    postedLine={slate}
+    {...props}
+  />
+);
+
+// A refetch clears the posted lines while it loads; an open table stays open
+// through it, and closes for another player or Line Type.
+test('an open table survives a refetch and closes for another player or Line Type', () => {
+  const { rerender } = render(selectorAt());
+  fireEvent.click(screen.getByRole('button', { name: 'Odds at 26.5, 3 books' }));
+  rerender(selectorAt({ postedLine: null }));
+  rerender(selectorAt());
+  expect(screen.getByRole('table', { name: 'Odds at 26.5' })).toBeInTheDocument();
+  rerender(selectorAt({ selectedPlayer: 'LeBron James' }));
+  expect(screen.queryByRole('table')).toBeNull();
+  rerender(selectorAt());
+  expect(screen.queryByRole('table')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Odds at 26.5, 3 books' }));
+  rerender(selectorAt({ lineType: 'REB' }));
+  rerender(selectorAt());
+  expect(screen.queryByRole('table')).toBeNull();
 });
 
 // A signed-out or waitlisted reader's response carries no prices
-// (crf04/statsplus#381): each source is its name under its line, with no prices.
-test('sources without prices show their names under their line and no prices', () => {
+// (crf04/statsplus#381): no best price, and the table lists names alone.
+test('sources without prices show no best price and a table of names', () => {
   renderSelector({
     postedLine: decodePosted({
       game_date: '2026-10-21',
@@ -107,15 +226,18 @@ test('sources without prices show their names under their line and no prices', (
       book_lines: { PTS: { books: [{ book: 'draftkings', line: 26.5 }] } },
     }),
   });
+  expect(lineRows()).toEqual([['26.5', 'false', '—', '—', '2 books ▾']]);
+  openTables();
   expect(sourceLabels()).toEqual(['Dabble 26.5', 'DraftKings 26.5']);
-  const buttons = within(screen.getByRole('group', { name: 'Posted Lines:' })).getAllByRole(
-    'button',
-  );
-  expect(buttons.map((button) => button.textContent)).toEqual(['Dabble', 'DraftKings']);
+  expect(tableRows()).toEqual([
+    ['Dabble', '—', '—'],
+    ['DraftKings', '—', '—'],
+  ]);
 });
 
-// crf04/statsplus#496: a stale sportsbook quote is still offered, marked with its age.
-test('a stale book shows its prices, marked stale with its age', () => {
+// crf04/statsplus#496: a stale sportsbook quote is still offered in the table,
+// marked with its age, but never counted as the best price.
+test('a stale book is listed with its age but never the best price', () => {
   const now = jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-10-22T16:00:00Z'));
   try {
     renderSelector({
@@ -146,18 +268,19 @@ test('a stale book shows its prices, marked stale with its age', () => {
         },
       }),
     });
+    expect(lineRows()).toEqual([
+      ['26.5', 'false', 'O−110DraftKings', 'U−110DraftKings', '3 books ▾'],
+    ]);
+    openTables();
     expect(sourceLabels()).toEqual([
       'Dabble 26.5',
       'FanDuel 26.5, Over +105, Under −125, stale, 19h ago',
       'DraftKings 26.5, Over −110, Under −110',
     ]);
-    const buttons = within(screen.getByRole('group', { name: 'Posted Lines:' })).getAllByRole(
-      'button',
-    );
-    expect(buttons.map((button) => button.textContent)).toEqual([
-      'Dabble',
-      'FanDuel+105/−125stale, 19h ago',
-      'DraftKings−110/−110',
+    expect(tableRows()).toEqual([
+      ['Dabble', '—', '—'],
+      ['FanDuelstale, 19h ago', '+105', '−125'],
+      ['DraftKings', '−110*', '−110*'],
     ]);
   } finally {
     now.mockRestore();
@@ -172,6 +295,7 @@ test('a provider or book the app does not know is offered under its own key', ()
       book_lines: { PTS: { books: [{ book: 'zebrabet', line: 26.5, over: -105, under: -115 }] } },
     }),
   });
+  openTables();
   expect(sourceLabels()).toEqual(['Acmepicks 25.5', 'Zebrabet 26.5, Over −105, Under −115']);
 });
 

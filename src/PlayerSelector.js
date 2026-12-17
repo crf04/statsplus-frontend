@@ -34,7 +34,87 @@ const byLine = (sources) => {
   return [...groups].sort(([a], [b]) => a - b);
 };
 
-function LineSourcePicker({ posted, sources, lineSource, onChoose }) {
+// The best price on one side of a line: the highest American odds among the
+// sources with a current price there, with every source tied at it. A stale
+// quote is listed in the table but never counted as the best. Null when no
+// current source prices that side.
+const bestPrice = (sources, side) => {
+  const priced = sources.filter((source) => source[side] !== null && !source.stale);
+  if (priced.length === 0) return null;
+  const price = Math.max(...priced.map((source) => source[side]));
+  return { price, sources: priced.filter((source) => source[side] === price) };
+};
+
+const SIDE_NAME = { over: 'Over', under: 'Under' };
+
+// One best price: tapping it picks the chosen source when that source is one
+// of the tied best, else the first of them.
+function BestPrice({ line, side, best, lineSource, onChoose }) {
+  if (!best) return <span className="line-best line-best-none">—</span>;
+  const chosen = best.sources.find((source) => lineSourceId(source) === lineSource);
+  const names = best.sources.map((source) => bookName(source.key));
+  return (
+    <button
+      type="button"
+      className="line-best"
+      aria-pressed={Boolean(chosen)}
+      aria-label={`Best ${SIDE_NAME[side]} ${formatNumber(line, 1)} ${formatPrice(best.price)}, ${names.join(', ')}`}
+      onClick={() => onChoose(chosen ?? best.sources[0])}
+    >
+      <span className="line-best-side">{side === 'over' ? 'O' : 'U'}</span>
+      <span className="line-best-price">{formatPrice(best.price)}</span>
+      <span className="line-best-books">{names.join(' · ')}</span>
+    </button>
+  );
+}
+
+// Every source posting one line, a row each: tapping anywhere on the row picks
+// it, and its name is the button a keyboard reaches.
+function OddsTable({ id, line, sources, best, lineSource, onChoose }) {
+  const cell = (source, side) => {
+    if (source[side] === null) return <td>—</td>;
+    const top = best[side]?.sources.includes(source);
+    return <td className={top ? 'line-odds-best' : undefined}>{formatPrice(source[side])}</td>;
+  };
+  return (
+    <table id={id} className="line-odds" aria-label={`Odds at ${formatNumber(line, 1)}`}>
+      <thead>
+        <tr>
+          <th scope="col">Book</th>
+          <th scope="col">Over</th>
+          <th scope="col">Under</th>
+        </tr>
+      </thead>
+      <tbody>
+        {sources.map((source) => {
+          const id = lineSourceId(source);
+          return (
+            // The button's own click bubbles here, so the row is the one handler.
+            <tr key={id} className="line-odds-row" onClick={() => onChoose(source)}>
+              <th scope="row">
+                <button
+                  type="button"
+                  className="line-source"
+                  aria-pressed={lineSource === id}
+                  aria-label={sourceLabel(source)}
+                >
+                  {bookName(source.key)}
+                  {source.stale && (
+                    <span className="line-source-stale">{staleLabel(source.updatedAt)}</span>
+                  )}
+                </button>
+              </th>
+              {cell(source, 'over')}
+              {cell(source, 'under')}
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+function LineSourcePicker({ posted, sources, lineSource, onChoose, openLines, onToggle }) {
   const game = [posted.matchup, posted.gameDate && shortSlateDay(posted.gameDate)]
     .filter(Boolean)
     .join(' · ');
@@ -47,43 +127,44 @@ function LineSourcePicker({ posted, sources, lineSource, onChoose }) {
         {game && <span className="line-sources-game">{game}</span>}
       </div>
       <div className="line-sources-list">
-        {byLine(sources).map(([line, group]) => (
-          <div key={line} className="line-sources-group">
-            <span
-              className="line-sources-value"
-              data-chosen={group.some((source) => lineSource === lineSourceId(source))}
-              aria-hidden="true"
-            >
-              {formatNumber(line, 1)}
-            </span>
-            <div className="line-sources-chips">
-              {group.map((source) => {
-                const id = lineSourceId(source);
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    className="line-source"
-                    aria-pressed={lineSource === id}
-                    aria-label={sourceLabel(source)}
-                    onClick={() => onChoose(source)}
-                  >
-                    <span className="line-source-name">{bookName(source.key)}</span>
-                    {hasPrice(source) && (
-                      <span className="line-source-prices">
-                        {source.over === null ? '—' : formatPrice(source.over)}/
-                        {source.under === null ? '—' : formatPrice(source.under)}
-                      </span>
-                    )}
-                    {source.stale && (
-                      <span className="line-source-stale">{staleLabel(source.updatedAt)}</span>
-                    )}
-                  </button>
-                );
-              })}
+        {byLine(sources).map(([line, group]) => {
+          const best = { over: bestPrice(group, 'over'), under: bestPrice(group, 'under') };
+          const open = openLines.includes(line);
+          const tableId = `line-odds-${String(line).replace('.', '-')}`;
+          const sideProps = { line, lineSource, onChoose };
+          return (
+            <div key={line} className="line-sources-group">
+              <span
+                className="line-sources-value"
+                data-chosen={group.some((source) => lineSource === lineSourceId(source))}
+              >
+                {formatNumber(line, 1)}
+              </span>
+              <BestPrice side="over" best={best.over} {...sideProps} />
+              <BestPrice side="under" best={best.under} {...sideProps} />
+              <button
+                type="button"
+                className="line-sources-toggle"
+                aria-expanded={open}
+                aria-controls={open ? tableId : undefined}
+                aria-label={`Odds at ${formatNumber(line, 1)}, ${group.length} ${group.length === 1 ? 'book' : 'books'}`}
+                onClick={() => onToggle(line)}
+              >
+                {group.length} {group.length === 1 ? 'book' : 'books'} {open ? '▴' : '▾'}
+              </button>
+              {open && (
+                <OddsTable
+                  id={tableId}
+                  line={line}
+                  sources={group}
+                  best={best}
+                  lineSource={lineSource}
+                  onChoose={onChoose}
+                />
+              )}
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
@@ -105,6 +186,20 @@ const PlayerSelector = ({
   const [searchTerm, setSearchTerm] = useState('');
   const [suggestions, setSuggestions] = useState([]);
   const [activeSuggestionIndex, setActiveSuggestionIndex] = useState(0);
+  // The lines whose odds tables are open, for this player and Line Type: kept
+  // here, outside the picker, so a refetch that briefly clears the posted
+  // lines does not close them, and dropped when the player or Line Type changes.
+  const openKey = `${selectedPlayer}|${lineType}`;
+  const [opened, setOpened] = useState({ key: openKey, lines: [] });
+  if (opened.key !== openKey) setOpened({ key: openKey, lines: [] });
+  const openLines = opened.key === openKey ? opened.lines : [];
+  const toggleLine = (line) =>
+    setOpened({
+      key: openKey,
+      lines: openLines.includes(line)
+        ? openLines.filter((open) => open !== line)
+        : [...openLines, line],
+    });
 
   // Update search term when selectedPlayer changes (from natural language query)
   useEffect(() => {
@@ -259,6 +354,8 @@ const PlayerSelector = ({
             sources={sources}
             lineSource={lineSource}
             onChoose={(source) => onChooseSource(lineSourceId(source))}
+            openLines={openLines}
+            onToggle={toggleLine}
           />
         </Col>
       )}

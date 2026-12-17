@@ -41,28 +41,28 @@ const setLastNGames = async (screen: Screen, games: string) => {
   await screen.getByRole('button', { name: /^Apply/ }).tap();
 };
 
-// Opens every posted line's odds table, one toggle at a time: an open
-// toggle no longer matches, so the first match is always a closed one.
+// Opens every posted line's odds table.
 const openOddsTables = async (screen: Screen) => {
-  for (;;) {
-    const [closed] = await screen
-      .getByRole('group', 'Posted Lines:')
-      .getByRole('button', { name: /books? ▾$/ })
-      .all();
-    if (!closed) return;
-    await closed.tap();
+  const toggles = await screen
+    .getByRole('group', 'Posted Lines:')
+    .getByRole('button', { name: /^Odds at / })
+    .all();
+  for (const toggle of toggles) {
+    if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.tap();
   }
 };
 
-// The source buttons in the odds tables: every button with an accessible
-// name, less the best prices and the toggles.
+// The source buttons in the odds tables: every button, less the best prices
+// and the toggles.
 const sourceButtons = async (screen: Screen) => {
   await openOddsTables(screen);
   const buttons = await screen.getByRole('group', 'Posted Lines:').getByRole('button').all();
   const labelled = await Promise.all(
     buttons.map(async (button) => [button, await button.getAttribute('aria-label')] as const),
   );
-  return labelled.filter(([, label]) => label !== null && !label.startsWith('Best '));
+  return labelled.filter(
+    ([, label]) => label !== null && !label.startsWith('Best ') && !label.startsWith('Odds at '),
+  );
 };
 
 const postedLineLabels = async (screen: Screen) =>

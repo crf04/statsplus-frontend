@@ -44,7 +44,7 @@ const group = () => screen.getByRole('group', { name: 'Posted Lines:' });
 // Opens every line's odds table.
 const openTables = () =>
   within(group())
-    .getAllByRole('button', { expanded: false })
+    .getAllByRole('button', { name: /^Odds at /, expanded: false })
     .forEach((toggle) => fireEvent.click(toggle));
 
 // The source buttons in the open odds tables, by accessible name.
@@ -153,9 +153,13 @@ test('tapping a best price picks its source, keeping the chosen one among a tie'
 
 test("a line's toggle opens its odds table with the best prices marked, and closes it", () => {
   renderSelector({ postedLine: slate, lineSource: 'book:fanduel' });
-  const toggle = screen.getByRole('button', { name: '3 books ▾' });
+  const toggle = screen.getByRole('button', { name: 'Odds at 26.5, 3 books' });
   fireEvent.click(toggle);
   expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  expect(screen.getByRole('table', { name: 'Odds at 26.5' })).toHaveAttribute(
+    'id',
+    toggle.getAttribute('aria-controls'),
+  );
   expect(tableRows()).toEqual([
     ['DraftKings', '−142', '+108'],
     ['BetRivers', '−138*', '+113*'],
@@ -164,6 +168,50 @@ test("a line's toggle opens its odds table with the best prices marked, and clos
   fireEvent.click(toggle);
   expect(toggle).toHaveAttribute('aria-expanded', 'false');
   expect(tableRows()).toEqual([]);
+});
+
+test('tapping anywhere on an odds-table row picks its source', () => {
+  const chosen = [];
+  renderSelector({ postedLine: slate, onChooseSource: (id) => chosen.push(id) });
+  fireEvent.click(screen.getByRole('button', { name: 'Odds at 26.5, 3 books' }));
+  const table = screen.getByRole('table', { name: 'Odds at 26.5' });
+  fireEvent.click(within(table).getByText('−142'));
+  fireEvent.click(within(table).getByRole('button', { name: /^Caesars/ }));
+  expect(chosen).toEqual(['book:draftkings', 'book:caesars']);
+});
+
+const selectorAt = (props) => (
+  <PlayerSelector
+    selectedPlayer="Stephen Curry"
+    setSelectedPlayer={() => {}}
+    lineType="PTS"
+    setLineType={() => {}}
+    lineValue=""
+    onTypeLineValue={() => {}}
+    lineSource={null}
+    onChooseSource={() => {}}
+    playerList={[]}
+    postedLine={slate}
+    {...props}
+  />
+);
+
+// A refetch clears the posted lines while it loads; an open table stays open
+// through it, and closes for another player or Line Type.
+test('an open table survives a refetch and closes for another player or Line Type', () => {
+  const { rerender } = render(selectorAt());
+  fireEvent.click(screen.getByRole('button', { name: 'Odds at 26.5, 3 books' }));
+  rerender(selectorAt({ postedLine: null }));
+  rerender(selectorAt());
+  expect(screen.getByRole('table', { name: 'Odds at 26.5' })).toBeInTheDocument();
+  rerender(selectorAt({ selectedPlayer: 'LeBron James' }));
+  expect(screen.queryByRole('table')).toBeNull();
+  rerender(selectorAt());
+  expect(screen.queryByRole('table')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Odds at 26.5, 3 books' }));
+  rerender(selectorAt({ lineType: 'REB' }));
+  rerender(selectorAt());
+  expect(screen.queryByRole('table')).toBeNull();
 });
 
 // A signed-out or waitlisted reader's response carries no prices

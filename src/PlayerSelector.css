@@ -258,6 +258,14 @@
   text-align: left;
 }
 
+.line-odds-row {
+  cursor: pointer;
+}
+
+.line-odds-row:hover {
+  background-color: var(--ct-overlay-bg-8);
+}
+
 .line-odds-best {
   color: var(--ct-hit);
   font-weight: 700;

@@ -116,7 +116,7 @@ const load = (props) => ({ props });
 // Opens every posted line's odds table, where the source buttons are.
 const openOddsTables = () =>
   screen
-    .queryAllByRole('button', { name: /books? ▾$/ })
+    .queryAllByRole('button', { name: /^Odds at /, expanded: false })
     .forEach((toggle) => fireEvent.click(toggle));
 
 const run = (start, steps) => {

@@ -2163,9 +2163,9 @@ test('the line defaults to his next game posted line, else the season average', 
 // Opens every posted line's odds table once the lines have settled; an open
 // toggle stops matching.
 const openOddsTables = async (sources) => {
-  const toggles = sources.getByRole('button', { name: /books? [▾▴]$/ });
+  const toggles = sources.getByRole('button', { name: /^Odds at / });
   await expect(toggles.first()).toBeVisible();
-  const closed = sources.getByRole('button', { name: /books? ▾$/ });
+  const closed = sources.getByRole('button', { name: /^Odds at /, expanded: false });
   while ((await closed.count()) > 0) await closed.first().click();
   await expect(closed).toHaveCount(0);
 };

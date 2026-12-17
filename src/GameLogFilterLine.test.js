@@ -105,7 +105,7 @@ afterEach(() => jest.clearAllMocks());
 // Opens the posted lines' odds tables, where the source buttons are.
 const openOddsTables = () =>
   screen
-    .queryAllByRole('button', { name: /books? ▾$/ })
+    .queryAllByRole('button', { name: /^Odds at /, expanded: false })
     .forEach((toggle) => fireEvent.click(toggle));
 
 // Picks the source the name matches from its odds table.

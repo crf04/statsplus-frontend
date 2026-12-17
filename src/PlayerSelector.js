@@ -68,15 +68,16 @@ function BestPrice({ line, side, best, lineSource, onChoose }) {
   );
 }
 
-// Every source posting one line, a row each: tapping its name picks it.
-function OddsTable({ id, sources, best, lineSource, onChoose }) {
+// Every source posting one line, a row each: tapping anywhere on the row picks
+// it, and its name is the button a keyboard reaches.
+function OddsTable({ id, line, sources, best, lineSource, onChoose }) {
   const cell = (source, side) => {
     if (source[side] === null) return <td>—</td>;
     const top = best[side]?.sources.includes(source);
     return <td className={top ? 'line-odds-best' : undefined}>{formatPrice(source[side])}</td>;
   };
   return (
-    <table id={id} className="line-odds">
+    <table id={id} className="line-odds" aria-label={`Odds at ${formatNumber(line, 1)}`}>
       <thead>
         <tr>
           <th scope="col">Book</th>
@@ -88,14 +89,14 @@ function OddsTable({ id, sources, best, lineSource, onChoose }) {
         {sources.map((source) => {
           const id = lineSourceId(source);
           return (
-            <tr key={id}>
+            // The button's own click bubbles here, so the row is the one handler.
+            <tr key={id} className="line-odds-row" onClick={() => onChoose(source)}>
               <th scope="row">
                 <button
                   type="button"
                   className="line-source"
                   aria-pressed={lineSource === id}
                   aria-label={sourceLabel(source)}
-                  onClick={() => onChoose(source)}
                 >
                   {bookName(source.key)}
                   {source.stale && (
@@ -113,15 +114,7 @@ function OddsTable({ id, sources, best, lineSource, onChoose }) {
   );
 }
 
-function LineSourcePicker({ posted, sources, lineSource, onChoose }) {
-  // The lines whose odds tables are open.
-  const [openLines, setOpenLines] = useState(() => new Set());
-  const toggle = (line) =>
-    setOpenLines((lines) => {
-      const next = new Set(lines);
-      if (!next.delete(line)) next.add(line);
-      return next;
-    });
+function LineSourcePicker({ posted, sources, lineSource, onChoose, openLines, onToggle }) {
   const game = [posted.matchup, posted.gameDate && shortSlateDay(posted.gameDate)]
     .filter(Boolean)
     .join(' · ');
@@ -136,7 +129,7 @@ function LineSourcePicker({ posted, sources, lineSource, onChoose }) {
       <div className="line-sources-list">
         {byLine(sources).map(([line, group]) => {
           const best = { over: bestPrice(group, 'over'), under: bestPrice(group, 'under') };
-          const open = openLines.has(line);
+          const open = openLines.includes(line);
           const tableId = `line-odds-${String(line).replace('.', '-')}`;
           const sideProps = { line, lineSource, onChoose };
           return (
@@ -154,13 +147,15 @@ function LineSourcePicker({ posted, sources, lineSource, onChoose }) {
                 className="line-sources-toggle"
                 aria-expanded={open}
                 aria-controls={open ? tableId : undefined}
-                onClick={() => toggle(line)}
+                aria-label={`Odds at ${formatNumber(line, 1)}, ${group.length} ${group.length === 1 ? 'book' : 'books'}`}
+                onClick={() => onToggle(line)}
               >
                 {group.length} {group.length === 1 ? 'book' : 'books'} {open ? '▴' : '▾'}
               </button>
               {open && (
                 <OddsTable
                   id={tableId}
+                  line={line}
                   sources={group}
                   best={best}
                   lineSource={lineSource}
@@ -191,6 +186,20 @@ const PlayerSelector = ({
   const [searchTerm, setSearchTerm] = useState('');
   const [suggestions, setSuggestions] = useState([]);
   const [activeSuggestionIndex, setActiveSuggestionIndex] = useState(0);
+  // The lines whose odds tables are open, for this player and Line Type: kept
+  // here, outside the picker, so a refetch that briefly clears the posted
+  // lines does not close them, and dropped when the player or Line Type changes.
+  const openKey = `${selectedPlayer}|${lineType}`;
+  const [opened, setOpened] = useState({ key: openKey, lines: [] });
+  if (opened.key !== openKey) setOpened({ key: openKey, lines: [] });
+  const openLines = opened.key === openKey ? opened.lines : [];
+  const toggleLine = (line) =>
+    setOpened({
+      key: openKey,
+      lines: openLines.includes(line)
+        ? openLines.filter((open) => open !== line)
+        : [...openLines, line],
+    });
 
   // Update search term when selectedPlayer changes (from natural language query)
   useEffect(() => {
@@ -345,6 +354,8 @@ const PlayerSelector = ({
             sources={sources}
             lineSource={lineSource}
             onChoose={(source) => onChooseSource(lineSourceId(source))}
+            openLines={openLines}
+            onToggle={toggleLine}
           />
         </Col>
       )}

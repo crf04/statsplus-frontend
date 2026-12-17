@@ -285,10 +285,11 @@ test('Points lines list each team’s posted players, highest first, with one so
   renderSlate();
 
   const lal = within(await screen.findByRole('region', { name: 'LAL lines' }));
-  // The line most sources post, priced by the first sportsbook alphabetically.
+  // The game page's quote: the line most DFS apps post, priced by the first
+  // sportsbook quoting both sides on it.
   const lebronLine = lal.getByRole('link', { name: /^LeBron James/ });
-  expect(lebronLine).toHaveTextContent('LeBron James27.5O −110U −112');
-  expect(lebronLine).toHaveAttribute('title', 'DraftKings line and prices');
+  expect(lebronLine).toHaveTextContent('LeBron James27.5O −115U −105');
+  expect(lebronLine).toHaveAttribute('title', 'FanDuel line and prices');
   expect(lebronLine).toHaveAttribute('href', '/matchups/0022500584?player=2544');
   // Nobody posts Reaves.
   expect(lal.getAllByRole('link')).toHaveLength(1);
@@ -317,9 +318,37 @@ test('Points lines put the higher line first within a team', async () => {
 
   const lal = within(await screen.findByRole('region', { name: 'LAL lines' }));
   expect(lal.getAllByRole('link').map((link) => link.textContent)).toEqual([
-    'LeBron James27.5O −110U −112',
+    'LeBron James27.5O −115U −105',
     'Anthony Davis18.5no prices',
   ]);
+});
+
+test('a Points line is the one the game page shows, even when sportsbooks post another', async () => {
+  // Two apps post 24.5 and three sportsbooks 25.5: the page leads with the apps.
+  const avdija = {
+    id: 1630166,
+    name: 'Deni Avdija',
+    tricode: 'LAL',
+    provenance: { underdog: ['PTS'], kalshi: ['PTS'] },
+    lines: { underdog: { PTS: 24.5 }, kalshi: { PTS: 24.5 } },
+    linePrices: { kalshi: { PTS: { over: -117, under: -104 } } },
+    bookLines: {
+      PTS: {
+        books: [
+          { book: 'fanduel', line: 25.5, over: -112, under: -112, stale: false },
+          { book: 'draftkings', line: 25.5, over: -110, under: -110, stale: false },
+          { book: 'betmgm', line: 25.5, over: -115, under: -105, stale: false },
+        ],
+      },
+    },
+  };
+  fetchMatchup.mockResolvedValue({ ...matchup, players: [avdija] });
+  renderSlate();
+
+  const lal = within(await screen.findByRole('region', { name: 'LAL lines' }));
+  const line = lal.getByRole('link', { name: /^Deni Avdija/ });
+  expect(line).toHaveTextContent('Deni Avdija24.5O −117U −104');
+  expect(line).toHaveAttribute('title', 'Kalshi line and prices');
 });
 
 test('a game with no posted Points line says so', async () => {

@@ -4,6 +4,7 @@ import { bookName, sliceName } from '../displayConfig';
 import { formatPrice } from '../linePrices';
 import { withSeason } from '../../EvidenceSeason';
 import { team as teamInfo } from '../teams';
+import { quoteFor } from '../quote';
 
 export const gamePath = (game, linked, search = '') =>
   withSeason(`/matchups/${game.gameId}${search}`, linked);
@@ -114,57 +115,11 @@ export function RankTrack({ rank }) {
 /* --------------------------- posted lines --------------------------- */
 
 /*
- * Every player posted in PTS and not ruled Out, highest line first.
- * The line is the one most sources post; its prices are one source's own Over
- * and Under at that line: the first sportsbook alphabetically that prices both
- * sides, else the first DFS or prediction-market provider that does.
+ * Every player posted in PTS and not ruled Out, highest line first. The line
+ * and its one source's Over and Under are the ones the game page shows for
+ * that player (quoteFor), so the slate and the page never disagree.
  */
 const STAT = 'PTS';
-
-// Prediction markets price the line from what traders pay, so the line count
-// leads with them; listed in the order they win a tie.
-const MARKET_PROVIDERS = ['polymarket', 'novig', 'kalshi'];
-// Providers whose price sits on one pick, in the order they win a tie after
-// the sportsbooks.
-const PRICED_PROVIDERS = ['underdog', 'novig', 'polymarket', 'kalshi', 'dabble'];
-
-const providerRank = (provider) => {
-  const market = MARKET_PROVIDERS.indexOf(provider);
-  if (market !== -1) return market;
-  return provider === 'prizepicks' ? MARKET_PROVIDERS.length : MARKET_PROVIDERS.length + 1;
-};
-
-const headlineFor = (player) => {
-  const providers = Object.keys(player.provenance)
-    .filter((provider) => player.provenance[provider].includes(STAT))
-    .sort((a, b) => providerRank(a) - providerRank(b))
-    .map((provider) => player.lines[provider]?.[STAT] ?? null);
-  const books = (player.bookLines?.[STAT]?.books ?? []).map((entry) => entry.line);
-  const lines = [...providers, ...books].filter((line) => line !== null);
-  const count = (line) => lines.filter((other) => other === line).length;
-  return lines.reduce(
-    (lead, line) => (lead === null || count(line) > count(lead) ? line : lead),
-    null,
-  );
-};
-
-const bothSides = (source) =>
-  source && source.over !== null && source.under !== null ? source : null;
-
-const sourceAt = (player, line) => {
-  const book = [...(player.bookLines?.[STAT]?.books ?? [])]
-    .filter((entry) => !entry.stale && entry.line === line)
-    .sort((a, b) => (a.book < b.book ? -1 : 1))
-    .map((entry) => ({ provider: entry.book, over: entry.over, under: entry.under }))
-    .find(bothSides);
-  if (book) return book;
-  return PRICED_PROVIDERS.map((provider) => {
-    const quote = player.linePrices?.[provider]?.[STAT];
-    return quote && player.lines?.[provider]?.[STAT] === line
-      ? { provider, over: quote.over, under: quote.under }
-      : null;
-  }).find(bothSides);
-};
 
 const ruledOut = (response) =>
   new Set(
@@ -178,21 +133,18 @@ export const postedLines = (matchup) => {
   const out = ruledOut(matchup.response);
   return matchup.players
     .filter((player) => !out.has(player.id))
-    .map((player) => ({ player, line: headlineFor(player) }))
-    .filter(({ line }) => line !== null)
-    .sort((a, b) => b.line - a.line)
-    .map(({ player, line }) => {
-      const source = sourceAt(player, line);
-      return {
-        id: player.id,
-        name: player.name,
-        tricode: player.tricode,
-        line,
-        over: source?.over ?? null,
-        under: source?.under ?? null,
-        source: source ? bookName(source.provider) : null,
-      };
-    });
+    .map((player) => ({ player, quote: quoteFor(player, STAT) }))
+    .filter(({ quote }) => quote !== null)
+    .sort((a, b) => b.quote.line - a.quote.line)
+    .map(({ player, quote }) => ({
+      id: player.id,
+      name: player.name,
+      tricode: player.tricode,
+      line: quote.line,
+      over: quote.over,
+      under: quote.under,
+      source: quote.over !== null && quote.under !== null ? bookName(quote.source) : null,
+    }));
 };
 
 export const price = (value) => (value === null ? '—' : formatPrice(value));

@@ -3763,8 +3763,11 @@ describe('crf04/statsplus-frontend#555: the C5 game page', () => {
     // The bars cache by player, so this test reads a player of its own.
     const candidate = lebronWith({
       name: 'Bars Probe',
+      statCategories: ['PTS', 'FGA', 'PRA'],
       lines: { prizepicks: { PTS: 26.5 }, underdog: { PTS: 26.5 } },
     });
+    // Head to head stays loading: these bars are read from Game Logs alone.
+    fetchMatchupSelection.mockImplementation(() => new Promise(() => {}));
     const points = [10, 12, ...Array.from({ length: 20 }, (_, index) => (index < 7 ? 30 : 20))];
     fetchGameLogsData.mockResolvedValue({
       gameLogs: points.map((pts, index) => ({
@@ -3772,6 +3775,8 @@ describe('crf04/statsplus-frontend#555: the C5 game page', () => {
         MATCHUP: index % 2 ? 'LAL @ PHX' : 'LAL vs. PHX',
         MIN: 34,
         PTS: pts,
+        REB: 5,
+        AST: 4,
         FGA: 18,
       })),
     });
@@ -3805,6 +3810,19 @@ describe('crf04/statsplus-frontend#555: the C5 game page', () => {
     const fga = within(dialog).getByRole('region', { name: 'Last 20 games, FGA' });
     expect(within(fga).getByRole('heading', { level: 3 })).toHaveTextContent(/^Last 20 · FGA$/);
     expect(fetchGameLogsData).toHaveBeenCalledTimes(1);
+
+    // No row carries a combo: it is the sum of its parts.
+    await userEvent.click(
+      within(within(dialog).getByRole('group', { name: 'Selection log stat' })).getByRole(
+        'button',
+        { name: 'PRA' },
+      ),
+    );
+    const pra = within(dialog).getByRole('region', { name: 'Last 20 games, PRA' });
+    expect(within(pra).getAllByTitle(/ PRA · /)[0]).toHaveAttribute(
+      'title',
+      '2026-01-03 PHX · 39 PRA · 34 min',
+    );
   });
 
   test('game logs that fail to load say so in place of the bars', async () => {

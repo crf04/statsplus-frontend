@@ -2,8 +2,20 @@ import { useEffect, useRef, useState } from 'react';
 import { fetchGameLogsData, getRequestErrorMessage } from '../gameLogsApi';
 
 const GAMES = 20;
-// Game-log columns are market keys except 3PM, which they spell FG3M.
-const COLUMN_FOR_STAT = { '3PM': 'FG3M' };
+// Game-log columns are market keys except 3PM, which they spell FG3M, and the
+// combos, which no row carries: they are the sum of their parts.
+const COLUMNS_FOR_STAT = {
+  '3PM': ['FG3M'],
+  PRA: ['PTS', 'REB', 'AST'],
+  PR: ['PTS', 'REB'],
+  PA: ['PTS', 'AST'],
+  RA: ['REB', 'AST'],
+  STKS: ['STL', 'BLK'],
+};
+const valueOf = (row, stat) => {
+  const values = (COLUMNS_FOR_STAT[stat] ?? [stat]).map((column) => row[column]);
+  return values.every(Number.isFinite) ? values.reduce((sum, value) => sum + value, 0) : null;
+};
 
 // One request per player covers every market, so a market switch reuses it.
 const cache = new Map();
@@ -59,12 +71,11 @@ export default function GameLogBars({ playerName, season, stat, line }) {
     };
   }, [key, playerName, season]);
 
-  const column = COLUMN_FOR_STAT[stat] ?? stat;
   const games = state.logs
-    .filter((row) => Number.isFinite(row[column]))
+    .filter((row) => valueOf(row, stat) !== null)
     .slice(-GAMES)
     .map((row) => ({
-      value: row[column],
+      value: valueOf(row, stat),
       date: row.GAME_DATE,
       opponent: opponentOf(row.MATCHUP),
       minutes: row.MIN,

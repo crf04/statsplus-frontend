@@ -126,6 +126,8 @@ signedOutTest(
     // Dabble's 26.5 is the default line; one of his two games clears it.
     await expect(screen.getByRole('heading', 'Hit rate')).toBeVisible();
     await expect(screen.getByText('1/2', { exact: true }).first()).toBeVisible();
+    // Measured before opening the odds tables, which scrolls the page.
+    expect(await noticeLinesUnderSearchToggle(browser)).toEqual([]);
     expect(await postedLineLabels(screen)).toEqual([
       'Dabble 26.5',
       'Underdog 26.5',
@@ -140,7 +142,6 @@ signedOutTest(
     for (const request of gameLogReads(api)) {
       expect([request.authorization, request.search.has('ref')]).toEqual([undefined, false]);
     }
-    expect(await noticeLinesUnderSearchToggle(browser)).toEqual([]);
     expect(await overflowsHorizontally(browser)).toBe(false);
     await app.screenshot('shared-link-signed-out');
 
@@ -255,6 +256,8 @@ waitlistedTest(
     await expect(screen.getByRole('status').filter({ hasText: WAITLISTED_NOTICE })).toBeVisible();
     await expect(browser).toHaveURL('/?player_name=Stephen+Curry');
     await expect(screen.getByRole('cell', '42')).toBeVisible();
+    // Measured before opening the odds tables, which scrolls the page.
+    expect(await noticeLinesUnderSearchToggle(browser)).toEqual([]);
     expect(await postedLineLabels(screen)).toEqual([
       'Dabble 26.5',
       'Underdog 26.5',
@@ -267,7 +270,6 @@ waitlistedTest(
     await expect(screen.getByLabel('Player:')).toBeDisabled();
     await expect(screen.getByTestId('filter-panel').getByRole('button', 'Save')).toHaveCount(0);
     await expect(screen.getByRole('tab', { name: /^Saved/ })).toHaveCount(0);
-    expect(await noticeLinesUnderSearchToggle(browser)).toEqual([]);
     expect(await overflowsHorizontally(browser)).toBe(false);
     await app.screenshot('shared-link-waitlisted');
   },

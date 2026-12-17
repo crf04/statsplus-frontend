@@ -60,6 +60,11 @@
       "reason": "The browser chrome colour (meta theme-color) of each theme, written before CSS can be read; it is --ct-ink, which themeStore.test.js checks against src/theme.css."
     },
     {
+      "path": "src/matchups/slate/Slate.css",
+      "match": "hsl(calc",
+      "reason": "Rank hue computed from --rank, not a palette colour."
+    },
+    {
       "path": "src/matchups/teams.js",
       "reason": "Team colours: each team's own brand colour, the same in every theme."
     }

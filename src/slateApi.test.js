@@ -495,3 +495,15 @@ test('reads the families a Slate scores from an earlier season', () => {
     }),
   ).toThrow('The slate endpoint returned an invalid response.');
 });
+
+test("carries each game's injury counts, and reads a missing or malformed one as none", () => {
+  const withCounts = (injuryCounts) =>
+    decodeSlate({ ...payload, games: [{ ...payload.games[0], injury_counts: injuryCounts }] })
+      .games[0].injuryCounts;
+
+  expect(
+    withCounts({ Out: 3, Questionable: 1, Doubtful: 0, Probable: -1, Available: 'x' }),
+  ).toEqual({ Out: 3, Questionable: 1, Doubtful: 0 });
+  expect(withCounts(undefined)).toBeNull();
+  expect(withCounts([4])).toBeNull();
+});

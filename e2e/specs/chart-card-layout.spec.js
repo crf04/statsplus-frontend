@@ -1,4 +1,4 @@
-import { expect, test } from '../fixtures/courtai';
+import { averages, expect, test } from '../fixtures/courtai';
 
 // Every title, value and corner note sits inside its own card without touching
 // another, at desktop widths, around the strip's narrow threshold, and on a phone.
@@ -53,30 +53,39 @@ const cardCorners = (page) =>
     }),
   );
 
-// A rebound chart adds the Chances card: four cards, two by two on a phone.
-// 1100-640 put the band just above its 620px narrow threshold.
-for (const width of [1920, 1440, 1280, 1100, 992, 900, 768, 700, 640, 576, 390]) {
-  test(`the four rebound stat cards fit their text at ${width}px`, async ({
+// A double-digit rebound line is the widest the four cards have to fit: the
+// contract serves these averages, filtered and season, to the rebound tests.
+test.describe('four rebound cards', () => {
+  const original = { REB: averages.REB, REB_CHANCES: averages.REB_CHANCES };
+  test.beforeEach(() => Object.assign(averages, { REB: 12.34, REB_CHANCES: 18.8 }));
+  test.afterEach(() => Object.assign(averages, original));
+
+  // A rebound chart adds the Chances card: four cards, two by two on a phone.
+  // 1100-640 put the band just above its 620px narrow threshold.
+  for (const width of [1920, 1440, 1280, 1100, 992, 900, 768, 700, 640, 576, 390]) {
+    test(`the four rebound stat cards fit their text at ${width}px`, async ({
+      authenticatedPage: page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/?player_name=Stephen+Curry');
+      await page.getByLabel('Line Type:').selectOption('REB');
+      await expect(page.locator('.metric-card')).toHaveCount(4);
+      await expect(page.locator('.metric-card').first()).toContainText('12.34');
+      await expect(page.locator('.metric-card').last()).toContainText('Chances');
+      expect(await collisions(page)).toEqual([]);
+    });
+  }
+
+  test('the four rebound stat cards sit two by two on a phone', async ({
     authenticatedPage: page,
   }) => {
-    await page.setViewportSize({ width, height: 900 });
+    await page.setViewportSize({ width: 390, height: 900 });
     await page.goto('/?player_name=Stephen+Curry');
     await page.getByLabel('Line Type:').selectOption('REB');
     await expect(page.locator('.metric-card')).toHaveCount(4);
-    await expect(page.locator('.metric-card').last()).toContainText('Chances');
-    expect(await collisions(page)).toEqual([]);
+    const [[left1, top1], [left2, top2], [left3, top3], [left4, top4]] = await cardCorners(page);
+    expect([top2, left3, top4, left4]).toEqual([top1, left1, top3, left2]);
+    expect(left2).toBeGreaterThan(left1);
+    expect(top3).toBeGreaterThan(top1);
   });
-}
-
-test('the four rebound stat cards sit two by two on a phone', async ({
-  authenticatedPage: page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 900 });
-  await page.goto('/?player_name=Stephen+Curry');
-  await page.getByLabel('Line Type:').selectOption('REB');
-  await expect(page.locator('.metric-card')).toHaveCount(4);
-  const [[left1, top1], [left2, top2], [left3, top3], [left4, top4]] = await cardCorners(page);
-  expect([top2, left3, top4, left4]).toEqual([top1, left1, top3, left2]);
-  expect(left2).toBeGreaterThan(left1);
-  expect(top3).toBeGreaterThan(top1);
 });

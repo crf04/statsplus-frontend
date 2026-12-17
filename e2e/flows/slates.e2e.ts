@@ -1,7 +1,8 @@
 // Flow: Slates (/matchups). A signed-in reader opens a dated slate, steps
-// between dates, reaches an empty slate, and recovers from a rejected one.
+// between dates, reaches an empty slate, and recovers from a rejected one;
+// the chosen game's preview opens the game page in the state each link names.
 import { expect } from 'e2e';
-import { slateGame, slatePayload } from '../fixtures/courtai.js';
+import { historicalMatchupPayload, slateGame, slatePayload } from '../fixtures/courtai.js';
 import { overflowsHorizontally, signedInTest, signedOutTest } from './support/courtai.ts';
 
 signedInTest(
@@ -21,16 +22,16 @@ signedInTest(
     });
     await app.open('/matchups?date=2026-01-15');
 
-    await expect(screen.getByRole('heading', 'Thursday, January 15, 2026')).toBeVisible();
-    await expect(screen.getByRole('heading', 'LAL @ BOS')).toBeVisible();
+    await expect(screen.getByRole('heading', 'Thu, Jan 15')).toBeVisible();
+    await expect(screen.getByRole('button', { name: /^LAL @ BOS, / })).toBeVisible();
     await expect(screen.getByLabel('Slate date')).toHaveValue('2026-01-15');
-    await expect(screen.getByText('Los Angeles Lakers at Boston Celtics')).toBeVisible();
+    await expect(screen.getByRole('region', 'Lakers @ Celtics')).toBeVisible();
     expect(api.sent('/api/games/slate')[0].search.get('date')).toBe('2026-01-15');
     expect(await overflowsHorizontally(browser)).toBe(false);
 
     await screen.getByRole('button', 'Next date').tap();
     await expect(browser).toHaveURL('/matchups?date=2026-01-16');
-    await expect(screen.getByRole('heading', 'Friday, January 16, 2026')).toBeVisible();
+    await expect(screen.getByRole('heading', 'Fri, Jan 16')).toBeVisible();
 
     await expect(screen.getByLabel('Slate date')).toHaveValue('2026-01-16');
     await screen.getByRole('button', 'Previous date').tap();
@@ -39,14 +40,14 @@ signedInTest(
 
     await screen.getByLabel('Slate date').fill('2026-03-29');
     await expect(browser).toHaveURL('/matchups?date=2026-03-29');
-    await expect(screen.getByRole('heading', 'LAC @ MIL')).toBeVisible();
+    await expect(screen.getByRole('button', { name: /^LAC @ MIL, / })).toBeVisible();
     await expect(screen.getByLabel('Slate date')).toHaveValue('2026-03-29');
 
     const today = '2026-03-31';
     await screen.getByRole('button', 'Today').tap();
     await expect(browser).toHaveURL(`/matchups?date=${today}`);
     await expect(screen.getByLabel('Slate date')).toHaveValue(today);
-    await expect(screen.getByRole('button', 'Today')).toBeDisabled();
+    await expect(screen.getByRole('button', 'Today')).toHaveCount(0);
   },
 );
 
@@ -68,10 +69,10 @@ signedInTest(
     await app.open('/matchups');
 
     await expect(browser).toHaveURL('/matchups?date=2026-10-20');
-    await expect(screen.getByRole('heading', 'Tuesday, October 20, 2026')).toBeVisible();
+    await expect(screen.getByRole('heading', 'Tue, Oct 20')).toBeVisible();
     await expect(screen.getByLabel('Slate date')).toHaveValue('2026-10-20');
     await expect(screen.getByText('No games on this slate.')).toHaveCount(0);
-    await expect(screen.getByText('1 game')).toBeVisible();
+    await expect(screen.getByRole('button', { name: /^LAL @ BOS, / })).toBeVisible();
     const [first, ...rest] = api.sent('/api/games/slate', 'GET');
     expect([first.search.get('fallback'), first.search.has('date'), rest]).toEqual([
       'next_game_day',
@@ -88,7 +89,7 @@ signedInTest('a date with no games says so', async ({ app, screen, api }) => {
   await api.override({ '/api/games/slate': { body: slatePayload('2026-01-14', []) } });
   await app.open('/matchups?date=2026-01-14');
 
-  await expect(screen.getByRole('heading', 'Wednesday, January 14, 2026')).toBeVisible();
+  await expect(screen.getByRole('heading', 'Wed, Jan 14')).toBeVisible();
   await expect(screen.getByText('No games on this slate.')).toBeVisible();
 });
 
@@ -108,7 +109,7 @@ signedInTest(
     await expect(screen.getByLabel('Slate date')).toBeEnabled();
     await api.override({});
     await screen.getByLabel('Slate date').fill('2026-03-29');
-    await expect(screen.getByRole('heading', 'LAC @ MIL')).toBeVisible();
+    await expect(screen.getByRole('button', { name: /^LAC @ MIL, / })).toBeVisible();
   },
 );
 
@@ -123,7 +124,7 @@ signedInTest(
     });
     await app.open('/matchups?date=2026-02-30');
 
-    await expect(screen.getByRole('heading', 'Invalid slate date')).toBeVisible();
+    await expect(screen.getByRole('heading', 'Invalid date')).toBeVisible();
     await expect(screen.getByText('Requested date “2026-02-30” is invalid.')).toBeVisible();
     await expect(screen.getByLabel('Slate date')).toHaveValue('');
     await expect(screen.getByRole('alert')).toContainText('Enter a valid date.');
@@ -153,11 +154,11 @@ signedInTest(
   { tags: ['agent'] },
   async ({ app, agent, screen, browser }) => {
     await app.open('/matchups?date=2026-01-15');
-    await expect(screen.getByRole('heading', 'LAL @ BOS')).toBeVisible();
+    await expect(screen.getByRole('button', { name: /^LAL @ BOS, / })).toBeVisible();
 
     await agent.act('show the slate for {date}', { params: { date: 'March 29, 2026' } });
     await expect(browser).toHaveURL('/matchups?date=2026-03-29');
-    await expect(screen.getByRole('heading', 'LAC @ MIL')).toBeVisible();
+    await expect(screen.getByRole('button', { name: /^LAC @ MIL, / })).toBeVisible();
   },
 );
 
@@ -180,9 +181,9 @@ signedInTest(
     });
     await app.open('/matchups');
 
-    await expect(screen.getByRole('heading', 'Tuesday, March 31, 2026')).toBeVisible();
+    await expect(screen.getByRole('heading', 'Tue, Mar 31')).toBeVisible();
     await expect(screen.getByLabel('Slate date')).toHaveValue('2026-03-31');
-    await expect(screen.getByRole('button', 'Today')).toBeDisabled();
+    await expect(screen.getByRole('button', 'Today')).toHaveCount(0);
     const [request] = api.sent('/api/games/slate');
     expect([request.search.has('date'), request.search.get('fallback')]).toEqual([
       false,
@@ -213,8 +214,8 @@ signedInTest(
     await screen.getByRole('button', 'Next game day Wednesday, February 11, 2026').tap();
 
     await expect(browser).toHaveURL('/matchups?date=2026-02-11');
-    await expect(screen.getByRole('heading', 'Wednesday, February 11, 2026')).toBeVisible();
-    await expect(screen.getByRole('heading', 'LAL @ BOS')).toBeVisible();
+    await expect(screen.getByRole('heading', 'Wed, Feb 11')).toBeVisible();
+    await expect(screen.getByRole('button', { name: /^LAL @ BOS, / })).toBeVisible();
     expect(api.sent('/api/games/slate').at(-1)?.search.get('date')).toBe('2026-02-11');
   },
 );
@@ -234,7 +235,7 @@ signedInTest(
       },
     });
     await app.open('/matchups?date=2026-01-15');
-    await expect(screen.getByRole('heading', 'LAL @ BOS')).toBeVisible();
+    await expect(screen.getByRole('button', { name: /^LAL @ BOS, / })).toBeVisible();
     await expect(
       screen.getByText(
         'Scores use 2025-26 team defense and Diets until every team has played 10 games.',
@@ -242,5 +243,68 @@ signedInTest(
     ).toBeVisible();
     expect(await overflowsHorizontally(browser)).toBe(false);
     await app.screenshot('slate-trailing-note');
+  },
+);
+
+signedInTest(
+  "the chosen game's preview reads its funnels and Points lines and links into the game",
+  { tags: ['critical'] },
+  async ({ app, screen, browser, api }) => {
+    await api.override({
+      '/api/games/slate': {
+        body: slatePayload('2026-01-15', [historicalMatchupPayload.game, slateGame]),
+      },
+    });
+    await app.open('/matchups?date=2026-01-15');
+
+    // The earliest tip is chosen, and its matchup is read before any other.
+    const card = screen.getByRole('button', { name: /^LAL @ BOS, / });
+    await expect(card).toHaveAttribute('aria-current', 'true');
+    const lal = screen.getByRole('region', 'What LAL allows');
+    await expect(lal.getByText('8 at ≥1σ')).toBeVisible();
+    await expect(lal.getByRole('link')).toHaveCount(4);
+    const reads = api.sent('/api/games/matchup').map((request) => request.search.get('game_id'));
+    expect(reads[0]).toBe('0022500584');
+    expect(await overflowsHorizontally(browser)).toBe(false);
+    await app.screenshot('slate-preview');
+
+    await lal.getByRole('button', 'Show all 8').tap();
+    await expect(lal.getByRole('link')).toHaveCount(8);
+    await expect(
+      lal.getByRole('link', 'LAL allows OREB off 2PT misses 14% above league, rank 27 of 30'),
+    ).toHaveAttribute('href', '/matchups/0022500584?team=1610612747&deviation=1');
+
+    // ≥2σ narrows both defenses; LAL has nothing there and offers ≥1σ back.
+    await screen.getByRole('group', 'Deviation').getByRole('button', '≥2σ').tap();
+    await expect(lal.getByText(/^Nothing 2σ above league\./)).toBeVisible();
+    const bos = screen.getByRole('region', 'What BOS allows');
+    await expect(bos.getByText('1 at ≥2σ')).toBeVisible();
+    await expect(bos.getByRole('link')).toHaveAttribute(
+      'href',
+      '/matchups/0022500584?team=1610612738&deviation=2',
+    );
+    await lal.getByRole('button', 'Show ≥1σ').tap();
+    await expect(lal.getByText('8 at ≥1σ')).toBeVisible();
+
+    const lebron = screen.getByRole('region', 'LAL lines').getByRole('link', /^LeBron James/);
+    await expect(lebron).toContainText('27.5');
+    await expect(lebron).toHaveAttribute('href', '/matchups/0022500584?player=2544');
+    await expect(screen.getByRole('link', { name: /^Open game/ })).toHaveAttribute(
+      'href',
+      '/matchups/0022500584',
+    );
+
+    // Another card chooses its game; coming back is instant.
+    await screen.getByRole('button', { name: /^LAC @ MIL, / }).tap();
+    await expect(screen.getByRole('region', 'Clippers @ Bucks')).toBeVisible();
+    await expect(screen.getByRole('link', { name: /^Open game/ })).toHaveAttribute(
+      'href',
+      `/matchups/${historicalMatchupPayload.game.game_id}`,
+    );
+    await card.tap();
+    await expect(lal.getByText('8 at ≥1σ')).toBeVisible();
+
+    await bos.getByRole('link').first().tap();
+    await expect(browser).toHaveURL('/matchups/0022500584?team=1610612738&deviation=1');
   },
 );

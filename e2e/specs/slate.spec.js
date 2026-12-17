@@ -64,21 +64,18 @@ test('@critical authenticated user opens a slate and navigates dates', async ({
 
   await page.goto('/matchups?date=2026-01-15');
 
-  await expect(page.getByRole('heading', { name: 'Thursday, January 15, 2026' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'LAL @ BOS' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Thu, Jan 15' })).toBeVisible();
+  const rail = page.getByRole('navigation', { name: 'Games' });
   const viewerLocalTip = await page.evaluate((scheduledAt) => {
     return new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(
       new Date(scheduledAt),
     );
   }, slateGame.scheduled_at);
-  await expect(page.getByText(viewerLocalTip, { exact: true })).toBeVisible();
-  await expect(page.getByText('Los Angeles Lakers at Boston Celtics')).toBeVisible();
-  await expect(page.getByLabel('9 targetable players, LAL 5, BOS 4')).toBeVisible();
-  // One mark per targetable player, grouped away then home.
-  await expect(page.locator('.slate-pip')).toHaveCount(9);
-  await expect(page.getByText('NBA Paris Game')).toBeVisible();
+  const card = rail.getByRole('button', { name: `LAL @ BOS, ${viewerLocalTip}` });
+  await expect(card).toHaveAttribute('aria-current', 'true');
+  await expect(card.getByText('NBA Paris Game')).toBeVisible();
   await expect(page.getByText('Preseason')).toHaveCount(0);
-  await page.getByRole('button', { name: /· details$/ }).click();
+  await page.getByRole('button', { name: /^Data freshness:/ }).click();
   await expect(page.getByText(/schedule is fresh.*as of/i)).toBeVisible();
   const freshness = page.getByRole('group', { name: 'Data freshness' });
   await expect(freshness.getByText(/player pool is stale-served —/i)).toBeVisible();
@@ -97,28 +94,25 @@ test('@critical authenticated user opens a slate and navigates dates', async ({
 
   await page.getByLabel('Slate date').fill('');
   await expect(page).toHaveURL(/\/matchups\?date=2026-01-15$/);
-  await expect(page.getByRole('heading', { name: 'Thursday, January 15, 2026' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Thu, Jan 15' })).toBeVisible();
   expect(requests.some((url) => new URL(url).searchParams.get('date') === '2026-01-15')).toBe(true);
 
   await page.getByLabel('Slate date').fill('2026-01-10');
   await expect(page).toHaveURL(/date=2026-01-10/);
-  await expect(page.getByRole('heading', { name: 'NYK @ MIL' })).toBeVisible();
-  await page.getByRole('button', { name: /· details$/ }).click();
+  await expect(rail.getByRole('button', { name: /^NYK @ MIL, / })).toBeVisible();
+  await expect(rail.getByText('Final')).toBeVisible();
+  await page.getByRole('button', { name: /^Data freshness:/ }).click();
   await expect(
     page.getByText(/current player pool is not displayed for historical dates/i),
   ).toBeVisible();
-  await expect(
-    page.getByText(/final game cards retain the posted targetable counts/i),
-  ).toBeVisible();
-  await expect(page.getByLabel('9 targetable players, NYK 5, MIL 4')).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('slate-past.png'), fullPage: true });
   expect(requests.some((url) => new URL(url).searchParams.get('date') === '2026-01-10')).toBe(true);
 
-  // Today is reachable from any date, not only as recovery from a bad one.
+  // Today is offered from any other date.
   await page.getByRole('button', { name: 'Today' }).click();
   await expect(page).toHaveURL(/\/matchups\?date=2026-01-15$/);
-  await expect(page.getByRole('heading', { name: 'Thursday, January 15, 2026' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Today' })).toBeDisabled();
+  await expect(page.getByRole('heading', { name: 'Thu, Jan 15' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Today' })).toHaveCount(0);
 });
 
 test('a slate pool only PrizePicks has read is fresh to 90 minutes, then stale', async ({
@@ -134,7 +128,7 @@ test('a slate pool only PrizePicks has read is fresh to 90 minutes, then stale',
   });
 
   await page.goto('/matchups?date=2026-01-15');
-  await page.getByRole('button', { name: /· details$/ }).click();
+  await page.getByRole('button', { name: /^Data freshness:/ }).click();
 
   const freshness = page.getByRole('group', { name: 'Data freshness' });
   await expect(freshness.getByText('Player pool is fresh — as of 20m ago')).toBeVisible();

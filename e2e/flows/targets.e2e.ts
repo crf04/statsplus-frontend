@@ -343,7 +343,8 @@ signedInTest(
       } else await route.fallback();
     });
     await app.open('/matchups?date=2026-01-15');
-    await expect(screen.getByRole('heading', 'LAL @ BOS')).toBeVisible();
+    // The chosen game's Targets fold to one line until opened.
+    await screen.getByRole('button', { name: /^1 Target · \d players? fits?$/ }).tap();
     const fits = screen.getByRole('article').filter({ hasText: 'At-rim assists' });
     // The fit reads the Target's own stat, assists, not his points: his last
     // five newest first, his average and his line, which nobody posts
@@ -355,14 +356,15 @@ signedInTest(
     await expect(fits.getByRole('group', 'Last 3 AST, newest first')).toHaveText('— — —');
     await expect(fits.getByRole('row', { name: /Austin Reaves/ })).toContainText('THIN');
     await expect(fits.getByRole('row', { name: /Austin Reaves/ })).toContainText('no line');
-    const otherGame = screen
-      .getByRole('listitem')
-      .filter({ has: screen.getByRole('heading', 'LAC @ MIL') })
-      .last();
-    await expect(otherGame).toHaveCount(1);
-    await expect(otherGame.getByRole('article')).toHaveCount(0);
     await expect(fits).toHaveCount(1);
     expect(await overflowsHorizontally(browser)).toBe(false);
+    // The other game has no Target, so its preview folds nothing.
+    await screen.getByRole('button', { name: /^LAC @ MIL, / }).tap();
+    await expect(screen.getByRole('link', { name: /^Open game/ })).toHaveAttribute(
+      'href',
+      `/matchups/${historicalMatchupPayload.game.game_id}`,
+    );
+    await expect(screen.getByRole('button', { name: /Targets? ·/ })).toHaveCount(0);
     twoGames = false;
 
     // The Slate asks for its own date: a MIL Target resolves only on 2026-03-29.
@@ -375,7 +377,7 @@ signedInTest(
     await screen.getByRole('button', 'Save Target').tap();
     await expect(screen.getByRole('heading', 'MIL vs At-rim assists ≥ 30%')).toBeVisible();
     await app.open('/matchups?date=2026-03-29');
-    await expect(screen.getByRole('heading', 'LAC @ MIL')).toBeVisible();
+    await screen.getByRole('button', { name: /^1 Target · \d players? fits?$/ }).tap();
     await expect(screen.getByRole('article').filter({ hasText: 'At-rim assists' })).toBeVisible();
   },
 );

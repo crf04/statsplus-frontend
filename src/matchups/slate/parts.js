@@ -131,7 +131,7 @@ const surfaceText = (name, surface, presentation, now) => {
   return `${name} is ${presentation.status}${age}${note}`;
 };
 
-// Today's freshness line, reduced to a dot: its colour is the summary, the
+// The freshness line, reduced to a dot: its colour is the summary, the
 // tooltip names it, and a tap lists every surface's age.
 function FreshDot({ freshness, now, poolPresentation, poolMessage }) {
   const [open, setOpen] = useState(false);
@@ -221,7 +221,7 @@ function Header({ data }) {
 }
 
 /*
- * Everything around the board, as today: signed out, loading, refusals,
+ * Everything around the board: signed out, loading, refusals,
  * errors, an empty day with jumps to its neighbours, and the trailing note.
  */
 export function SlateShell({ data, children }) {

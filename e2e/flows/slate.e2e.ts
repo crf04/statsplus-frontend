@@ -20,8 +20,8 @@ signedInTest(
 
     await app.open('/matchups?date=2025-12-25');
 
-    const row = screen.getByRole('link', /^LAL @ BOS,/);
-    await expect(row.getByText('LAL at BOS')).toBeVisible();
+    await expect(screen.getByRole('button', { name: /^LAL @ BOS, / })).toBeVisible();
+    await expect(screen.getByRole('region', { name: /^LAL\s*@\s*BOS$/ })).toBeVisible();
   },
 );
 
@@ -96,7 +96,7 @@ signedInTest(
 
     await app.open('/matchups?date=2026-02-30');
 
-    await expect(screen.getByRole('heading', 'Invalid slate date')).toBeVisible();
+    await expect(screen.getByRole('heading', 'Invalid date')).toBeVisible();
     await expect(screen.getByText(/requested date.*2026-02-30.*invalid/i)).toBeVisible();
     await expect(screen.getByRole('button', 'Previous date')).toBeDisabled();
     await expect(screen.getByRole('button', 'Next date')).toBeDisabled();
@@ -105,7 +105,7 @@ signedInTest(
 
     await screen.getByRole('button', 'Today').tap();
     await expect(browser).toHaveURL(/\/matchups\?date=2026-01-15$/);
-    await expect(screen.getByRole('heading', 'Thursday, January 15, 2026')).toBeVisible();
+    await expect(screen.getByRole('heading', 'Thu, Jan 15')).toBeVisible();
   },
 );
 
@@ -136,14 +136,11 @@ signedInTest(
 
     await app.open('/matchups?date=2026-01-15');
 
-    await screen.getByRole('button', /· details$/).tap();
+    await screen.getByRole('button', /^Data freshness:/).tap();
     await expect(
       screen.getByText(/player pool is unavailable; no targetable players/i),
     ).toBeVisible();
     await expect(screen.getByText('prizepicks pool is stale-served — as of 3h ago')).toBeVisible();
-    await expect(
-      screen.getByLabel('0 targetable players, LAL 0, BOS 0', { exact: false }),
-    ).toBeVisible();
     await app.screenshot('slate-pool-unavailable');
   },
 );
@@ -179,7 +176,7 @@ signedInTest(
 
     await app.open('/matchups?date=2026-01-15');
 
-    await screen.getByRole('button', /· details$/).tap();
+    await screen.getByRole('button', /^Data freshness:/).tap();
     const freshness = screen.getByRole('group', 'Data freshness');
     await expect(freshness).toBeVisible();
     await expect(screen.getByText('Schedule is stale — as of 31h ago')).toBeVisible();
@@ -216,14 +213,14 @@ signedInTest(
     });
 
     await app.open('/matchups?date=2026-01-15');
-    await screen.getByRole('button', /· details$/).tap();
+    await screen.getByRole('button', /^Data freshness:/).tap();
     await expect(
       screen.getByText(/player pool is stale — as of 30m ago.*older than 15m freshness bar/i),
     ).toBeVisible();
 
     await screen.getByLabel('Slate date').fill('2026-01-16');
-    // A new date remounts the status line, folded again.
-    await screen.getByRole('button', /· details$/).tap();
+    // A new date remounts the freshness dot, closed again.
+    await screen.getByRole('button', /^Data freshness:/).tap();
     await expect(
       screen.getByText(/player pool is stale — as of 30m ago.*older than 15m freshness bar/i),
     ).toBeVisible();
@@ -236,7 +233,7 @@ signedInTest(
     await freezeClock(browser, FIXED_NOW);
     await browser.setViewport({ width: 393, height: 852 });
     await app.open('/matchups?date=2026-01-15');
-    await expect(screen.getByRole('heading', 'LAL @ BOS')).toBeVisible();
+    await expect(screen.getByRole('button', { name: /^LAL @ BOS, / })).toBeVisible();
 
     const searchLink = screen.getByRole('link', 'Search');
     await searchLink.focus();

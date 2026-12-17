@@ -24,6 +24,16 @@ const sourceLabel = (source) =>
     ...(source.stale ? [staleLabel(source.updatedAt)] : []),
   ].join(', ');
 
+// The sources grouped by the line they post, lowest line first; each group
+// keeps the order the backend sends.
+const byLine = (sources) => {
+  const groups = new Map();
+  sources.forEach((source) =>
+    groups.set(source.line, [...(groups.get(source.line) ?? []), source]),
+  );
+  return [...groups].sort(([a], [b]) => a - b);
+};
+
 function LineSourcePicker({ posted, sources, lineSource, onChoose }) {
   const game = [posted.matchup, posted.gameDate && shortSlateDay(posted.gameDate)]
     .filter(Boolean)
@@ -37,31 +47,43 @@ function LineSourcePicker({ posted, sources, lineSource, onChoose }) {
         {game && <span className="line-sources-game">{game}</span>}
       </div>
       <div className="line-sources-list">
-        {sources.map((source) => {
-          const id = lineSourceId(source);
-          return (
-            <button
-              key={id}
-              type="button"
-              className="line-source"
-              aria-pressed={lineSource === id}
-              aria-label={sourceLabel(source)}
-              onClick={() => onChoose(source)}
+        {byLine(sources).map(([line, group]) => (
+          <div key={line} className="line-sources-group">
+            <span
+              className="line-sources-value"
+              data-chosen={group.some((source) => lineSource === lineSourceId(source))}
+              aria-hidden="true"
             >
-              <span className="line-source-name">{bookName(source.key)}</span>
-              <span className="line-source-line">{formatNumber(source.line, 1)}</span>
-              {hasPrice(source) && (
-                <span className="line-source-prices">
-                  <span>o {source.over === null ? '—' : formatPrice(source.over)}</span>
-                  <span>u {source.under === null ? '—' : formatPrice(source.under)}</span>
-                </span>
-              )}
-              {source.stale && (
-                <span className="line-source-stale">{staleLabel(source.updatedAt)}</span>
-              )}
-            </button>
-          );
-        })}
+              {formatNumber(line, 1)}
+            </span>
+            <div className="line-sources-chips">
+              {group.map((source) => {
+                const id = lineSourceId(source);
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    className="line-source"
+                    aria-pressed={lineSource === id}
+                    aria-label={sourceLabel(source)}
+                    onClick={() => onChoose(source)}
+                  >
+                    <span className="line-source-name">{bookName(source.key)}</span>
+                    {hasPrice(source) && (
+                      <span className="line-source-prices">
+                        {source.over === null ? '—' : formatPrice(source.over)}/
+                        {source.under === null ? '—' : formatPrice(source.under)}
+                      </span>
+                    )}
+                    {source.stale && (
+                      <span className="line-source-stale">{staleLabel(source.updatedAt)}</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );

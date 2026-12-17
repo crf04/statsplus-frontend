@@ -21,16 +21,24 @@ const ChangePill = ({ change }) => {
   );
 };
 
-const MetricCard = ({ title, current, previous }) => (
+// A season value of null (an older response) drops the aside and the pill.
+const MetricCard = ({ title, current, previous, digits = 2 }) => (
   <div className="metric-card">
     <h3 className="metric-title">{title}</h3>
     <div className="metric-value">
-      {formatNumber(current, 2)}{' '}
-      <span className="metric-aside">from {formatNumber(previous, 2)}</span>
+      {formatNumber(current, digits)}
+      {previous !== null && (
+        <>
+          {' '}
+          <span className="metric-aside">from {formatNumber(previous, digits)}</span>
+        </>
+      )}
     </div>
-    <div className="metric-corner">
-      <ChangePill change={changeFrom(current, previous)} />
-    </div>
+    {previous !== null && (
+      <div className="metric-corner">
+        <ChangePill change={changeFrom(current, previous)} />
+      </div>
+    )}
   </div>
 );
 
@@ -61,8 +69,9 @@ const MetricsDashboardRow = ({
   ratio,
   last5ratio,
   last10ratio,
+  chances,
 }) => (
-  <div className="metrics-row">
+  <div className="metrics-row" data-cards={chances ? 4 : 3}>
     <MetricCard
       title={`${lineType} avg`}
       current={toFiniteNumber(rawValue, 0)}
@@ -74,6 +83,14 @@ const MetricsDashboardRow = ({
       previous={toFiniteNumber(seasonPer36Value, 0)}
     />
     {ratio && <HitRateCard ratio={ratio} last5ratio={last5ratio} last10ratio={last10ratio} />}
+    {chances && (
+      <MetricCard
+        title={chances.title}
+        current={chances.current}
+        previous={chances.previous}
+        digits={1}
+      />
+    )}
   </div>
 );
 

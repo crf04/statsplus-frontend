@@ -64,9 +64,40 @@ test('lists every provider and book with its line, prices and game; the named on
   expect(sourceLabels({ pressed: true })).toEqual(['BetRivers 27.5, Over +102, no Under price']);
 });
 
+// One row per posted line, lowest first, each holding the sources that post it
+// in the order the backend sends; the chosen source's line is marked.
+test('groups the sources by line, lowest line first, and marks the chosen line', () => {
+  const { container } = renderSelector({
+    postedLine: decodePosted({
+      lines: { PTS: { value: 27.5, provider: 'dabble' } },
+      provider_lines: { dabble: { PTS: 27.5 } },
+      line_prices: { dabble: { PTS: { over: -122, under: -122 } } },
+      book_lines: {
+        PTS: {
+          books: [
+            { book: 'draftkings', line: 26.5, over: -142, under: 108 },
+            { book: 'fanduel', line: 27.5, over: 110, under: -150 },
+            { book: 'betrivers', line: 26.5, over: -138, under: 113 },
+          ],
+        },
+      },
+    }),
+    lineSource: 'book:fanduel',
+  });
+  const rows = [...container.querySelectorAll('.line-sources-group')].map((row) => [
+    row.querySelector('.line-sources-value').textContent,
+    row.querySelector('.line-sources-value').dataset.chosen,
+    [...row.querySelectorAll('button')].map((button) => button.textContent),
+  ]);
+  expect(rows).toEqual([
+    ['26.5', 'false', ['DraftKings−142/+108', 'BetRivers−138/+113']],
+    ['27.5', 'true', ['Dabble−122/−122', 'FanDuel+110/−150']],
+  ]);
+});
+
 // A signed-out or waitlisted reader's response carries no prices
-// (crf04/statsplus#381): each source is its name and line, with no price cells.
-test('sources without prices show their lines and no price cells', () => {
+// (crf04/statsplus#381): each source is its name under its line, with no prices.
+test('sources without prices show their names under their line and no prices', () => {
   renderSelector({
     postedLine: decodePosted({
       game_date: '2026-10-21',
@@ -80,11 +111,11 @@ test('sources without prices show their lines and no price cells', () => {
   const buttons = within(screen.getByRole('group', { name: 'Posted Lines:' })).getAllByRole(
     'button',
   );
-  expect(buttons.map((button) => button.textContent)).toEqual(['Dabble26.5', 'DraftKings26.5']);
+  expect(buttons.map((button) => button.textContent)).toEqual(['Dabble', 'DraftKings']);
 });
 
 // crf04/statsplus#496: a stale sportsbook quote is still offered, marked with its age.
-test('a stale book shows its line and prices, marked stale with its age', () => {
+test('a stale book shows its prices, marked stale with its age', () => {
   const now = jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-10-22T16:00:00Z'));
   try {
     renderSelector({
@@ -124,9 +155,9 @@ test('a stale book shows its line and prices, marked stale with its age', () => 
       'button',
     );
     expect(buttons.map((button) => button.textContent)).toEqual([
-      'Dabble26.5',
-      'FanDuel26.5o +105u −125stale, 19h ago',
-      'DraftKings26.5o −110u −110',
+      'Dabble',
+      'FanDuel+105/−125stale, 19h ago',
+      'DraftKings−110/−110',
     ]);
   } finally {
     now.mockRestore();

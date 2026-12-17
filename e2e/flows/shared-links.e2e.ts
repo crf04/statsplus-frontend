@@ -46,18 +46,12 @@ const postedLineLabels = async (screen: Screen) => {
   return Promise.all(buttons.map((button) => button.getAttribute('aria-label')));
 };
 
-// What each posted-line button shows: the source and line, then its prices
-// only when it has them.
+// What each posted-line button shows: the source, then its prices only when it
+// has them; the line heads the row the button sits in.
 const postedLineTexts = (screen: Screen) =>
   screen.getByRole('group', 'Posted Lines:').getByRole('button').allTextContents();
 
-const UNPRICED_TEXTS = [
-  'DABBLE 26.5',
-  'UNDERDOG 26.5',
-  'DRAFTKINGS 26.5',
-  'FANDUEL 26.5',
-  'BETRIVERS 27.5',
-];
+const UNPRICED_TEXTS = ['DABBLE', 'UNDERDOG', 'DRAFTKINGS', 'FANDUEL', 'BETRIVERS'];
 
 // On 2026-10-27 the backend offers 2026-27 ahead of its cutover beside the
 // Published 2025-26, so an admitted account reads 2026-27 by default.
@@ -447,6 +441,6 @@ signedInTest(
     await screen.getByLabel('Name this Filter Set').press('Enter');
 
     await expect(screen.getByRole('status').filter({ hasText: WAITLISTED_NOTICE })).toBeVisible();
-    await expect.poll(() => postedLineTexts(screen)).toEqual(['DABBLE 26.5', 'DRAFTKINGS 26.5']);
+    await expect.poll(() => postedLineTexts(screen)).toEqual(['DABBLE', 'DRAFTKINGS']);
   },
 );

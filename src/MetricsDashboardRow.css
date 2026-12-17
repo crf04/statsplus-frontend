@@ -1,15 +1,23 @@
-.metrics-row {
+/* The stat cards and the play-by-play row under them, one bordered band. */
+.stats-band {
   container-type: inline-size;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
   border: 1px solid var(--ct-overlay-fg-x14);
   border-radius: 8px;
   background: var(--ct-surface);
 }
 
+.metrics-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.metrics-row[data-cards='4'] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 .metric-card {
   position: relative;
-  padding: 16px 20px;
+  padding: 12px 16px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -50,8 +58,8 @@
 
 .metric-corner {
   position: absolute;
-  top: 14px;
-  right: 16px;
+  top: 10px;
+  right: 12px;
 }
 
 .metric-recent {
@@ -77,7 +85,20 @@
   background: var(--ct-x-3a2020);
 }
 
-/* By the strip's own width: on a tablet the chart column is two thirds wide. */
+/* Four cards in a two-thirds tablet column: the season value and the pill
+   drop under the value, so a double-digit average still fits. */
+@container (max-width: 860px) {
+  .metrics-row[data-cards='4'] .metric-aside {
+    display: block;
+    font-size: 11px;
+  }
+
+  .metrics-row[data-cards='4'] .metric-corner {
+    position: static;
+  }
+}
+
+/* By the band's own width: on a tablet the chart column is two thirds wide. */
 @container (max-width: 620px) {
   .metric-card {
     padding: 12px 10px;
@@ -94,5 +115,24 @@
 
   .metric-corner {
     position: static;
+  }
+}
+
+/* Four cards on a phone: two by two, the values kept large. */
+@container (max-width: 620px) {
+  .metrics-row[data-cards='4'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .metrics-row[data-cards='4'] .metric-card:nth-child(3) {
+    border-left: 0;
+  }
+
+  .metrics-row[data-cards='4'] .metric-card:nth-child(n + 3) {
+    border-top: 1px solid var(--ct-overlay-fg-x14);
+  }
+
+  .metrics-row[data-cards='4'] .metric-value {
+    font-size: 22px;
   }
 }

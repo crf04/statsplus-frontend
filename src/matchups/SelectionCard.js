@@ -432,7 +432,7 @@ export default function SelectionCard({
   useEffect(() => {
     if (!modal) return undefined;
     const behind = [];
-    for (let node = card.current; node.parentElement && node !== document.body; ) {
+    for (let node = card.current; node.parentElement && node !== document.body;) {
       for (const sibling of node.parentElement.children) {
         if (
           sibling === node ||

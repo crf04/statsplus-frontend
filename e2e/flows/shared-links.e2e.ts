@@ -41,15 +41,37 @@ const setLastNGames = async (screen: Screen, games: string) => {
   await screen.getByRole('button', { name: /^Apply/ }).tap();
 };
 
-const postedLineLabels = async (screen: Screen) => {
-  const buttons = await screen.getByRole('group', 'Posted Lines:').getByRole('button').all();
-  return Promise.all(buttons.map((button) => button.getAttribute('aria-label')));
+// Opens every posted line's odds table, one toggle at a time: an open
+// toggle no longer matches, so the first match is always a closed one.
+const openOddsTables = async (screen: Screen) => {
+  for (;;) {
+    const [closed] = await screen
+      .getByRole('group', 'Posted Lines:')
+      .getByRole('button', { name: /books? ▾$/ })
+      .all();
+    if (!closed) return;
+    await closed.tap();
+  }
 };
 
-// What each posted-line button shows: the source, then its prices only when it
-// has them; the line heads the row the button sits in.
-const postedLineTexts = (screen: Screen) =>
-  screen.getByRole('group', 'Posted Lines:').getByRole('button').allTextContents();
+// The source buttons in the odds tables: every button with an accessible
+// name, less the best prices and the toggles.
+const sourceButtons = async (screen: Screen) => {
+  await openOddsTables(screen);
+  const buttons = await screen.getByRole('group', 'Posted Lines:').getByRole('button').all();
+  const labelled = await Promise.all(
+    buttons.map(async (button) => [button, await button.getAttribute('aria-label')] as const),
+  );
+  return labelled.filter(([, label]) => label !== null && !label.startsWith('Best '));
+};
+
+const postedLineLabels = async (screen: Screen) =>
+  (await sourceButtons(screen)).map(([, label]) => label);
+
+// What each source button shows: its name, and a stale book's age; prices sit
+// in the table cells beside it.
+const postedLineTexts = async (screen: Screen) =>
+  Promise.all((await sourceButtons(screen)).map(([button]) => button.textContent()));
 
 const UNPRICED_TEXTS = ['DABBLE', 'UNDERDOG', 'DRAFTKINGS', 'FANDUEL', 'BETRIVERS'];
 

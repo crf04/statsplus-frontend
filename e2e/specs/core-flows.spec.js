@@ -2160,31 +2160,43 @@ test('the line defaults to his next game posted line, else the season average', 
   await expect(lineValue).toHaveValue('7.5');
 });
 
+// Opens every posted line's odds table once the lines have settled; an open
+// toggle stops matching.
+const openOddsTables = async (sources) => {
+  const toggles = sources.getByRole('button', { name: /books? [▾▴]$/ });
+  await expect(toggles.first()).toBeVisible();
+  const closed = sources.getByRole('button', { name: /books? ▾$/ });
+  while ((await closed.count()) > 0) await closed.first().click();
+  await expect(closed).toHaveCount(0);
+};
+
 test('choosing a posted line source redraws the line and its over counts', async ({
   authenticatedPage: page,
 }) => {
   await page.goto('/?player_name=Stephen+Curry');
   const lineValue = page.getByLabel('Line Value:');
   const sources = page.getByRole('group', { name: 'Posted Lines:' });
+  const books = sources.locator('.line-source');
   await expect(lineValue).toHaveValue('26.5');
-  await expect(sources.getByRole('button', { pressed: true })).toHaveAccessibleName(
+  await openOddsTables(sources);
+  await expect(books.and(page.locator('[aria-pressed="true"]'))).toHaveAccessibleName(
     'Dabble 26.5, Over −122, Under −122',
   );
-  await expect(sources.getByRole('button')).toHaveText([
-    /^Dabble/,
-    /^Underdog/,
-    /^DraftKings/,
-    /^FanDuel/,
-    /^BetRivers/,
-  ]);
+  await expect(books).toHaveText([/^Dabble/, /^Underdog/, /^DraftKings/, /^FanDuel/, /^BetRivers/]);
 
   await page.getByLabel('Line Type:').selectOption('FG3M');
   await expect(lineValue).toHaveValue('4.5');
   await expect(page.getByText('0/2', { exact: true })).toBeVisible();
 
+  // The best Over at 3.5 picks a 3.5 source.
+  await sources.getByRole('button', { name: /^Best Over 3\.5 / }).click();
+  await expect(lineValue).toHaveValue('3.5');
+  await expect(page.getByText('1/2', { exact: true })).toBeVisible();
+
+  await openOddsTables(sources);
   await sources.getByRole('button', { name: /^Hard Rock 3\.5/ }).click();
   await expect(lineValue).toHaveValue('3.5');
-  await expect(sources.getByRole('button', { pressed: true })).toHaveAccessibleName(
+  await expect(books.and(page.locator('[aria-pressed="true"]'))).toHaveAccessibleName(
     'Hard Rock 3.5, Over −160, no Under price',
   );
   await expect(page.getByText('1/2', { exact: true })).toBeVisible();
@@ -2195,5 +2207,5 @@ test('choosing a posted line source redraws the line and its over counts', async
 
   await page.getByLabel('Line Type:').selectOption('PTS');
   await expect(lineValue).toHaveValue('26.5');
-  await expect(sources.getByRole('button', { pressed: true })).toHaveAccessibleName(/^Dabble/);
+  await expect(books.and(page.locator('[aria-pressed="true"]'))).toHaveAccessibleName(/^Dabble/);
 });

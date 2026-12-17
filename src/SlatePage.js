@@ -1,489 +1,330 @@
+// The slate (/matchups): a narrow rail of compact game cards by tip time; the
+// chosen game's preview fills the right: both defenses' biggest funnels at the
+// chosen σ, its Target fits folded, the posted Points lines, and Open game.
+// Phone: the rail becomes a row of game chips above the preview.
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { useAuth } from './contexts/AuthContext';
-import LoginButton from './components/Auth/LoginButton';
-import { fetchSlate } from './slateApi';
-import { isSeasonRefusal, trailingNote } from './servingSeason';
+import { Link } from 'react-router-dom';
+import { formatTip } from './calendarDate';
+import useSlate from './matchups/slate/useSlate';
 import {
-  EvidenceSeasonBar,
-  SEASON_PARAM,
-  SeasonRefusal,
-  useEvidenceSeason,
-  withSeason,
-} from './EvidenceSeason';
-import { getRequestErrorMessage, isRequestCancelled } from './gameLogsApi';
+  GameBadges,
+  SlateShell,
+  TargetsPanel,
+  TargetsToggle,
+  entriesFor,
+  fitCount,
+  groupByTip,
+} from './matchups/slate/parts';
+import { useSlateMatchups } from './matchups/slate/slateMatchups';
+import TeamBadge from './matchups/TeamBadge';
 import {
-  formatCalendarDate,
-  formatTip,
-  getTodaySlateDate,
-  parseCalendarDate,
-  shiftCalendarDate,
-} from './calendarDate';
-import { seasonOfDate } from './gameSeason';
-import { getStatusPresentation, getSurfaceFreshnessPresentation } from './slateStatus';
-import { formatAge, useMinuteNow } from './freshness';
-import { SlateGameTargets } from './targets/TargetFits';
-import { useResolvedTargets, useTargetBacktests } from './targets/useTargets';
-import { backtestSeason } from './targets/backtestSample';
-import './SlatePage.css';
-import ErrorMessage from './feedback/ErrorMessage';
+  RankTrack,
+  funnelRows,
+  gamePath,
+  nickname,
+  postedLines,
+  price,
+  rowLabel,
+  teamColor,
+} from './matchups/slate/sheet';
 
-const surfaceStatusText = (name, surface, presentation, now) => {
-  const age = surface.retrievedAt ? ` — as of ${formatAge(surface.retrievedAt, now)}` : '';
-  const thresholdNote = presentation.thresholdNote ? ` (${presentation.thresholdNote})` : '';
-  return `${name} is ${presentation.status}${age}${thresholdNote}`;
+const SHOWN = 4;
+
+// "6 out · 2 Q" from the slate's injury_counts; Doubtful counts with Q.
+const injuryText = (counts) => {
+  if (!counts) return null;
+  const out = counts.Out ?? 0;
+  const doubt = (counts.Questionable ?? 0) + (counts.Doubtful ?? 0);
+  const parts = [out && `${out} out`, doubt && `${doubt} Q`].filter(Boolean);
+  return parts.length ? parts.join(' · ') : null;
 };
 
-/*
- * Every surface the slate reports, folded to one line: the line names the pool
- * when it is not fresh and any other surface that warns, and the full list with each age and what the pool
- * means for the targetable counts opens on request.
- */
-function Freshness({ freshness, now, poolPresentation, poolMessage }) {
-  const [open, setOpen] = useState(false);
-  const surfaces = [
-    {
-      name: 'Schedule',
-      surface: freshness.schedule,
-      presentation: getSurfaceFreshnessPresentation(freshness.schedule, 'schedule', now),
-    },
-    {
-      name: 'Player pool',
-      surface: freshness.pool,
-      presentation:
-        poolPresentation || getSurfaceFreshnessPresentation(freshness.pool, 'pool', now),
-    },
-    ...freshness.pool.providers.map((provider) => ({
-      name: `${provider.name} pool`,
-      surface: provider,
-      presentation: getSurfaceFreshnessPresentation(provider, 'pool', now),
-    })),
-  ];
-  // The pool states any status; a single source only one that warns.
-  const notable = surfaces.filter(({ name, presentation }) =>
-    name === 'Player pool' ? presentation.status !== 'fresh' : presentation.warning,
-  );
-  const warning = notable.some(({ presentation }) => presentation.warning);
-  const summary = notable.length
-    ? notable.map(({ name, presentation }) => `${name} ${presentation.status}`).join(' · ')
-    : 'All data fresh';
+const Tick = ({ tricode }) => (
+  <i className="ms-tick" style={{ '--team': teamColor(tricode) }} aria-hidden="true" />
+);
 
+function Rail({ games, data, selectedId, onSelect }) {
+  const list = useRef(null);
+  // Keep the chosen chip in view on the phone's scrolling row.
+  useEffect(() => {
+    list.current
+      ?.querySelector('[aria-current="true"]')
+      ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [selectedId]);
   return (
-    <div className="freshness-line">
-      <button
-        type="button"
-        className={warning ? 'freshness-toggle freshness-warning' : 'freshness-toggle'}
-        aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
-      >
-        {summary}
-        <span className="freshness-toggle-hint">{open ? ' · hide' : ' · details'}</span>
-      </button>
-      {open && (
-        <div className="freshness" role="group" aria-label="Data freshness">
-          <p className="freshness-note">{poolMessage}</p>
-          {surfaces.map(({ name, surface, presentation }) => (
-            <span key={name} className={presentation.warning ? 'freshness-warning' : undefined}>
-              {surfaceStatusText(name, surface, presentation, now)}
-            </span>
-          ))}
-        </div>
-      )}
+    <nav className="ms-rail" aria-label="Games">
+      <ul ref={list}>
+        {groupByTip(games).flatMap((group) => [
+          <li key={`tip-${group.tip}`} className="ms-rail-tip" aria-hidden="true">
+            {group.tip}
+          </li>,
+          ...group.games.map((game) => {
+            const selected = game.gameId === selectedId;
+            const fits = fitCount(entriesFor(data, game)) > 0;
+            return (
+              <li key={game.gameId}>
+                <button
+                  type="button"
+                  className="ms-card"
+                  aria-current={selected ? 'true' : undefined}
+                  data-targets={fits ? 'true' : undefined}
+                  aria-label={`${game.away.tricode} @ ${game.home.tricode}, ${group.tip}`}
+                  onClick={() => onSelect(game.gameId)}
+                >
+                  <span className="ms-card-teams">
+                    <TeamBadge tricode={game.away.tricode} size="sm" />
+                    <span className="ms-at">@</span>
+                    <TeamBadge tricode={game.home.tricode} size="sm" />
+                  </span>
+                  <span className="ms-card-tip">{group.tip}</span>
+                  <GameBadges game={game} />
+                </button>
+              </li>
+            );
+          }),
+        ])}
+      </ul>
+    </nav>
+  );
+}
+
+function SigmaToggle({ level, onChange }) {
+  return (
+    <div className="ms-seg" role="group" aria-label="Deviation">
+      {[1, 2].map((value) => (
+        <button
+          key={value}
+          type="button"
+          aria-pressed={level === value}
+          onClick={() => onChange(value)}
+        >
+          ≥{value}σ
+        </button>
+      ))}
     </div>
   );
 }
 
-/*
- * A scheduled game states itself with its tip time, so printing "Scheduled" on
- * every row is noise. A status the catalog bothered to name differently is
- * information, and so is any state other than scheduled.
- */
-const statusBadge = (game) => {
-  const fallbackLabels = { scheduled: 'Scheduled', postponed: 'Postponed', final: 'Final' };
-  const label = game.statusLabel || fallbackLabels[game.status];
-  if (game.status === 'scheduled' && label === fallbackLabels.scheduled) return null;
-  return { label, tone: game.status === 'postponed' ? 'blocked' : 'muted' };
-};
-
-/*
- * Games grouped into the tip-time windows they share, in schedule order. The
- * slate's own organising fact is when its games start, and a reader picking one
- * already thinks in windows.
- */
-const groupByTip = (games) =>
-  [...games]
-    .sort((a, b) => new Date(a.scheduledAt) - new Date(b.scheduledAt))
-    .reduce((groups, game) => {
-      const tip = formatTip(game.scheduledAt);
-      const current = groups.at(-1);
-      if (current?.tip === tip) current.games.push(game);
-      else groups.push({ tip, games: [game] });
-      return groups;
-    }, []);
-
-function GameRow({ game, extra, season }) {
-  const away = game.away.targetablePlayerCount;
-  const home = game.home.targetablePlayerCount;
-  const total = away + home;
-  const status = statusBadge(game);
-
-  /*
-   * The row is one control, so it gets one accessible name that reads as a
-   * sentence. Everything inside it is decoration for that name, which is why
-   * the depth figures below are aria-hidden rather than separately labelled.
-   */
-  const label = [
-    `${game.away.tricode} @ ${game.home.tricode}`,
-    formatTip(game.scheduledAt),
-    status && status.label,
-    `${total} targetable players, ${game.away.tricode} ${away}, ${game.home.tricode} ${home}`,
-    'Open Team Sheets',
-  ]
-    .filter(Boolean)
-    .join(', ');
-
+function DefenseColumn({ game, team, level, linked, onLevel }) {
+  const [all, setAll] = useState(false);
+  const rows = funnelRows(team, level);
+  const shown = all ? rows : rows.slice(0, SHOWN);
+  const sheet = gamePath(game, linked, `?team=${team.teamId}&deviation=${level}`);
   return (
-    <li>
-      <Link
-        className={`slate-row${game.status === 'postponed' ? ' is-blocked' : ''}`}
-        to={withSeason(`/matchups/${game.gameId}`, season)}
-        aria-label={label}
-      >
-        <span className="slate-row-teams">
-          <span className="slate-row-title">
-            <h3>
-              {game.away.tricode} @ {game.home.tricode}
-            </h3>
-            {status && <span className={`slate-badge is-${status.tone}`}>{status.label}</span>}
-            {game.classification && (
-              <span className="slate-badge is-event">{game.classification}</span>
-            )}
-            {game.preseason && <span className="slate-badge is-event">Preseason</span>}
-          </span>
-          <span className="slate-row-names">
-            {game.away.name} at {game.home.name}
-          </span>
+    <section className="ms-defense" aria-label={`What ${team.tricode} allows`}>
+      <h4 className="ms-defense-head">
+        <Tick tricode={team.tricode} />
+        <span>What {team.tricode} allows</span>
+        <span className="ms-count">
+          {rows.length} at ≥{level}σ
         </span>
-
-        {/* One mark per targetable player, away then home. Deliberately a unit
-            chart and not a bar: a bar needs a denominator, and there is no known
-            cap on targetable players per game, so any full-width reference would
-            be invented. Counting marks needs no such reference, and the two
-            groups state the per-side split exactly. */}
-        <span className="slate-depth" aria-hidden="true">
-          <span className="slate-pips">
-            <span className="slate-pip-group">
-              {Array.from({ length: away }, (_, index) => (
-                <i className="slate-pip is-away" key={index} />
-              ))}
-            </span>
-            <span className="slate-pip-group">
-              {Array.from({ length: home }, (_, index) => (
-                <i className="slate-pip is-home" key={index} />
-              ))}
-            </span>
-          </span>
-          <span className="slate-depth-figure">
-            <b className="slate-depth-total">{total}</b>
-            <span className="slate-depth-unit">targetable</span>
-          </span>
-        </span>
-
-        <span className="slate-row-go" aria-hidden="true">
-          →
-        </span>
-      </Link>
-      {/* The row itself is one link, so anything the game grows — today, the
-          Targets aimed at it — hangs beneath it rather than inside it. */}
-      {extra}
-    </li>
+      </h4>
+      {rows.length === 0 ? (
+        <p className="ms-none">
+          Nothing {level}σ above league.
+          {level === 2 && funnelRows(team, 1).length > 0 && (
+            <button type="button" className="ms-text-btn" onClick={() => onLevel(1)}>
+              Show ≥1σ
+            </button>
+          )}
+        </p>
+      ) : (
+        <ol className="ms-rows">
+          {shown.map((row) => (
+            <li key={row.key}>
+              <Link
+                className="ms-row"
+                to={sheet}
+                aria-label={`${team.tricode} allows ${rowLabel(row)} ${Math.round(row.percent)}% above league, rank ${row.rank} of 30`}
+              >
+                <span className="ms-row-name">
+                  {row.name}
+                  {row.measure && <span className="ms-dim"> {row.measure}</span>}
+                </span>
+                <b className="ms-pct">+{Math.round(row.percent)}%</b>
+                <RankTrack rank={row.rank} />
+              </Link>
+            </li>
+          ))}
+        </ol>
+      )}
+      {rows.length > SHOWN && (
+        <button
+          type="button"
+          className="ms-text-btn ms-more"
+          aria-expanded={all}
+          onClick={() => setAll((value) => !value)}
+        >
+          {all ? 'Show fewer' : `Show all ${rows.length}`}
+        </button>
+      )}
+    </section>
   );
 }
 
-function SlateBoard({ games, renderExtra, season }) {
+function Lines({ game, matchup, linked }) {
+  const rows = postedLines(matchup);
+  if (rows.length === 0) return <p className="ms-none">No posted Points lines yet.</p>;
   return (
-    <ol className="slate-board">
-      {groupByTip(games).map((group) => (
-        <li className="slate-window" key={group.tip}>
-          <h2 className="slate-window-tip">{group.tip}</h2>
-          <ul className="slate-rows">
-            {group.games.map((game) => (
-              <GameRow key={game.gameId} game={game} extra={renderExtra?.(game)} season={season} />
+    <div className="ms-lines">
+      {[game.away, game.home].map((side) => {
+        const players = rows.filter((row) => row.tricode === side.tricode);
+        if (players.length === 0) return null;
+        return (
+          <section key={side.teamId} className="ms-line-team" aria-label={`${side.tricode} lines`}>
+            <h4 className="ms-line-head">
+              <Tick tricode={side.tricode} />
+              {side.tricode}
+            </h4>
+            <ul>
+              {players.map((row) => (
+                <li key={row.id}>
+                  <Link
+                    className="ms-line"
+                    to={gamePath(game, linked, `?player=${row.id}`)}
+                    title={row.source ? `${row.source} line and prices` : undefined}
+                  >
+                    <span className="ms-line-name">{row.name}</span>
+                    <b className="ms-line-num">{row.line}</b>
+                    <span className="ms-line-odds">
+                      {row.source ? (
+                        <>
+                          <span>O {price(row.over)}</span>
+                          <span>U {price(row.under)}</span>
+                        </>
+                      ) : (
+                        <span className="ms-dim">no prices</span>
+                      )}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+function Preview({ game, matchup, data, level, setLevel }) {
+  const [open, setOpen] = useState(false);
+  const all = entriesFor(data, game);
+  const entries = fitCount(all) > 0 ? all : [];
+  const tip = formatTip(game.scheduledAt);
+  const injuries = injuryText(game.injuryCounts);
+  const panelId = `ms-targets-${game.gameId}`;
+  const teams =
+    matchup && matchup !== 'error'
+      ? [game.away, game.home].map((side) =>
+          matchup.teams.find((team) => team.teamId === side.teamId),
+        )
+      : [];
+  return (
+    <section className="ms-pane" aria-labelledby="ms-title">
+      <header className="ms-pane-head">
+        <div>
+          <h2 id="ms-title" className="ms-title">
+            <span className="ms-title-side">
+              <Tick tricode={game.away.tricode} />
+              {nickname(game.away.name)}
+            </span>
+            <span className="ms-at">@</span>
+            <span className="ms-title-side">
+              <Tick tricode={game.home.tricode} />
+              {nickname(game.home.name)}
+            </span>
+          </h2>
+          <p className="ms-sub">
+            {tip}
+            {injuries && <span title="Injury report, both teams"> · {injuries}</span>}
+          </p>
+        </div>
+        <Link className="ms-open" to={gamePath(game, data.linked)}>
+          Open game
+        </Link>
+      </header>
+
+      <div className="ms-block">
+        <div className="ms-block-head">
+          <h3>Biggest funnels</h3>
+          <SigmaToggle level={level} onChange={setLevel} />
+        </div>
+        {matchup === undefined && <p className="ms-none">Reading the Defense Sheets…</p>}
+        {matchup === 'error' && <p className="ms-none">Defense Sheets unavailable.</p>}
+        {teams.length > 0 && (
+          <div className="ms-defenses">
+            {teams.map((team) => (
+              <DefenseColumn
+                key={`${team.teamId}-${level}`}
+                game={game}
+                team={team}
+                level={level}
+                linked={data.linked}
+                onLevel={setLevel}
+              />
             ))}
-          </ul>
-        </li>
-      ))}
-    </ol>
+          </div>
+        )}
+        <p className="ms-legend" aria-hidden="true">
+          % vs league average, season · rank 1 allows the fewest, 30 the most
+        </p>
+      </div>
+
+      {entries.length > 0 && (
+        <div className="ms-block ms-targets">
+          <TargetsToggle
+            entries={entries}
+            open={open}
+            panelId={panelId}
+            onToggle={() => setOpen((value) => !value)}
+          />
+          {open && (
+            <TargetsPanel entries={entries} backtests={data.targetBacktests} panelId={panelId} />
+          )}
+        </div>
+      )}
+
+      <div className="ms-block">
+        <div className="ms-block-head">
+          <h3>Points lines</h3>
+          <span className="ms-dim ms-note">one book's line and its own prices</span>
+        </div>
+        {matchup && matchup !== 'error' && (
+          <Lines game={game} matchup={matchup} linked={data.linked} />
+        )}
+      </div>
+    </section>
+  );
+}
+
+function Board({ data, games }) {
+  const ordered = groupByTip(games).flatMap((group) => group.games);
+  const [chosen, setChosen] = useState(null);
+  // ≥1σ first, as the Defense Sheet opens; ≥2σ narrows it.
+  const [level, setLevel] = useState(1);
+  const game = ordered.find((item) => item.gameId === chosen) ?? ordered[0];
+  const matchupOf = useSlateMatchups(
+    ordered.map((item) => item.gameId),
+    game.gameId,
+    data.season,
+  );
+  return (
+    <div className="ms-split">
+      <Rail games={games} data={data} selectedId={game.gameId} onSelect={setChosen} />
+      <Preview
+        key={game.gameId}
+        game={game}
+        matchup={matchupOf(game.gameId)}
+        data={data}
+        level={level}
+        setLevel={setLevel}
+      />
+    </div>
   );
 }
 
 export default function SlatePage() {
-  const { isAuthenticated, loading: authLoading } = useAuth();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const replaceTo = useNavigate();
-  const todaySlateDate = getTodaySlateDate();
-  const explicitDate = searchParams.get('date');
-  const requestedDate = explicitDate ?? todaySlateDate;
-  // The Slate read with no date names the day itself (crf04/statsplus#242);
-  // when it fell back, the day is kept here until the URL carries it.
-  const resolvedFallback = useRef(null);
-  const parsedRequestedDate = parseCalendarDate(requestedDate);
-  const invalidRequestedDate = requestedDate !== null && !parsedRequestedDate;
-  const [state, setState] = useState({ status: 'idle', slate: null, error: null });
-  const evidence = useEvidenceSeason({
-    newestUpTo: seasonOfDate(parsedRequestedDate || todaySlateDate),
-  });
-  const { ready: evidenceReady, season, linked } = evidence;
-  /*
-   * The day's Targets are read for the date being viewed, so a block always
-   * belongs to the game row above it. The read is separate from the slate's:
-   * a Target that cannot be resolved says so on its own line and leaves the
-   * board intact.
-   */
-  const resolvedTargets = useResolvedTargets(
-    explicitDate ?? (state.status === 'ready' ? state.slate.slateDate : undefined),
-    // With no date in the URL the day is not known until the Slate answers.
-    // The season is the Slate's own Evidence season, so fit averages agree
-    // with the Matchup a row opens (crf04/statsplus#423).
-    {
-      waiting: !evidenceReady || (explicitDate === null && state.status !== 'ready'),
-      season,
-    },
-  );
-  const liveEntries = resolvedTargets.entries.filter((entry) => entry.game);
-  // The fit cards' leans read the Slate's season too; only its default falls back.
-  const targetBacktests = useTargetBacktests(liveEntries.length > 0, {
-    season: backtestSeason(evidence),
-    orDefault: !linked,
-  });
-  const now = useMinuteNow(state.status === 'ready');
-  const slateDate =
-    state.status === 'ready'
-      ? state.slate.slateDate
-      : invalidRequestedDate
-        ? null
-        : parsedRequestedDate || todaySlateDate;
-  const isPast = slateDate ? slateDate < todaySlateDate : false;
-  const poolPresentation =
-    state.status === 'ready'
-      ? getSurfaceFreshnessPresentation(state.slate.freshness.pool, 'pool', now)
-      : null;
-  const effectivePoolStatus =
-    state.status === 'ready' && state.slate.freshness.pool.status === 'fresh'
-      ? poolPresentation.status
-      : state.status === 'ready'
-        ? state.slate.freshness.pool.status
-        : null;
-
-  useEffect(() => {
-    if (authLoading || !isAuthenticated) {
-      setState({ status: 'idle', slate: null, error: null });
-      return undefined;
-    }
-    if (!evidenceReady) return undefined;
-    const controller = new AbortController();
-    const resolved = resolvedFallback.current;
-    resolvedFallback.current = null;
-    // A day in another season reads that season's default, so it is read again.
-    if (
-      explicitDate !== null &&
-      resolved?.slate.slateDate === explicitDate &&
-      resolved.season === season
-    ) {
-      setState({ status: 'ready', slate: resolved.slate, error: null });
-      return undefined;
-    }
-    setState({ status: 'loading', slate: null, error: null });
-    fetchSlate(explicitDate ?? undefined, {
-      signal: controller.signal,
-      ...(season ? { season } : {}),
-      ...(explicitDate === null ? { fallback: 'next_game_day' } : {}),
-    })
-      .then((slate) => {
-        if (explicitDate === null && slate.fallback) {
-          // Show the resolved day in the URL; the rerun that follows reuses
-          // this Slate rather than loading it a second time.
-          resolvedFallback.current = { slate, season };
-          replaceTo(withSeason(`/matchups?date=${slate.slateDate}`, linked), { replace: true });
-          return;
-        }
-        setState({ status: 'ready', slate, error: null });
-      })
-      .catch((error) => {
-        if (!isRequestCancelled(error)) {
-          setState({
-            status: 'error',
-            slate: null,
-            error: getRequestErrorMessage(error, 'Unable to load this slate. Please try again.'),
-            refusal: isSeasonRefusal(error) ? error : null,
-          });
-        }
-      });
-    return () => controller.abort();
-  }, [
-    authLoading,
-    isAuthenticated,
-    explicitDate,
-    requestedDate,
-    replaceTo,
-    evidenceReady,
-    season,
-    linked,
-  ]);
-
-  // Another day keeps a chosen Evidence season; otherwise it reads its own default.
-  const navigate = (nextDate) =>
-    setSearchParams({
-      ...(nextDate ? { date: nextDate } : {}),
-      ...(linked ? { [SEASON_PARAM]: linked } : {}),
-    });
-
-  if (!authLoading && !isAuthenticated) {
-    return (
-      <main className="slate-page signed-out-slate">
-        <h1>Sign in to view the slate</h1>
-        <p>A free account unlocks schedule and player-pool data. Sign up with Google to open it.</p>
-        <LoginButton size="sm" label="Sign up free" />
-      </main>
-    );
-  }
-
-  const note =
-    state.status === 'ready' ? trailingNote(state.slate.trailing, state.slate.seasonContext) : null;
-  return (
-    <main className="slate-page">
-      <section className="slate-heading">
-        <div className="slate-title">
-          <p className="eyebrow">NBA slate</p>
-          <h1>{slateDate ? formatCalendarDate(slateDate) : 'Invalid slate date'}</h1>
-        </div>
-        <div className="date-controls">
-          <button
-            type="button"
-            aria-label="Previous date"
-            disabled={!slateDate}
-            onClick={() => navigate(shiftCalendarDate(slateDate, -1))}
-          >
-            ←
-          </button>
-          {/* The h1 already names the date in words, so the field's caption is
-              for assistive technology only rather than a third line of chrome. */}
-          <label className="date-field">
-            <span className="visually-hidden">Slate date</span>
-            <input
-              type="date"
-              value={slateDate || ''}
-              onChange={(event) => navigate(event.target.value || todaySlateDate)}
-            />
-          </label>
-          <button
-            type="button"
-            aria-label="Next date"
-            disabled={!slateDate}
-            onClick={() => navigate(shiftCalendarDate(slateDate, 1))}
-          >
-            →
-          </button>
-          {/* Always reachable, not only as recovery from a bad date. Disabled
-              on today's slate so the control doubles as a statement of where
-              you are. */}
-          <button
-            className="today-reset"
-            type="button"
-            disabled={slateDate === todaySlateDate}
-            onClick={() => navigate(todaySlateDate)}
-          >
-            Today
-          </button>
-        </div>
-      </section>
-
-      <EvidenceSeasonBar evidence={evidence} />
-
-      {!slateDate && <p>Requested date “{requestedDate}” is invalid.</p>}
-
-      {state.status === 'loading' && <p role="status">Loading slate…</p>}
-      {state.status === 'error' &&
-        (state.refusal ? (
-          <SeasonRefusal
-            selectedSeason={state.refusal.selectedSeason ?? season}
-            gameSeason={state.refusal.gameSeason}
-            defaultSeason={evidence.defaultSeason}
-            onShowDefault={() => evidence.choose(evidence.defaultSeason)}
-          />
-        ) : (
-          <p role="alert">
-            <ErrorMessage message={state.error} />
-          </p>
-        ))}
-      {state.status === 'ready' && (
-        <>
-          <div className="slate-status">
-            <span className="slate-count">
-              {state.slate.games.length} {state.slate.games.length === 1 ? 'game' : 'games'}
-            </span>
-            {resolvedTargets.status === 'ready' && (
-              <span className="slate-targets">
-                {liveEntries.length} {liveEntries.length === 1 ? 'Target' : 'Targets'} active
-                {' · '}
-                <Link to="/targets">All Targets →</Link>
-              </span>
-            )}
-            {resolvedTargets.status === 'error' && (
-              <span className="slate-targets is-unavailable">
-                Targets unavailable · <Link to="/targets">All Targets →</Link>
-              </span>
-            )}
-            <Freshness
-              freshness={state.slate.freshness}
-              now={now}
-              poolPresentation={poolPresentation}
-              poolMessage={
-                isPast
-                  ? getStatusPresentation(effectivePoolStatus).historicalPoolMessage
-                  : getStatusPresentation(effectivePoolStatus).currentPoolMessage
-              }
-            />
-          </div>
-          {state.slate.games.length === 0 ? (
-            <div className="empty-slate">
-              <h2>No games on this slate.</h2>
-              <p>Choose another date to keep browsing the season.</p>
-              <div className="empty-slate-jumps">
-                {state.slate.previousGameDate && (
-                  <button type="button" onClick={() => navigate(state.slate.previousGameDate)}>
-                    Previous game day{' '}
-                    <span>{formatCalendarDate(state.slate.previousGameDate)}</span>
-                  </button>
-                )}
-                {state.slate.nextGameDate && (
-                  <button type="button" onClick={() => navigate(state.slate.nextGameDate)}>
-                    Next game day <span>{formatCalendarDate(state.slate.nextGameDate)}</span>
-                  </button>
-                )}
-              </div>
-            </div>
-          ) : (
-            <>
-              <SlateBoard
-                games={state.slate.games}
-                season={linked}
-                renderExtra={(game) => (
-                  <SlateGameTargets
-                    entries={liveEntries.filter((entry) => entry.game.gameId === game.gameId)}
-                    backtests={targetBacktests}
-                  />
-                )}
-              />
-              {note && (
-                <p className="slate-trailing-note" role="note">
-                  {note}
-                </p>
-              )}
-            </>
-          )}
-        </>
-      )}
-    </main>
-  );
+  const data = useSlate();
+  return <SlateShell data={data}>{(games) => <Board data={data} games={games} />}</SlateShell>;
 }

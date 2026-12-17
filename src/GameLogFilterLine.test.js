@@ -102,6 +102,18 @@ beforeEach(() => {
 
 afterEach(() => jest.clearAllMocks());
 
+// Opens the posted lines' odds tables, where the source buttons are.
+const openOddsTables = () =>
+  screen
+    .queryAllByRole('button', { name: /books? ▾$/ })
+    .forEach((toggle) => fireEvent.click(toggle));
+
+// Picks the source the name matches from its odds table.
+const chooseSource = (name) => {
+  openOddsTables();
+  fireEvent.click(screen.getByRole('button', { name }));
+};
+
 const loaded = async () => waitFor(async () => expect(await lineValue()).toHaveValue('22.5'));
 
 test('typing a Line Value writes it, as shown, without a new history entry', async () => {
@@ -130,10 +142,10 @@ test('choosing a posted source other than the default writes its line', async ()
   renderAt([PLAYER]);
   await loaded();
 
-  fireEvent.click(screen.getByRole('button', { name: /^Dabble 21.5/ }));
+  chooseSource(/^Dabble 21.5/);
   await waitFor(() => expect(url()).toBe(`${PLAYER}&line=21.5`));
 
-  fireEvent.click(screen.getByRole('button', { name: /^Underdog 22.5/ }));
+  chooseSource(/^Underdog 22.5/);
   await waitFor(() => expect(url()).toBe(PLAYER));
   expect(await lineValue()).toHaveValue('22.5');
 });
@@ -141,7 +153,7 @@ test('choosing a posted source other than the default writes its line', async ()
 test('a chosen source that moves on a refetch moves the line in the URL', async () => {
   renderAt([PLAYER]);
   await loaded();
-  fireEvent.click(screen.getByRole('button', { name: /^Dabble 21.5/ }));
+  chooseSource(/^Dabble 21.5/);
   await waitFor(() => expect(url()).toBe(`${PLAYER}&line=21.5`));
 
   fetchGameLogsData.mockImplementation(() =>
@@ -164,7 +176,7 @@ test('a chosen source that moves on a refetch moves the line in the URL', async 
 test('a chosen source holds the line while a refetch is pending', async () => {
   renderAt([PLAYER]);
   await loaded();
-  fireEvent.click(screen.getByRole('button', { name: /^Dabble 21.5/ }));
+  chooseSource(/^Dabble 21.5/);
   await waitFor(() => expect(url()).toBe(`${PLAYER}&line=21.5`));
 
   let finish;
@@ -181,7 +193,7 @@ test('a chosen source holds the line while a refetch is pending', async () => {
 test('a chosen source that a refetch no longer posts drops the line', async () => {
   renderAt([PLAYER]);
   await loaded();
-  fireEvent.click(screen.getByRole('button', { name: /^Dabble 21.5/ }));
+  chooseSource(/^Dabble 21.5/);
   await waitFor(() => expect(url()).toBe(`${PLAYER}&line=21.5`));
 
   fetchGameLogsData.mockResolvedValue(
@@ -215,6 +227,10 @@ test('a link carrying a line opens on it, as if typed', async () => {
   await waitFor(async () => expect(await lineValue()).toHaveValue('24'));
   await waitFor(() => expect(fetchGameLogsData).toHaveBeenCalled());
   expect(await lineValue()).toHaveValue('24');
+  await waitFor(() => {
+    openOddsTables();
+    expect(screen.getAllByRole('button', { name: /^Dabble 21.5/ })).toHaveLength(1);
+  });
   expect(screen.queryAllByRole('button', { pressed: true })).toEqual([]);
 });
 

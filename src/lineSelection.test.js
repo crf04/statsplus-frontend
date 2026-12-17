@@ -113,12 +113,20 @@ const type = (value) => ({ type: value });
 const lineType = (value) => ({ lineType: value });
 const load = (props) => ({ props });
 
+// Opens every posted line's odds table, where the source buttons are.
+const openOddsTables = () =>
+  screen
+    .queryAllByRole('button', { name: /books? ▾$/ })
+    .forEach((toggle) => fireEvent.click(toggle));
+
 const run = (start, steps) => {
   const { rerender } = render(<Harness {...start} />);
   steps.forEach((step) => {
     if (step.props) rerender(<Harness {...step.props} />);
-    if (step.choose)
+    if (step.choose) {
+      openOddsTables();
       fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${step.choose}`) }));
+    }
     if (step.type !== undefined) {
       fireEvent.change(screen.getByLabelText('Line Value:'), { target: { value: step.type } });
     }
@@ -258,10 +266,11 @@ test.each([
 ])('%s', (_name, start, steps, [lineValue, pressed, label, overs]) => {
   run(start, steps);
   expect(screen.getByLabelText('Line Value:')).toHaveValue(lineValue);
+  openOddsTables();
   expect(
-    screen
-      .queryAllByRole('button', { pressed: true })
-      .map((button) => button.getAttribute('aria-label')),
+    [...document.querySelectorAll('.line-source[aria-pressed="true"]')].map((button) =>
+      button.getAttribute('aria-label'),
+    ),
   ).toEqual(pressed);
   expect(chartLine.label.content).toEqual(label);
   expect(chartLine.yMin).toBe(lineValue === '' ? 0 : Number(lineValue));

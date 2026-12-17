@@ -85,8 +85,14 @@
   background: var(--ct-x-3a2020);
 }
 
-/* Four cards in a two-thirds tablet column: the pill drops under the value. */
+/* Four cards in a two-thirds tablet column: the season value and the pill
+   drop under the value, so a double-digit average still fits. */
 @container (max-width: 860px) {
+  .metrics-row[data-cards='4'] .metric-aside {
+    display: block;
+    font-size: 11px;
+  }
+
   .metrics-row[data-cards='4'] .metric-corner {
     position: static;
   }

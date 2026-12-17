@@ -44,8 +44,18 @@ for (const width of [1920, 1440, 1280, 992, 768, 576, 390]) {
   });
 }
 
+// Each card's top-left corner, rounded to the pixel.
+const cardCorners = (page) =>
+  page.locator('.metric-card').evaluateAll((cards) =>
+    cards.map((card) => {
+      const { left, top } = card.getBoundingClientRect();
+      return [Math.round(left), Math.round(top)];
+    }),
+  );
+
 // A rebound chart adds the Chances card: four cards, two by two on a phone.
-for (const width of [1920, 1440, 1280, 992, 768, 576, 390]) {
+// 1100-640 put the band just above its 620px narrow threshold.
+for (const width of [1920, 1440, 1280, 1100, 992, 900, 768, 700, 640, 576, 390]) {
   test(`the four rebound stat cards fit their text at ${width}px`, async ({
     authenticatedPage: page,
   }) => {
@@ -57,3 +67,16 @@ for (const width of [1920, 1440, 1280, 992, 768, 576, 390]) {
     expect(await collisions(page)).toEqual([]);
   });
 }
+
+test('the four rebound stat cards sit two by two on a phone', async ({
+  authenticatedPage: page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto('/?player_name=Stephen+Curry');
+  await page.getByLabel('Line Type:').selectOption('REB');
+  await expect(page.locator('.metric-card')).toHaveCount(4);
+  const [[left1, top1], [left2, top2], [left3, top3], [left4, top4]] = await cardCorners(page);
+  expect([top2, left3, top4, left4]).toEqual([top1, left1, top3, left2]);
+  expect(left2).toBeGreaterThan(left1);
+  expect(top3).toBeGreaterThan(top1);
+});

@@ -419,6 +419,36 @@ export default function SelectionCard({
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
+  // While the phone's scrim shows, the sheet is modal: assistive technology
+  // and pointers reach only the card and dialogs raised over it, such as the
+  // Target capture. On a desktop the card is a panel beside the page.
+  const [modal, setModal] = useState(false);
+  useEffect(() => {
+    const measure = () => setModal(getComputedStyle(scrim.current).display !== 'none');
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, []);
+  useEffect(() => {
+    if (!modal) return undefined;
+    const behind = [];
+    for (let node = card.current; node.parentElement && node !== document.body; ) {
+      for (const sibling of node.parentElement.children) {
+        if (
+          sibling === node ||
+          sibling === scrim.current ||
+          sibling.hasAttribute('inert') ||
+          sibling.matches('script, [role="dialog"], .target-dialog-layer, .modal-backdrop') ||
+          sibling.querySelector('[role="dialog"]')
+        )
+          continue;
+        sibling.setAttribute('inert', '');
+        behind.push(sibling);
+      }
+      node = node.parentElement;
+    }
+    return () => behind.forEach((node) => node.removeAttribute('inert'));
+  }, [modal]);
   // The phone's sheet dims the page behind it, so there Tab wraps inside the
   // card. On a desktop the card is a panel beside the page and Tab moves on.
   const containTab = (event) => {
@@ -439,6 +469,7 @@ export default function SelectionCard({
         id="matchup-selection-card"
         className="selection-card player-card"
         role="dialog"
+        aria-modal={modal || undefined}
         aria-labelledby="selection-heading"
         ref={card}
         onKeyDown={containTab}

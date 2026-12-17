@@ -1268,6 +1268,40 @@ test('on a phone the card is modal: capture rises above it, Escape closes the to
   await expect(row).toBeFocused();
 });
 
+const insideInert = (locator) => locator.evaluate((node) => node.closest('[inert]') !== null);
+
+test('on a phone the open sheet hides the page behind it from assistive technology until it closes', async ({
+  authenticatedPage: page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installApiContract(page);
+  await page.goto('/matchups/0022500584');
+  const row = page
+    .getByRole('article', { name: 'LeBron James player' })
+    .getByRole('button', { name: 'Open selection card' });
+  const rail = page.getByRole('article', { name: 'LeBron James player' });
+  const nav = page.getByRole('navigation', { name: 'Primary' });
+  await row.click();
+  const card = page.getByRole('dialog', { name: 'LeBron James' });
+  await expect(card).toHaveAttribute('aria-modal', 'true');
+  expect(await insideInert(rail)).toBe(true);
+  expect(await insideInert(nav)).toBe(true);
+  expect(await insideInert(card)).toBe(false);
+
+  // Widening to a desktop turns the sheet into a side panel beside a live page.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(card).not.toHaveAttribute('aria-modal', 'true');
+  expect(await insideInert(rail)).toBe(false);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(card).toHaveAttribute('aria-modal', 'true');
+
+  await card.getByRole('button', { name: 'Close player, back to the Defense Sheet' }).click();
+  await expect(card).toHaveCount(0);
+  expect(await insideInert(rail)).toBe(false);
+  expect(await insideInert(nav)).toBe(false);
+  await expect(row).toBeFocused();
+});
+
 test('on a desktop the card is a side panel and Tab moves on past it', async ({
   authenticatedPage: page,
 }) => {
@@ -1275,6 +1309,9 @@ test('on a desktop the card is a side panel and Tab moves on past it', async ({
   await page.goto('/matchups/0022500584?player=2544');
   const card = page.getByRole('dialog', { name: 'LeBron James' });
   await expect(card.getByRole('tab', { name: 'LeBron James' })).toBeFocused();
+  await expect(card).not.toHaveAttribute('aria-modal', 'true');
+  expect(await insideInert(page.getByRole('navigation', { name: 'Primary' }))).toBe(false);
+  expect(await insideInert(page.getByRole('article', { name: 'LeBron James player' }))).toBe(false);
   await page.keyboard.press('Shift+Tab');
   expect(await card.evaluate((node) => node.contains(document.activeElement))).toBe(false);
 });

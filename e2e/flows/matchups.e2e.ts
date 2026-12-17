@@ -1,4 +1,5 @@
 import { expect } from 'e2e';
+import type { Screen } from 'e2e';
 import {
   HISTORICAL_GAME_ID,
   historicalMatchupPayload,
@@ -15,6 +16,21 @@ import {
 } from '../fixtures/courtai.js';
 import { overflowsHorizontally, signedInTest } from './support/courtai.ts';
 
+// PTS REB AST 3PM stand in the market control; every other market is under More.
+const MORE_GROUPS = ['Defense', 'Shooting', 'Combos', 'Other', 'Every market'];
+const pickMarket = async (screen: Screen, name: string, control = 'Market') => {
+  const group = screen.getByRole('group', control);
+  const button = group.getByRole('button', name);
+  if (await button.count()) return button.tap();
+  await group.getByRole('button', 'More').tap();
+  for (const label of MORE_GROUPS) {
+    const item = screen.getByRole('group', label).getByRole('button', name);
+    if (await item.count()) return item.tap();
+  }
+  throw new Error(`No market ${name}`);
+};
+const CLOSE = 'Close player, back to the Defense Sheet';
+
 signedInTest(
   'a slate opens team sheets and local controls change their evidence',
   { tags: ['critical'] },
@@ -29,29 +45,22 @@ signedInTest(
     await expect(screen.getByRole('article', 'LeBron James player')).toContainText('27.5');
     await expect(screen.getByRole('article', 'Transition')).toBeVisible();
     await expect(screen.getByRole('article', 'Above-the-break 3s')).toHaveCount(0);
-    await screen.getByRole('button', 'FG2A').tap();
+    await pickMarket(screen, 'FG2A');
     await expect(categories.getByRole('button', 'FG2A')).toHaveAttribute('aria-pressed', 'true');
     await expect(categories.getByRole('button', 'PTS')).toHaveAttribute('aria-pressed', 'false');
     await expect(screen.getByRole('article', 'Restricted area')).toBeVisible();
     await expect(screen.getByRole('article', 'Transition')).toHaveCount(0);
-    await screen.getByRole('button', 'FG3A').tap();
+    await pickMarket(screen, 'FG3A');
     await expect(screen.getByRole('article', 'Catch-and-shoot 3s')).toBeVisible();
     await expect(screen.getByRole('article', 'Restricted area')).toHaveCount(0);
-    await expect(screen.getByRole('button', 'BOS defense vs LAL players')).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    await screen.getByRole('button', 'LAL defense vs BOS players').tap();
-    await expect(screen.getByRole('button', 'LAL defense vs BOS players')).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    await expect(screen.getByRole('button', 'BOS defense vs LAL players')).toHaveAttribute(
+    await expect(screen.getByRole('button', 'BOS defense')).toHaveAttribute('aria-pressed', 'true');
+    await screen.getByRole('button', 'LAL defense').tap();
+    await expect(screen.getByRole('button', 'LAL defense')).toHaveAttribute('aria-pressed', 'true');
+    await expect(screen.getByRole('button', 'BOS defense')).toHaveAttribute(
       'aria-pressed',
       'false',
     );
     await expect(screen.getByRole('heading', 'What LAL allows')).toBeVisible();
-    await expect(screen.getByRole('article', 'Jayson Tatum player')).toBeVisible();
     expect(api.sent('/api/games/matchup')).toHaveLength(1);
     expect(await overflowsHorizontally(browser)).toBe(false);
   },
@@ -63,14 +72,14 @@ signedInTest(
     await app.open('/matchups/0022501082');
     await expect(screen.getByRole('heading', 'What MIL allows')).toBeVisible();
     await expect(screen.getByRole('region', 'Matchup summary')).toContainText(
-      'Final. Full-season defense ranks; no Last 15 or injury report.',
+      'Final · Full-season defense ranks; no Last 15 or injury report.',
     );
-    await expect(screen.getByRole('button', 'Last 15')).toBeDisabled();
+    await expect(screen.getByRole('button', 'L15')).toBeDisabled();
     await expect(screen.getByRole('article', 'Transition')).toBeVisible();
     const kawhi = screen.getByRole('article', 'Kawhi Leonard player');
     await expect(kawhi).toContainText('+2.6 vs his season average');
     await expect(kawhi).toContainText('24');
-    await screen.getByRole('group', 'Stat category').getByRole('button', 'All').tap();
+    await pickMarket(screen, 'All', 'Stat category');
     await expect(screen.getByRole('article', 'Above-the-break 3s')).toBeVisible();
     await screen.getByRole('group', 'Stat category').getByRole('button', 'PTS').tap();
     await expect(screen.getByRole('article', 'Transition')).toBeVisible();
@@ -88,11 +97,12 @@ signedInTest(
       .getByRole('button', 'Open selection card')
       .tap();
     await expect(browser).toHaveURL('/matchups/0022500584?context=kept&player=2544');
-    await expect(screen.getByRole('heading', 'LeBron James')).toBeVisible();
-    await expect(screen.getByRole('dialog', 'LeBron James')).toBeFocused();
+    // The card opens on his tab, focused; the Defense tab sits beside it.
+    await expect(screen.getByRole('tab', 'LeBron James')).toBeFocused();
+    await expect(screen.getByRole('tab', 'BOS defense')).toHaveAttribute('aria-selected', 'false');
     const scoreCard = screen.getByRole('region', 'Matchup Score');
     await expect(scoreCard).toContainText('Where his PTS come from');
-    await expect(scoreCard).toContainText('+12.0%');
+    await expect(screen.getByRole('dialog', 'LeBron James')).toContainText('+12.0%');
     const logStats = screen.getByRole('group', 'Selection log stat');
     await expect(logStats.getByRole('button', 'PTS')).toHaveAttribute('aria-pressed', 'true');
     await expect(logStats.getByRole('button', 'PTS')).toContainText('+12.0%');
@@ -101,6 +111,10 @@ signedInTest(
     await expect(logStats.getByRole('button', 'PTS')).toHaveAttribute('aria-pressed', 'false');
     await expect(scoreCard).toContainText('PRA vs BOS');
     await expect(scoreCard.getByRole('region', 'Points')).toContainText('62% of his PRA');
+    await screen
+      .getByRole('region', 'Games vs this opponent')
+      .getByText(/^vs BOS/)
+      .tap();
     await expect(screen.getByRole('columnheader', 'PRA').first()).toBeVisible();
     await expect(screen.getByText('+0.102').first()).toBeVisible();
     expect(api.sent('/api/games/matchup/selection')).toHaveLength(1);
@@ -108,21 +122,21 @@ signedInTest(
     await app.screenshot('selection-card');
     await browser.back();
     await expect(browser).toHaveURL('/matchups/0022500584?context=kept');
-    await expect(screen.getByRole('heading', 'LeBron James')).toHaveCount(0);
+    await expect(screen.getByRole('dialog')).toHaveCount(0);
     await browser.forward();
     await expect(browser).toHaveURL('/matchups/0022500584?context=kept&player=2544');
-    await expect(screen.getByRole('dialog', 'LeBron James')).toBeFocused();
-    await screen.getByRole('button', 'Close selection card').tap();
+    await expect(screen.getByRole('tab', 'LeBron James')).toBeFocused();
+    await screen.getByRole('button', CLOSE).tap();
     await expect(browser).toHaveURL('/matchups/0022500584?context=kept');
-    await expect(screen.getByRole('heading', 'LeBron James')).toHaveCount(0);
+    await expect(screen.getByRole('dialog')).toHaveCount(0);
     await screen
       .getByRole('article', 'LeBron James player')
       .getByRole('button', 'Open selection card')
       .tap();
-    await expect(screen.getByRole('dialog', 'LeBron James')).toBeFocused();
+    await expect(screen.getByRole('tab', 'LeBron James')).toBeFocused();
     await browser.keyboard.press('Escape');
     await expect(browser).toHaveURL('/matchups/0022500584?context=kept');
-    await expect(screen.getByRole('heading', 'LeBron James')).toHaveCount(0);
+    await expect(screen.getByRole('dialog')).toHaveCount(0);
     await expect(
       screen.getByRole('article', 'LeBron James player').getByRole('button'),
     ).toBeFocused();
@@ -135,8 +149,8 @@ signedInTest(
   'an empty selection explains why no opponent logs are shown',
   async ({ app, screen }) => {
     await app.open('/matchups/0022500584?player=1630559');
-    await expect(screen.getByRole('heading', 'Austin Reaves')).toBeVisible();
-    await expect(screen.getByText('No games vs this opponent data is available.')).toBeVisible();
+    await expect(screen.getByRole('tab', 'Austin Reaves')).toBeVisible();
+    await expect(screen.getByText('No games vs this opponent yet.')).toBeVisible();
     await expect(
       screen.getByText('No score components were computable for FG3A in Season.'),
     ).toBeVisible();
@@ -154,6 +168,8 @@ signedInTest(
     });
     await app.open('/matchups/0022500584?player=2544');
     await expect(screen.getByRole('alert')).toContainText('Unable to load selection logs');
+    // The sheet stays one tap away on the card's Defense tab.
+    await screen.getByRole('tab', 'BOS defense').tap();
     await expect(screen.getByRole('heading', 'What BOS allows')).toBeVisible();
   },
 );
@@ -165,8 +181,8 @@ signedInTest(
     await app.open('/matchups/0022500584');
     await expect(screen.getByRole('heading', 'What BOS allows')).toBeVisible();
     await agent.act('open the selection card for LeBron James');
-    await expect(screen.getByRole('heading', 'LeBron James')).toBeVisible();
-    await expect(screen.getByRole('region', 'Matchup Score')).toContainText('+12.0%');
+    await expect(screen.getByRole('tab', 'LeBron James')).toBeVisible();
+    await expect(screen.getByRole('dialog', 'LeBron James')).toContainText('+12.0%');
   },
 );
 
@@ -185,26 +201,12 @@ signedInTest(
 );
 
 signedInTest(
-  "a Matchup player's Last 5 opens his Log Workspace",
-  async ({ app, screen, browser }) => {
-    await app.open('/matchups/0022500584');
-    const player = screen.getByRole('article', 'LeBron James player');
-    await expect(player.getByRole('img', 'Matchup Score +12%')).toBeVisible();
-    await player
-      .getByRole('link', "Last 5 points: 31, 22, 29, 18, 33. Open LeBron James's game logs.")
-      .tap();
-    await expect(browser).toHaveURL('/?player_name=LeBron+James&season_filter=2025-26');
-    await expect(screen.getByRole('heading', 'Game Logs')).toBeVisible();
-  },
-);
-
-signedInTest(
   'Back to slate leaves Matchup detail and shows the game list',
   { tags: ['critical'] },
   async ({ app, screen, browser }) => {
     await app.open('/matchups/0022500584');
     await expect(screen.getByRole('heading', 'What BOS allows')).toBeVisible();
-    await screen.getByRole('link', '← Back to slate').tap();
+    await screen.getByRole('link', '← Slate').tap();
     await expect(browser).toHaveURL('/matchups?date=2026-01-15');
     await expect(screen.getByRole('heading', 'LAL @ BOS')).toBeVisible();
     await expect(screen.getByRole('link', { name: /Open Team Sheets/ })).toBeVisible();
@@ -229,7 +231,9 @@ signedInTest(
     await expect(scoreCard.getByRole('list', 'Traditional')).toContainText(
       'BOS: points allowed per 48',
     );
-    await expect(screen.getByRole('region', 'Games vs this opponent')).toContainText('LAL vs. BOS');
+    await expect(screen.getByRole('region', 'Games vs this opponent')).toContainText(
+      'vs BOS · 1 game',
+    );
     await strip.getByRole('button', 'Free Throws Made').tap();
     await expect(scoreCard).toContainText('No Matchup Score for FTM in Season.');
     await strip.getByRole('button', 'Free Throws Attempted').tap();
@@ -240,13 +244,13 @@ signedInTest(
     await scoreCard.scrollIntoView();
     await app.screenshot('selection-score-coverage');
 
-    await screen.getByRole('button', 'Close selection card').tap();
-    await screen.getByRole('group', 'Market').getByRole('button', 'Free Throws Attempted').tap();
+    await screen.getByRole('button', CLOSE).tap();
+    await pickMarket(screen, 'Free Throws Attempted');
     await screen.getByRole('article', 'FT attempts').scrollIntoView();
     await expect(screen.getByRole('article', 'FT attempts')).toBeVisible();
     await app.screenshot('defense-sheet-ft-attempts');
 
-    await screen.getByRole('group', 'Market').getByRole('button', 'Field Goals Made').tap();
+    await pickMarket(screen, 'Field Goals Made');
     await expect(screen.getByRole('article', 'Restricted area')).toBeVisible();
     await expect(screen.getByRole('article', 'FG made')).toBeVisible();
     await screen.getByRole('article', 'Restricted area').scrollIntoView();
@@ -263,9 +267,8 @@ signedInTest(
     });
     await app.open('/matchups/0022500584?player=2544');
     const strip = screen.getByRole('group', 'Selection log stat');
-    await expect(strip.getByRole('button', 'BLK')).toContainText('no line');
-    await expect(strip.getByRole('button', 'BLK')).toContainText('+25.0%');
-    await expect(strip.getByRole('button', 'STL')).not.toContainText('no line');
+    // Nobody posts his blocks: the tile has its score and a dash for the line.
+    await expect(strip.getByRole('button', 'BLK')).toContainText('— +25.0%');
     await strip.getByRole('button', 'BLK').tap();
     await expect(screen.getByRole('region', 'Matchup Score')).toContainText('BOS: blocks per 48');
     expect(await overflowsHorizontally(browser)).toBe(false);
@@ -275,8 +278,8 @@ signedInTest(
     await expect(screen.getByRole('region', 'Games vs this opponent')).toContainText(
       'Games vs this opponent covers the markets with a line in CourtAI’s books, so it has no BLK log.',
     );
-    await screen.getByRole('button', 'Close selection card').tap();
-    await screen.getByRole('group', 'Market').getByRole('button', 'BLK').tap();
+    await screen.getByRole('button', CLOSE).tap();
+    await pickMarket(screen, 'BLK');
     await expect(screen.getByRole('article', 'LeBron James player')).toBeVisible();
   },
 );
@@ -304,9 +307,8 @@ signedInTest(
     await scoreCard.scrollIntoView();
     await app.screenshot('selection-play-type-tov-fta');
 
-    await screen.getByRole('button', 'Close selection card').tap();
-    const market = screen.getByRole('group', 'Market');
-    await market.getByRole('button', 'TOV').tap();
+    await screen.getByRole('button', CLOSE).tap();
+    await pickMarket(screen, 'TOV');
     const playTypes = screen.getByRole('region', 'Play types');
     await expect(playTypes).toContainText('Turnovers forced');
     await expect(playTypes.getByRole('article', 'Transition')).toContainText('+19%');
@@ -316,13 +318,13 @@ signedInTest(
     await playTypes.scrollIntoView();
     await app.screenshot('defense-sheet-play-type-turnovers');
 
-    await market.getByRole('button', 'Free Throws Attempted').tap();
+    await pickMarket(screen, 'Free Throws Attempted');
     await expect(playTypes).toContainText('FT trips allowed');
     await expect(playTypes.getByRole('article', 'Post up')).toContainText('+36%');
     await playTypes.scrollIntoView();
     await app.screenshot('defense-sheet-play-type-ft-trips');
 
-    await market.getByRole('button', 'All').tap();
+    await pickMarket(screen, 'All');
     await expect(playTypes.getByRole('article', 'Transition')).toContainText(/\+12%.*\+19%/);
     expect(await overflowsHorizontally(browser)).toBe(false);
     await playTypes.scrollIntoView();
@@ -336,17 +338,17 @@ signedInTest(
     await api.override({ '/api/games/matchup': { body: servingSeasonMatchupPayload } });
     await app.open('/matchups/0022500584');
     await expect(screen.getByRole('heading', 'What BOS allows')).toBeVisible();
-    await screen.getByRole('group', 'Market').getByRole('button', 'All').tap();
+    await pickMarket(screen, 'All');
     await expect(
       screen.getByRole('region', 'Play types').getByText('2025-26 season'),
     ).toBeVisible();
     await expect(screen.getByText('2025-26 season')).toHaveCount(1);
-    await expect(screen.getByRole('button', 'Last 15')).toHaveCount(0);
+    await expect(screen.getByRole('button', 'L15')).toHaveCount(0);
     expect(await overflowsHorizontally(browser)).toBe(false);
     await app.screenshot('matchup-trailing-season');
 
-    await screen.getByRole('button', 'Last 6').tap();
-    await expect(screen.getByRole('button', 'Last 6')).toHaveAttribute('aria-pressed', 'true');
+    await screen.getByRole('button', 'L6').tap();
+    await expect(screen.getByRole('button', 'L6')).toHaveAttribute('aria-pressed', 'true');
     await expect(screen.getByText('2025-26 season')).toHaveCount(0);
     await expect(
       screen.getByText('Play types unavailable for Last 6: provider_unsupported.'),
@@ -362,7 +364,7 @@ signedInTest(
     await api.override({ '/api/games/matchup': { body: postCutoverHistoricalMatchupPayload } });
     await app.open('/matchups/0022501082');
     await expect(screen.getByRole('heading', 'What MIL allows')).toBeVisible();
-    await screen.getByRole('group', 'Stat category').getByRole('button', 'All').tap();
+    await pickMarket(screen, 'All', 'Stat category');
     await expect(screen.getByRole('article', 'Above-the-break 3s')).toBeVisible();
     await expect(screen.getByText('2025-26 season')).toHaveCount(0);
     expect(await overflowsHorizontally(browser)).toBe(false);
@@ -443,7 +445,7 @@ signedInTest(
     await expect(browser).toHaveURL('/matchups/0022500584?season=2026-27');
     await expect(screen.getByRole('heading', 'What BOS allows')).toBeVisible();
     await expect(screen.getByTestId('evidence-season-chip')).toHaveCount(0);
-    await screen.getByRole('group', 'Market').getByRole('button', 'All').tap();
+    await pickMarket(screen, 'All');
     await expect(
       screen.getByRole('region', 'Play types').getByText('2025-26 season · 80–82 games per team'),
     ).toBeVisible();
@@ -451,7 +453,7 @@ signedInTest(
       'href',
       '/?player_name=LeBron+James&season_filter=2026-27',
     );
-    await expect(screen.getByRole('link', '← Back to slate')).toHaveAttribute(
+    await expect(screen.getByRole('link', '← Slate')).toHaveAttribute(
       'href',
       '/matchups?date=2026-01-15&season=2026-27',
     );

@@ -3,41 +3,6 @@
  * copy can be read and corrected without hunting through the pages.
  */
 export const HELP_TIPS = {
-  matchupPage: {
-    title: 'Matchups',
-    body: [
-      'Use the matchups page to identify players to target, click the stat category that you want to see to look at the opponent stats and their matchup relative to league average',
-    ],
-  },
-  matchupRail: {
-    title: 'Targetable players',
-    body: [
-      'Players on the other team with a posted line for this market, highest scorers first.',
-      'The number is the line when one is posted, otherwise his season average. Pick a player to open his card.',
-      'The percent beside a name is his Matchup Score, a dotted underline means a thin sample, and the bars are his last five games against the line.',
-    ],
-  },
-  // The rail once it also lists Rotation Players (crf04/statsplus#459).
-  matchupRailRotation: {
-    title: 'Players',
-    body: [
-      'Players on the other team, highest scorers first: those with a line in CourtAI’s books for this market, and those marked no line, listed for their recent minutes.',
-      'The number is the line when one is posted, otherwise his season average. Pick a player to open his card.',
-      'The percent beside a name is his Matchup Score, a dotted underline means a thin sample, and the bars are his last five games against the line.',
-    ],
-  },
-  matchupWindow: {
-    title: 'Window',
-    body: [
-      'Season reads what this defense has allowed all season. Last 15 reads only its most recent games, so it catches a defense that has changed.',
-    ],
-  },
-  matchupShow: {
-    title: 'Show',
-    body: [
-      'Hides Defense Sheet rows close to the league average. At least 1 sigma keeps the rows one standard deviation or more from average; 2 sigma keeps only the extremes.',
-    ],
-  },
   defenseSheet: {
     title: 'Defense Sheet',
     body: [

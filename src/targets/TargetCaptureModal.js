@@ -120,6 +120,8 @@ function TargetCaptureContent({ capture, hostSeason, onHide }) {
       centered
       // Wide enough for the form and the Lab side by side.
       size="xl"
+      className="target-dialog-layer"
+      backdropClassName="target-dialog-backdrop"
       dialogClassName="target-compose-dialog"
       contentClassName="target-capture"
       aria-labelledby="target-capture-title"

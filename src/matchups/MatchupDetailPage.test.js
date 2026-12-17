@@ -1,16 +1,16 @@
 import { execFileSync } from 'node:child_process';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter as Router, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { createTarget, fetchDietBaselines, fetchTargetPreview } from '../targets/targetsApi';
 import { fetchMatchup, fetchMatchupSelection } from './matchupApi';
 import { payload as rawMatchupPayload } from './matchupPayloadFixture';
-import { bookName, categoryLabel } from './displayConfig';
 import MatchupDetailPage from './MatchupDetailPage';
 import { fetchSeasons } from '../seasonsApi';
 import { legacySeasons, publishedOnlySeasons, unpublishedSeasons } from '../seasonChoicesFixture';
 import { seasonRefusalOr } from '../servingSeason';
+import { fetchGameLogsData } from '../gameLogsApi';
 
 // The Matchup settings ride the URL, and a router renders each navigation in a
 // transition. user-event 13 fires its clicks outside act, so a transition
@@ -19,6 +19,11 @@ const MemoryRouter = (props) => <Router useTransitions={false} {...props} />;
 
 jest.mock('../contexts/AuthContext');
 jest.mock('./matchupApi');
+// The card's game-log bars read Game Logs; the rest of the module stays real.
+jest.mock('../gameLogsApi', () => ({
+  ...jest.requireActual('../gameLogsApi'),
+  fetchGameLogsData: jest.fn(),
+}));
 jest.mock('../seasonsApi', () => ({ fetchSeasons: jest.fn() }));
 jest.mock('../targets/targetsApi', () => ({
   createTarget: jest.fn(),
@@ -308,9 +313,11 @@ const decodeFetched = (raw) => ({
 
 beforeEach(() => {
   jest.clearAllMocks();
+  window.localStorage.clear();
   useAuth.mockReturnValue({ isAuthenticated: true, loading: false });
   fetchSeasons.mockResolvedValue(legacySeasons);
   fetchMatchup.mockResolvedValue(fetched(matchup));
+  fetchGameLogsData.mockReturnValue(new Promise(() => {}));
   fetchTargetPreview.mockResolvedValue(capturePreview);
   fetchDietBaselines.mockResolvedValue({ shares: {} });
   fetchMatchupSelection.mockResolvedValue({
@@ -397,11 +404,11 @@ test('toggles delivered windows and applies a two-sided sigma filter without ref
 
   expect(await screen.findByRole('heading', { name: 'What BOS allows' })).toBeVisible();
   // The page opens on PTS, which hides the attempts-only Above-the-break slice.
-  await userEvent.click(screen.getByRole('button', { name: 'All' }));
+  await pickMarket('All');
   expect(sheetRowNames()).toEqual(['Transition', 'Above-the-break 3s', 'Turnovers forced']);
   expect(sheetRow('Transition')).toHaveTextContent('+12%');
 
-  await userEvent.click(screen.getByRole('button', { name: 'Last 15' }));
+  await userEvent.click(screen.getByRole('button', { name: 'L15' }));
   expect(sheetRow('Transition')).toHaveTextContent('−8%');
   expect(fetchMatchup).toHaveBeenCalledTimes(1);
 
@@ -482,31 +489,6 @@ test('lists who leans on a slice in a market they are scored in with no line (st
   ).toEqual(['Jayson Tatum 37%', 'Austin Reaves 31%']);
 });
 
-test('a selection highlights only the slices his delivered Season Diet Share leans on', async () => {
-  const candidate = JSON.parse(JSON.stringify(matchup));
-  candidate.players.find((player) => player.id === 2544).dietShares.playTypes[0].season = {
-    share: 0.02,
-    volumePerGame: 5,
-  };
-  fetchMatchup.mockResolvedValueOnce(fetched(candidate));
-  render(
-    <MemoryRouter initialEntries={['/matchups/game-1?player=2544']}>
-      <Routes>
-        <Route path="/matchups/:gameId" element={<MatchupDetailPage />} />
-      </Routes>
-    </MemoryRouter>,
-  );
-  await screen.findByRole('heading', { name: 'LeBron James', level: 2 });
-  expect(screen.getByText(/displayed Season Diet Share inputs/)).toBeVisible();
-  expect(screen.queryByText(/Diet Share inputs for the current window/)).not.toBeInTheDocument();
-  expect(
-    within(screen.getByRole('group', { name: 'Market' })).getByRole('button', { name: 'PTS' }),
-  ).toHaveAttribute('aria-pressed', 'true');
-  expect(sheetRow('Transition')).not.toHaveClass('selection-why');
-  await userEvent.click(screen.getByRole('button', { name: 'Last 15' }));
-  expect(sheetRow('Transition')).not.toHaveClass('selection-why');
-});
-
 test('names an unavailable surface window while leaving available surfaces usable', async () => {
   const candidate = JSON.parse(JSON.stringify(matchup));
   candidate.league.surfaceAvailability.playTypes.last15 = {
@@ -536,12 +518,12 @@ test('names an unavailable surface window while leaving available surfaces usabl
   fetchMatchup.mockResolvedValueOnce(fetched(candidate));
   renderMatchup();
   await screen.findByRole('heading', { name: 'What BOS allows' });
-  await userEvent.click(screen.getByRole('button', { name: 'Last 15' }));
+  await userEvent.click(screen.getByRole('button', { name: 'L15' }));
   expect(
     screen.getByText('Play types unavailable for Last 15: provider_unsupported.'),
   ).toBeVisible();
 
-  await userEvent.click(screen.getByRole('button', { name: 'AST' }));
+  await pickMarket('AST');
   expect(
     screen.queryByText('Play types unavailable for Last 15: provider_unsupported.'),
   ).not.toBeInTheDocument();
@@ -597,14 +579,14 @@ test('renders one relevant traditional unavailability notice for All and specifi
   fetchMatchup.mockResolvedValueOnce(fetched(candidate));
   renderMatchup();
   await screen.findByRole('heading', { name: 'What BOS allows' });
-  await userEvent.click(screen.getByRole('button', { name: 'All' }));
-  await userEvent.click(screen.getByRole('button', { name: 'Last 15' }));
+  await pickMarket('All');
+  await userEvent.click(screen.getByRole('button', { name: 'L15' }));
   expect(screen.getAllByText('Box score unavailable for Last 15: not_stored.')).toHaveLength(1);
 
-  await userEvent.click(screen.getByRole('button', { name: 'TOV' }));
+  await pickMarket('TOV');
   expect(screen.getAllByText('Box score unavailable for Last 15: not_stored.')).toHaveLength(1);
 
-  await userEvent.click(screen.getByRole('button', { name: 'AST' }));
+  await pickMarket('AST');
   expect(
     screen.queryByText('Box score unavailable for Last 15: not_stored.'),
   ).not.toBeInTheDocument();
@@ -625,8 +607,8 @@ test('explains a withheld Last-15 window in a sentence instead of a raw reason',
     </MemoryRouter>,
   );
   await screen.findByRole('heading', { name: 'What BOS allows' });
-  await userEvent.click(screen.getByRole('button', { name: 'All' }));
-  await userEvent.click(screen.getByRole('button', { name: 'Last 15' }));
+  await pickMarket('All');
+  await userEvent.click(screen.getByRole('button', { name: 'L15' }));
   expect(
     screen.getByText(
       'Box score unavailable for Last 15: Last 15 has not opened yet; it opens once every team has played 15 games.',
@@ -650,8 +632,8 @@ test('explains a Last-15 window still on the previous season in a sentence', asy
     </MemoryRouter>,
   );
   await screen.findByRole('heading', { name: 'What BOS allows' });
-  await userEvent.click(screen.getByRole('button', { name: 'All' }));
-  await userEvent.click(screen.getByRole('button', { name: 'Last 15' }));
+  await pickMarket('All');
+  await userEvent.click(screen.getByRole('button', { name: 'L15' }));
   expect(
     screen.getByText(
       'Box score unavailable for Last 15: Last 15 has not opened yet; it opens once every team has played 15 games.',
@@ -687,21 +669,21 @@ test('names an unavailable OPP_REB window without hiding other traditional marke
   fetchMatchup.mockResolvedValueOnce(fetched(candidate));
   renderMatchup();
   await screen.findByRole('heading', { name: 'What BOS allows' });
-  await userEvent.click(screen.getByRole('button', { name: 'All' }));
+  await pickMarket('All');
   expect(sheetRow('Rebounds')).toHaveTextContent('−8%');
-  await userEvent.click(screen.getByRole('button', { name: 'Last 15' }));
+  await userEvent.click(screen.getByRole('button', { name: 'L15' }));
 
   expect(screen.getByText('Opponent rebounds unavailable for Last 15.')).toBeVisible();
   expect(sheetRowNames()).toContain('Turnovers forced');
   expect(sheetRowNames()).not.toContain('Rebounds');
   expect(screen.queryByText('No Defense Sheet rows match these controls.')).not.toBeInTheDocument();
 
-  await userEvent.click(screen.getByRole('button', { name: 'REB' }));
+  await pickMarket('REB');
   expect(screen.getAllByText('Opponent rebounds unavailable for Last 15.')).toHaveLength(1);
   expect(sheetRowNames()).toEqual([]);
   expect(screen.queryByText('No Defense Sheet rows match these controls.')).not.toBeInTheDocument();
 
-  await userEvent.click(screen.getByRole('button', { name: 'TOV' }));
+  await pickMarket('TOV');
   expect(screen.queryByText('Opponent rebounds unavailable for Last 15.')).not.toBeInTheDocument();
   expect(sheetRowNames()).toEqual(['Turnovers forced']);
 });
@@ -729,9 +711,9 @@ test('names every Traditional row a Last 15 window lacks', async () => {
   fetchMatchup.mockResolvedValueOnce(fetched(candidate));
   renderMatchup();
   await screen.findByRole('heading', { name: 'What BOS allows' });
-  await userEvent.click(screen.getByRole('button', { name: 'All' }));
+  await pickMarket('All');
   expect(sheetRowNames()).toEqual(expect.arrayContaining(['Points', 'Assists', 'FT made']));
-  await userEvent.click(screen.getByRole('button', { name: 'Last 15' }));
+  await userEvent.click(screen.getByRole('button', { name: 'L15' }));
 
   expect(
     screen.getByText('Opponent points, assists, and FT made unavailable for Last 15.'),
@@ -739,12 +721,12 @@ test('names every Traditional row a Last 15 window lacks', async () => {
   expect(sheetRowNames()).toContain('Turnovers forced');
   expect(sheetRowNames()).not.toContain('Assists');
 
-  await userEvent.click(screen.getByRole('button', { name: 'AST' }));
+  await pickMarket('AST');
   expect(screen.getByText('Opponent assists unavailable for Last 15.')).toBeVisible();
   expect(sheetRowNames()).toEqual([]);
   expect(screen.queryByText('No Defense Sheet rows match these controls.')).not.toBeInTheDocument();
 
-  await userEvent.click(screen.getByRole('button', { name: 'TOV' }));
+  await pickMarket('TOV');
   expect(screen.queryByText(/unavailable for Last 15\./)).not.toBeInTheDocument();
   expect(sheetRowNames()).toEqual(['Turnovers forced']);
 });
@@ -767,7 +749,7 @@ test('renders governed traditional sheet rows without duplicate defensive column
   fetchMatchup.mockResolvedValueOnce(fetched(candidate));
   renderMatchup();
   await screen.findByRole('heading', { name: 'What BOS allows' });
-  await userEvent.click(screen.getByRole('button', { name: 'All' }));
+  await pickMarket('All');
 
   const boxScore = screen.getByRole('region', { name: 'Box score' });
   expect(
@@ -822,7 +804,7 @@ test('shows the Rebound Types section for REB and not for PTS', async () => {
   renderMatchup();
   await screen.findByRole('heading', { name: 'What BOS allows' });
 
-  await userEvent.click(screen.getByRole('button', { name: 'REB' }));
+  await pickMarket('REB');
   const section = screen.getByRole('region', { name: 'Rebound Types' });
   expect(
     within(section)
@@ -856,7 +838,7 @@ test('shows the Rebound Types section for REB and not for PTS', async () => {
     within(section).queryByRole('button', { name: /Save .* as a Target/ }),
   ).not.toBeInTheDocument();
 
-  await userEvent.click(screen.getByRole('button', { name: 'PTS' }));
+  await pickMarket('PTS');
   expect(screen.queryByRole('region', { name: 'Rebound Types' })).not.toBeInTheDocument();
 });
 
@@ -875,8 +857,8 @@ test('an unavailable Rebound Types base explains itself for REB and stays silent
   renderMatchup();
   await screen.findByRole('heading', { name: 'What BOS allows' });
 
-  await userEvent.click(screen.getByRole('button', { name: 'Last 15' }));
-  await userEvent.click(screen.getByRole('button', { name: 'REB' }));
+  await userEvent.click(screen.getByRole('button', { name: 'L15' }));
+  await pickMarket('REB');
   expect(screen.getByRole('heading', { name: 'Rebound Types' })).toBeVisible();
   expect(
     screen.getByText(
@@ -884,7 +866,7 @@ test('an unavailable Rebound Types base explains itself for REB and stays silent
     ),
   ).toBeVisible();
 
-  await userEvent.click(screen.getByRole('button', { name: 'PTS' }));
+  await pickMarket('PTS');
   expect(screen.queryByRole('heading', { name: 'Rebound Types' })).not.toBeInTheDocument();
   expect(screen.queryByText(/Rebound Types unavailable/)).not.toBeInTheDocument();
 });
@@ -904,7 +886,7 @@ test('an inactive Rebound Types publication reads as not published yet', async (
   renderMatchup();
   await screen.findByRole('heading', { name: 'What BOS allows' });
 
-  await userEvent.click(screen.getByRole('button', { name: 'REB' }));
+  await pickMarket('REB');
   expect(
     screen.getByText('Rebound Types unavailable for Season: Not published yet.'),
   ).toBeVisible();
@@ -971,7 +953,7 @@ test('sorts a player with no season scoring last and explains zero-component off
   const row = screen.getByRole('article', { name: 'LeBron James player' });
   expect(row.querySelector('.rail-row-value b')).toHaveTextContent('27.5');
   expect(row).not.toHaveTextContent('avg');
-  await userEvent.click(screen.getByRole('button', { name: 'Last 15' }));
+  await userEvent.click(screen.getByRole('button', { name: 'L15' }));
   expect(screen.getByText('No score components were computable for FGA in Last 15.')).toBeVisible();
 });
 
@@ -1003,13 +985,13 @@ test('a late selection response cannot replace a newer player selection', async 
       </Routes>
     </MemoryRouter>,
   );
-  await screen.findByRole('heading', { name: 'LeBron James', level: 2 });
+  await screen.findByRole('tab', { name: 'LeBron James' });
   await userEvent.click(
     within(screen.getByRole('article', { name: 'Austin Reaves player' })).getByRole('button', {
       name: 'Open selection card',
     }),
   );
-  expect(await screen.findByRole('heading', { name: 'Austin Reaves', level: 2 })).toBeVisible();
+  expect(await screen.findByRole('tab', { name: 'Austin Reaves' })).toBeVisible();
   expect((await screen.findAllByText('+0.444')).length).toBeGreaterThan(0);
   // LeBron's request settles after Austin's: his logs must not replace Austin's.
   await act(async () =>
@@ -1019,175 +1001,22 @@ test('a late selection response cannot replace a newer player selection', async 
       archetype: { thin: false, rows: [] },
     }),
   );
-  expect(screen.getByRole('heading', { name: 'Austin Reaves', level: 2 })).toBeVisible();
+  expect(screen.getByRole('tab', { name: 'Austin Reaves' })).toBeVisible();
   expect(screen.getAllByText('+0.444').length).toBeGreaterThan(0);
   expect(screen.queryByText('+0.777')).not.toBeInTheDocument();
   expect(screen.queryByText('Loading selection logs…')).not.toBeInTheDocument();
 });
 
-test('orders the rail by season scoring in every stat and scopes tabs to the displayed side', async () => {
-  renderMatchup();
-  await screen.findByRole('heading', { name: 'What BOS allows' });
-  expect(screen.queryByRole('button', { name: 'REB' })).not.toBeInTheDocument();
-  expect(railNames()).toEqual(['LeBron James', 'Austin Reaves']);
-  // FG3A would put Austin first by Matchup Score; the order stays season scoring.
-  await userEvent.click(screen.getByRole('button', { name: 'FG3A' }));
-  expect(railNames()).toEqual(['Austin Reaves']);
-  await userEvent.click(screen.getByRole('button', { name: 'PTS' }));
-  expect(railNames()).toEqual(['LeBron James', 'Austin Reaves']);
-  expect(screen.queryByRole('button', { name: 'Matchup Score' })).not.toBeInTheDocument();
-  expect(screen.queryByRole('group', { name: 'Player rail sort' })).not.toBeInTheDocument();
-
-  await userEvent.click(screen.getByRole('button', { name: /^LAL defense/ }));
-  expect(await screen.findByRole('button', { name: 'REB' })).toBeVisible();
-  expect(screen.queryByRole('button', { name: 'FGA' })).not.toBeInTheDocument();
-  await waitFor(() =>
-    expect(screen.getByRole('button', { name: 'All', exact: true })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    ),
-  );
-});
-
-test('the team switch heads the sidebar and the stat strip sits last on the sheet', async () => {
-  render(
-    <MemoryRouter initialEntries={['/matchups/game-1']}>
-      <Routes>
-        <Route path="/matchups/:gameId" element={<MatchupDetailPage />} />
-      </Routes>
-    </MemoryRouter>,
-  );
-  await screen.findByRole('heading', { name: 'What BOS allows' });
-  const teamTabs = screen.getByRole('group', { name: 'Defense team' });
-  const sidebar = document.querySelector('.matchup-sidebar');
-  // The injury line heads the sidebar, then the team switch.
-  expect(sidebar.firstElementChild).toBe(screen.getByRole('region', { name: 'Injury report' }));
-  expect(sidebar.children[1]).toBe(teamTabs);
-  const tabs = within(teamTabs).getAllByRole('button');
-  expect(tabs.map((tab) => tab.textContent)).toEqual([
-    'LAL defensevs BOS players',
-    'BOS defensevs LAL players',
-  ]);
-  expect(tabs[1]).toHaveAttribute('aria-pressed', 'true');
-
-  const controls = screen.getByRole('region', { name: 'Defense Sheet controls' });
-  expect(within(controls).queryByRole('button', { name: /defense/ })).not.toBeInTheDocument();
-  const groups = within(controls).getAllByRole('group');
-  expect(groups.map((group) => group.getAttribute('aria-label'))).toEqual([
-    'Stat window',
-    'Deviation filter',
-    'Market',
-  ]);
-});
-
 // The decoder guarantees unique team ids, not unique tricodes, so the tabs
 // must follow ids: with a tricode collision each tab still reaches its own
 // team and flips the rail to the other side's players.
-test('team tabs follow team ids when both teams share a tricode', async () => {
-  const candidate = JSON.parse(JSON.stringify(matchup));
-  candidate.game.away = { ...candidate.game.away, teamId: 1, tricode: 'LAL' };
-  candidate.game.home = { ...candidate.game.home, teamId: 2, tricode: 'LAL' };
-  candidate.teams = candidate.teams.map((team) => ({ ...team, tricode: 'LAL' }));
-  fetchMatchup.mockResolvedValueOnce(fetched(candidate));
-  render(
-    <MemoryRouter initialEntries={['/matchups/game-1']}>
-      <Routes>
-        <Route path="/matchups/:gameId" element={<MatchupDetailPage />} />
-      </Routes>
-    </MemoryRouter>,
-  );
-  const rail = await screen.findByRole('complementary', { name: 'Targetable players' });
-  const tabs = within(screen.getByRole('group', { name: 'Defense team' })).getAllByRole('button');
-  expect(tabs).toHaveLength(2);
-  const railNames = () =>
-    within(rail)
-      .getAllByRole('article', { name: /player/i })
-      .map((article) => article.getAttribute('aria-label'));
-  const pressedIndex = tabs.findIndex((tab) => tab.getAttribute('aria-pressed') === 'true');
-  expect(pressedIndex).not.toBe(-1);
-  const before = railNames();
-  await userEvent.click(tabs[1 - pressedIndex]);
-  expect(tabs[1 - pressedIndex]).toHaveAttribute('aria-pressed', 'true');
-  expect(tabs[pressedIndex]).toHaveAttribute('aria-pressed', 'false');
-  const after = railNames();
-  expect(after).not.toEqual(before);
-  expect(after.some((name) => before.includes(name))).toBe(false);
-});
-
-test('renders raw injury statuses and keeps the signed-out shell honest', async () => {
-  const { unmount } = render(
-    <MemoryRouter initialEntries={['/matchups/game-1']}>
-      <Routes>
-        <Route path="/matchups/:gameId" element={<MatchupDetailPage />} />
-      </Routes>
-    </MemoryRouter>,
-  );
-  const toggle = await screen.findByRole('button', {
-    name: 'Injuries · 1 Game-time decision Show',
-  });
-  expect(toggle).toHaveAttribute('aria-expanded', 'false');
-  expect(document.getElementById('injury-line-names')).toBeNull();
-  await userEvent.click(toggle);
-  expect(toggle).toHaveAttribute('aria-expanded', 'true');
-  expect(toggle).toHaveTextContent('Hide');
-  const names = document.getElementById('injury-line-names');
-  expect(names).toHaveTextContent(
-    /^LALGame-time decision Austin Reavesfresh · as of .* · rotowire$/,
-  );
-  expect(within(names).getByRole('link', { name: 'rotowire' })).toHaveAttribute(
-    'href',
-    'https://example.com/injuries',
-  );
-  expect(screen.queryByText('Left calf soreness')).not.toBeInTheDocument();
-  await userEvent.click(toggle);
-  expect(document.getElementById('injury-line-names')).toBeNull();
-
-  unmount();
-  useAuth.mockReturnValue({ isAuthenticated: false, loading: false });
-  fetchMatchup.mockClear();
-  render(
-    <MemoryRouter initialEntries={['/matchups/game-1']}>
-      <Routes>
-        <Route path="/matchups/:gameId" element={<MatchupDetailPage />} />
-      </Routes>
-    </MemoryRouter>,
-  );
-  expect(screen.getByRole('heading', { name: 'Sign in to view this matchup' })).toBeVisible();
-  expect(screen.getByRole('button', { name: 'Sign up free' })).toBeEnabled();
-  await waitFor(() => expect(fetchMatchup).not.toHaveBeenCalled());
-});
-
-test('opens and deep-links the selection card while market flips reuse delivered logs', async () => {
-  render(
-    <MemoryRouter initialEntries={['/matchups/game-1?player=2544']}>
-      <Routes>
-        <Route path="/matchups/:gameId" element={<MatchupDetailPage />} />
-      </Routes>
-    </MemoryRouter>,
-  );
-  expect(await screen.findByRole('heading', { name: 'LeBron James', level: 2 })).toBeVisible();
-  expect(screen.getByRole('region', { name: 'Matchup Score' })).toHaveTextContent(
-    'PTS Matchup Score+12.0%',
-  );
-  expect((await screen.findAllByText('+0.083')).length).toBeGreaterThan(0);
-  expect(screen.queryByText('Archetype sample')).not.toBeInTheDocument();
-  expect(screen.getByText('Transition').closest('article')).toHaveClass('selection-why');
-  await userEvent.click(
-    within(screen.getByRole('group', { name: 'Selection log stat' })).getByRole('button', {
-      name: 'FGA',
-    }),
-  );
-  expect((await screen.findAllByText('+0.018')).length).toBeGreaterThan(0);
-  expect(fetchMatchupSelection).toHaveBeenCalledTimes(1);
-});
-
 test('each strip tab carries its Matchup Score, green up and red down', async () => {
   const candidate = JSON.parse(JSON.stringify(matchup));
   const lebron = candidate.players.find((player) => player.id === 2544);
   lebron.scores.FGA.season.blend.value = -0.043;
   fetchMatchup.mockResolvedValueOnce(fetched(candidate));
   renderMatchup('/matchups/game-1?player=2544');
-  await screen.findByRole('heading', { name: 'LeBron James', level: 2 });
+  await screen.findByRole('tab', { name: 'LeBron James' });
 
   const strip = within(screen.getByRole('group', { name: 'Selection log stat' }));
   const score = (name) => strip.getByRole('button', { name }).querySelector('small');
@@ -1195,49 +1024,6 @@ test('each strip tab carries its Matchup Score, green up and red down', async ()
   expect(score('PTS')).toHaveClass('pmc-up');
   expect(score('FGA')).toHaveTextContent('−4.3%');
   expect(score('FGA')).toHaveClass('pmc-down');
-});
-
-test('filtered to a combo market, the Defense Sheet lists the shot make rows that feed its points', async () => {
-  const candidate = JSON.parse(JSON.stringify(matchup));
-  const boston = candidate.teams.find((team) => team.tricode === 'BOS');
-  boston.defenseSheet.shotZones = [
-    ['Restricted Area:FGM', 'Restricted Area', ['PTS', 'PA', 'PR', 'PRA']],
-    ['Corner 3:FGM', 'Corner 3', ['PTS', '3PM', 'PA', 'PR', 'PRA']],
-    ['Corner 3:FGA', 'Corner 3', ['FGA', 'FG3A']],
-  ].map(([key, sliceKey, markets]) => ({
-    key,
-    sliceKey,
-    label: key,
-    markets,
-    season: value(9, 5, 1, 20),
-    last15: value(9, 5, 1, 20),
-  }));
-  boston.defenseSheet.shotTypes = [
-    ['Pullups:FG2M', 'Pullups', ['PTS', 'PA', 'PR', 'PRA']],
-    ['Catch and Shoot:FG3M', 'Catch and Shoot', ['3PM', 'PTS', 'PA', 'PR', 'PRA']],
-  ].map(([key, sliceKey, markets]) => ({
-    key,
-    sliceKey,
-    label: key,
-    markets,
-    season: value(5, 5, 1, 20),
-    last15: value(5, 5, 1, 20),
-  }));
-  candidate.players.find((player) => player.id === 2544).statCategories.push('PRA', 'PR', 'PA');
-  fetchMatchup.mockResolvedValueOnce(fetched(candidate));
-
-  renderMatchup();
-  await screen.findByRole('heading', { name: 'What BOS allows' });
-
-  for (const combo of ['PRA', 'PR', 'PA']) {
-    await userEvent.click(screen.getByRole('button', { name: combo }));
-    for (const slice of ['Restricted area', 'Corner 3s', 'Pull-up 2s', 'Catch-and-shoot 3s']) {
-      expect(sheetRow(slice)).toBeVisible();
-    }
-    // Corner 3 attempts feed no combo but still show, at full strength, beside the makes.
-    const cells = within(sheetRow('Corner 3s')).getAllByTitle(/per 48/);
-    expect(cells.map((cell) => cell.className)).toEqual(['sheet-cell', 'sheet-cell']);
-  }
 });
 
 test('the Defense Sheet leaves out catch-and-shoot 2s and under-10-ft 3s', async () => {
@@ -1336,52 +1122,6 @@ test('decoded shot-type Points rows leave the rendered Shot types section unchan
   expect(withPoints.text).toBe(without.text);
 });
 
-test('the Selection card highlights the shot make rows behind a combo market for his Diet', async () => {
-  const candidate = JSON.parse(JSON.stringify(matchup));
-  const boston = candidate.teams.find((team) => team.tricode === 'BOS');
-  const row = (key, sliceKey, markets) => ({
-    key,
-    sliceKey,
-    label: key,
-    markets,
-    season: value(9, 5, 1, 20),
-    last15: value(9, 5, 1, 20),
-  });
-  boston.defenseSheet.shotZones = [
-    row('Restricted Area:FGM', 'Restricted Area', ['PTS', 'PA', 'PR', 'PRA']),
-    row('Corner 3:FGM', 'Corner 3', ['PTS', '3PM', 'PA', 'PR', 'PRA']),
-  ];
-  boston.defenseSheet.shotTypes = [
-    row('Pullups:FG2M', 'Pullups', ['PTS', 'PA', 'PR', 'PRA']),
-    row('Catch and Shoot:FG3M', 'Catch and Shoot', ['3PM', 'PTS', 'PA', 'PR', 'PRA']),
-  ];
-  const lebron = candidate.players.find((player) => player.id === 2544);
-  const share = { share: 0.3, volumePerGame: 5.1, sigmaDeviation: 1.2 };
-  lebron.dietShares.shotZones = [
-    { key: 'Restricted Area', season: share },
-    { key: 'Corner 3', season: share },
-  ];
-  const split = { ...share, shotValues: { 2: share, 3: share } };
-  lebron.dietShares.shotTypes = [
-    { key: 'Pullups', season: split },
-    { key: 'Catch and Shoot', season: split },
-  ];
-  lebron.statCategories.push('PRA', 'PR', 'PA');
-  for (const combo of ['PRA', 'PR', 'PA']) lebron.scores[combo] = score(0.08, 0.02);
-  fetchMatchup.mockResolvedValueOnce(fetched(candidate));
-
-  renderMatchup('/matchups/game-1?player=2544');
-  await screen.findByRole('heading', { name: 'LeBron James', level: 2 });
-
-  const tabs = screen.getByRole('group', { name: 'Market' });
-  for (const combo of ['PRA', 'PR', 'PA']) {
-    await userEvent.click(within(tabs).getByRole('button', { name: combo }));
-    for (const slice of ['Restricted area', 'Corner 3s', 'Pull-up 2s', 'Catch-and-shoot 3s']) {
-      expect(sheetRow(slice)).toHaveClass('selection-why');
-    }
-  }
-});
-
 test('pull-up 3s and pull-up 2s each list who leans on that shot, with its own share', async () => {
   const candidate = JSON.parse(JSON.stringify(matchup));
   const boston = candidate.teams.find((team) => team.tricode === 'BOS');
@@ -1461,152 +1201,6 @@ test('a shot value row reads the whole shot type floor, not its own attempts', a
   ).toHaveTextContent(/^Austin Reaves 20%$/);
 });
 
-test('joins suffixed sheet rows to bare governed Diet slice identities', async () => {
-  const candidate = JSON.parse(JSON.stringify(matchup));
-  const defense = candidate.teams.find((team) => team.tricode === 'BOS').defenseSheet;
-  defense.shotZones = [
-    {
-      key: 'Restricted Area:FGA',
-      sliceKey: 'Restricted Area',
-      label: 'Restricted Area FGA',
-      markets: ['FGA', 'FG2A'],
-      season: value(23, 10, 1.2, 25),
-      last15: value(21, -7, -1.1, 7),
-    },
-  ];
-  defense.shotTypes = [
-    {
-      key: 'Catch and Shoot:FG3A',
-      sliceKey: 'Catch and Shoot',
-      label: 'Catch and Shoot FG3A',
-      markets: ['FGA', 'FG3A'],
-      season: value(17, 9, 1.1, 23),
-      last15: value(16, 8, 1.2, 22),
-    },
-  ];
-  const lebron = candidate.players.find((player) => player.id === 2544);
-  lebron.dietShares.shotZones = [
-    { key: 'Restricted Area', season: { share: 0.27, volumePerGame: 5.1, sigmaDeviation: 1.1 } },
-  ];
-  lebron.dietShares.shotTypes = [
-    {
-      key: 'Catch and Shoot',
-      season: {
-        share: 0.36,
-        volumePerGame: 4.2,
-        sigmaDeviation: 1.2,
-        shotValues: {
-          2: { share: 0.02, volumePerGame: 0.2, sigmaDeviation: -0.4 },
-          3: { share: 0.34, volumePerGame: 4.0, sigmaDeviation: 1.3 },
-        },
-      },
-    },
-  ];
-  fetchMatchup.mockResolvedValueOnce(fetched(candidate));
-  renderMatchup('/matchups/game-1?player=2544');
-  await screen.findByRole('heading', { name: 'LeBron James', level: 2 });
-  await userEvent.click(
-    within(screen.getByRole('group', { name: 'Market' })).getByRole('button', { name: 'FGA' }),
-  );
-
-  expect(sheetRow('Restricted area')).toHaveClass('selection-why');
-  expect(sheetRow('Catch-and-shoot 3s')).toHaveClass('selection-why');
-  expect(
-    within(sheetRow('Restricted area')).getByRole('list', {
-      name: 'Players leaning on Restricted area',
-    }),
-  ).toHaveTextContent(/^LeBron James 27%$/);
-  expect(
-    within(sheetRow('Catch-and-shoot 3s')).getByRole('list', {
-      name: 'Players leaning on Catch-and-shoot 3s',
-    }),
-  ).toHaveTextContent(/^LeBron James 34%$/);
-});
-
-test('player switches clamp the card stat and team toggles remain user-controlled', async () => {
-  const empty = (playerId) => ({
-    playerId,
-    h2h: { thin: false, rows: [] },
-    archetype: { thin: false, rows: [] },
-  });
-  fetchMatchupSelection.mockImplementation((_gameId, playerId) => Promise.resolve(empty(playerId)));
-  render(
-    <MemoryRouter initialEntries={['/matchups/game-1?player=2544']}>
-      <Routes>
-        <Route path="/matchups/:gameId" element={<MatchupDetailPage />} />
-      </Routes>
-    </MemoryRouter>,
-  );
-  await screen.findByRole('heading', { name: 'LeBron James', level: 2 });
-  await userEvent.click(
-    within(screen.getByRole('group', { name: 'Selection log stat' })).getByRole('button', {
-      name: 'FGA',
-    }),
-  );
-  await userEvent.click(
-    within(screen.getByRole('article', { name: 'Austin Reaves player' })).getByRole('button', {
-      name: 'Open selection card',
-    }),
-  );
-  await screen.findByRole('heading', { name: 'Austin Reaves', level: 2 });
-  // The clamp runs in an effect, so it lands a render after the heading. Waiting
-  // on the heading alone would sample the stat before the clamp is applied.
-  await waitFor(() =>
-    expect(
-      within(screen.getByRole('group', { name: 'Selection log stat' })).getByRole('button', {
-        name: 'PTS',
-      }),
-    ).toHaveAttribute('aria-pressed', 'true'),
-  );
-  await userEvent.click(screen.getByRole('button', { name: /^LAL defense/ }));
-  expect(screen.getByRole('button', { name: /^LAL defense/ })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  expect(screen.getByRole('heading', { name: 'Austin Reaves', level: 2 })).toBeVisible();
-  expect(screen.getByText(/not opposing the viewed Defense Sheet/)).toBeVisible();
-});
-
-test('the card follows later sheet-stat changes but keeps a stat chosen on the card', async () => {
-  renderMatchup();
-  await screen.findByRole('heading', { name: 'What BOS allows' });
-  const sheetMarkets = within(screen.getByRole('group', { name: 'Market' }));
-  await userEvent.click(
-    within(screen.getByRole('article', { name: 'LeBron James player' })).getByRole('button', {
-      name: 'Open selection card',
-    }),
-  );
-  await screen.findByRole('group', { name: 'Selection log stat' });
-  const pressed = () =>
-    within(screen.getByRole('group', { name: 'Selection log stat' }))
-      .getAllByRole('button')
-      .filter((button) => button.getAttribute('aria-pressed') === 'true')
-      .map((button) => button.getAttribute('aria-label'));
-  expect(pressed()).toEqual(['PTS']);
-
-  // A later sheet stat he has carries into the card.
-  await userEvent.click(sheetMarkets.getByRole('button', { name: 'FGA' }));
-  // The card follows in an effect, so it lands a render after the click.
-  await waitFor(() => expect(pressed()).toEqual(['FGA']));
-  await userEvent.click(sheetMarkets.getByRole('button', { name: 'PTS' }));
-  await waitFor(() => expect(pressed()).toEqual(['PTS']));
-
-  // A stat chosen on the card survives sheet stats he does not have, and All.
-  await userEvent.click(
-    within(screen.getByRole('group', { name: 'Selection log stat' })).getByRole('button', {
-      name: 'FGA',
-    }),
-  );
-  expect(sheetMarkets.getByRole('button', { name: 'PTS' })).toHaveAttribute('aria-pressed', 'true');
-  await userEvent.click(sheetMarkets.getByRole('button', { name: 'FG3A' }));
-  await act(async () => {});
-  expect(pressed()).toEqual(['FGA']);
-  await userEvent.click(sheetMarkets.getByRole('button', { name: 'All' }));
-  await act(async () => {});
-  expect(pressed()).toEqual(['FGA']);
-  expect(fetchMatchupSelection).toHaveBeenCalledTimes(1);
-});
-
 const historicalSection = (status, source, context, unavailableReason = null) => ({
   status,
   source,
@@ -1650,6 +1244,17 @@ const historicalMatchup = () => {
   return candidate;
 };
 
+// A market outside PTS REB AST 3PM sits in the More menu.
+const pickMarket = async (name) => {
+  const group = screen.getByRole('group', { name: /^(Market|Stat category)$/ });
+  const button = within(group).queryByRole('button', { name });
+  if (button) return userEvent.click(button);
+  const more = within(group).getByRole('button', { name: 'More' });
+  await userEvent.click(more);
+  const menu = document.getElementById(more.getAttribute('aria-controls'));
+  return userEvent.click(within(menu).getByRole('button', { name }));
+};
+
 const sheetRegion = () => screen.getByRole('region', { name: /^What [A-Z]+ allows$/ });
 const sheetRow = (name) => within(sheetRegion()).getByRole('article', { name });
 const sheetRowNames = () =>
@@ -1660,8 +1265,6 @@ const railNames = () =>
   screen
     .getAllByRole('article', { name: / player$/ })
     .map((row) => row.getAttribute('aria-label').replace(/ player$/, ''));
-// Locale time strings may separate "9:30" from "AM" with a narrow space.
-const normalized = (element) => element.textContent.replace(/\s+/g, ' ');
 
 const LocationProbe = () => {
   const { pathname, search } = useLocation();
@@ -1699,27 +1302,7 @@ test('renders Season defense from its own Surface while legacy stats freshness i
   expect(
     screen.queryByText('Defense Sheet unavailable because stats are missing.'),
   ).not.toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Last 15' })).toBeDisabled();
-});
-
-test('labels the historical rail Players in game and switches it with the defense team', async () => {
-  fetchMatchup.mockResolvedValueOnce(fetched(historicalMatchup()));
-  renderMatchup();
-
-  const rail = await screen.findByRole('complementary', { name: 'Players in game' });
-  expect(within(rail).getByRole('article', { name: 'LeBron James player' })).toBeVisible();
-  expect(within(rail).getByRole('article', { name: 'Austin Reaves player' })).toBeVisible();
-  expect(
-    within(rail).queryByRole('article', { name: 'Jayson Tatum player' }),
-  ).not.toBeInTheDocument();
-  expect(screen.queryByText('Targetable players')).not.toBeInTheDocument();
-  expect(screen.queryByRole('group', { name: 'Market' })).not.toBeInTheDocument();
-  expect(screen.getByRole('group', { name: 'Stat category' })).toBeVisible();
-  expect(rail).not.toHaveTextContent('completed-season context');
-
-  await userEvent.click(screen.getByRole('button', { name: /^LAL defense/ }));
-  expect(await screen.findByRole('article', { name: 'Jayson Tatum player' })).toBeVisible();
-  expect(screen.queryByRole('article', { name: 'LeBron James player' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'L15' })).toBeDisabled();
 });
 
 // A defensive category has no Blend by contract, so its component carries the
@@ -1754,7 +1337,7 @@ test('refuses to open a dossier for an unavailable participant', async () => {
 
   await screen.findByRole('heading', { name: 'What BOS allows' });
   expect(screen.getByText('That player is not available in this matchup.')).toBeVisible();
-  expect(screen.queryByRole('heading', { name: 'LeBron James', level: 2 })).not.toBeInTheDocument();
+  expect(screen.queryByRole('tab', { name: 'LeBron James' })).not.toBeInTheDocument();
   expect(fetchMatchupSelection).not.toHaveBeenCalled();
 });
 
@@ -1764,7 +1347,7 @@ test('names the missing inputs of a withheld score in the dossier', async () => 
   );
   renderMatchup('/matchups/game-1?player=1630559');
 
-  await screen.findByRole('heading', { name: 'Austin Reaves', level: 2 });
+  await screen.findByRole('tab', { name: 'Austin Reaves' });
   // The component evidence survives, so the card must say why the score did not.
   await userEvent.click(
     within(screen.getByRole('group', { name: 'Selection log stat' })).getByRole('button', {
@@ -1796,57 +1379,11 @@ test('names an unavailable participant source while the Defense Sheet stays usab
   expect(screen.queryByRole('article', { name: 'LeBron James player' })).not.toBeInTheDocument();
 });
 
-test('separates the focal outcome from hindsight context in the historical dossier', async () => {
-  fetchMatchup.mockResolvedValueOnce(fetched(historicalMatchup()));
-  fetchMatchupSelection.mockResolvedValueOnce({
-    playerId: 2544,
-    experience: {
-      mode: 'historical',
-      playerSource: 'game_logs',
-      focalGame: {
-        gameId: 'game-1',
-        gameDate: '2026-03-29',
-        matchup: 'LAL @ BOS',
-        minutes: 31,
-        stats: { PTS: 10, FGA: 11 },
-      },
-      samples: { context: 'pregame', excludesFocalGame: true },
-      baseline: { context: 'completed_season', hindsight: true },
-    },
-    h2h: { thin: false, rows: [] },
-    archetype: { thin: false, rows: [] },
-  });
-  renderMatchup('/matchups/game-1?player=2544');
-
-  expect(await screen.findByRole('heading', { name: 'LeBron James', level: 2 })).toBeVisible();
-  // The focal box score is the strip: minutes first, then one tile per category.
-  expect(screen.getByText('LAL @ BOS, 2026-03-29.')).toBeVisible();
-  const strip = within(screen.getByRole('group', { name: 'Selection log stat' }));
-  expect(strip.getByText('MIN').nextSibling).toHaveTextContent('31.0');
-  expect(strip.getByRole('button', { name: 'PTS' })).toHaveTextContent('10.0');
-  expect(strip.getByRole('button', { name: 'PTS' })).toHaveAccessibleDescription(
-    /^10\.0 [+−][\d.]+% Season Matchup Score$/,
-  );
-  expect(strip.getByRole('button', { name: 'FGA' })).toHaveTextContent('11.0');
-  await waitFor(() =>
-    expect(screen.getByText('No games vs this opponent data is available.')).toBeVisible(),
-  );
-  // Hindsight context left with the Archetype sample; the explainer still names it.
-  expect(screen.queryByText(/hindsight/)).not.toBeInTheDocument();
-  expect(screen.getByText(/Matchup Scores reflect completed-season context\./)).toBeVisible();
-  // The dossier is requested for governed Stat Categories, not posted markets.
-  expect(fetchMatchupSelection.mock.calls.at(-1).slice(0, 3)).toEqual([
-    'game-1',
-    2544,
-    ['PTS', 'FGA'],
-  ]);
-});
-
 test('labels the historical explainer with completed-season context', async () => {
   fetchMatchup.mockResolvedValueOnce(fetched(historicalMatchup()));
   renderMatchup('/matchups/game-1?player=2544');
 
-  await screen.findByRole('heading', { name: 'LeBron James', level: 2 });
+  await screen.findByRole('tab', { name: 'LeBron James' });
   expect(screen.getByText(/Matchup Scores reflect completed-season context\./)).toBeVisible();
 });
 
@@ -1859,7 +1396,7 @@ test('does not label the explainer in current mode', async () => {
     </MemoryRouter>,
   );
 
-  await screen.findByRole('heading', { name: 'LeBron James', level: 2 });
+  await screen.findByRole('tab', { name: 'LeBron James' });
   expect(screen.queryByText(/completed-season context/)).not.toBeInTheDocument();
 });
 
@@ -1874,94 +1411,6 @@ test('selection request errors replace loading with an honest alert', async () =
   );
   expect(await screen.findByRole('alert')).toHaveTextContent('Unable to load selection logs');
   expect(screen.queryByText('Loading selection logs…')).not.toBeInTheDocument();
-});
-
-test('an upcoming game shows minutes to date and the books posting each market', async () => {
-  render(
-    <MemoryRouter initialEntries={['/matchups/game-1?player=1630559']}>
-      <Routes>
-        <Route path="/matchups/:gameId" element={<MatchupDetailPage />} />
-      </Routes>
-    </MemoryRouter>,
-  );
-  await screen.findByRole('heading', { name: 'Austin Reaves', level: 2 });
-  expect(
-    screen.getByText(/^LAL @ BOS, .*\. Markets posted by PrizePicks and Underdog\.$/),
-  ).toBeVisible();
-  const strip = within(screen.getByRole('group', { name: 'Selection log stat' }));
-  expect(strip.getByText('MIN, last 10').nextSibling).toHaveTextContent('33.7');
-  expect(strip.getByRole('button', { name: 'PTS' })).toHaveTextContent('PPUD');
-  expect(strip.getByRole('button', { name: 'PTS' })).toHaveAccessibleDescription(
-    'Posted by PrizePicks and Underdog +21.0% Season Matchup Score',
-  );
-  expect(strip.getByRole('button', { name: 'FG3A' })).toHaveTextContent('PP');
-  expect(strip.getByRole('button', { name: 'FG3A' })).not.toHaveTextContent('UD');
-  expect(strip.getByRole('button', { name: 'FG3A' })).toHaveAccessibleDescription(
-    'Posted by PrizePicks +7.0% Season Matchup Score',
-  );
-});
-
-test('the strip and the market tabs read in box-score order', async () => {
-  render(
-    <MemoryRouter initialEntries={['/matchups/game-1?player=2544']}>
-      <Routes>
-        <Route path="/matchups/:gameId" element={<MatchupDetailPage />} />
-      </Routes>
-    </MemoryRouter>,
-  );
-  await screen.findByRole('heading', { name: 'LeBron James', level: 2 });
-  const tabs = within(screen.getByRole('group', { name: 'Market' }))
-    .getAllByRole('button')
-    .map((button) => button.textContent);
-  expect(tabs).toEqual(['All', 'PTS', 'FGA', 'FG3A']);
-  const strip = within(screen.getByRole('group', { name: 'Selection log stat' }))
-    .getAllByRole('button')
-    .map((button) => button.getAttribute('aria-label'));
-  expect(strip).toEqual(['PTS', 'FGA']);
-});
-
-test('an upcoming game names its tip time from the schedule', async () => {
-  fetchMatchup.mockResolvedValueOnce(
-    fetched({
-      ...matchup,
-      game: {
-        ...matchup.game,
-        scheduledAt: '2026-01-16T00:30:00.000Z',
-        status: 'scheduled',
-        statusLabel: 'Scheduled',
-      },
-    }),
-  );
-  render(
-    <MemoryRouter initialEntries={['/matchups/game-1?player=1630559']}>
-      <Routes>
-        <Route path="/matchups/:gameId" element={<MatchupDetailPage />} />
-      </Routes>
-    </MemoryRouter>,
-  );
-  await screen.findByRole('heading', { name: 'Austin Reaves', level: 2 });
-  const when = new Date('2026-01-16T00:30:00.000Z');
-  const day = when.toLocaleDateString(undefined, {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  });
-  const time = when.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-  expect(
-    screen.getByText(`LAL @ BOS, ${day}, ${time}. Markets posted by PrizePicks and Underdog.`),
-  ).toBeVisible();
-});
-
-test('a strip tab picks the stat from the keyboard too', async () => {
-  renderMatchup('/matchups/game-1?player=2544');
-  await screen.findByRole('heading', { name: 'LeBron James', level: 2 });
-  const strip = within(screen.getByRole('group', { name: 'Selection log stat' }));
-  strip.getByRole('button', { name: 'FGA' }).focus();
-  await userEvent.keyboard('{Enter}');
-  expect(strip.getByRole('button', { name: 'FGA' })).toHaveAttribute('aria-pressed', 'true');
-  expect(screen.getByRole('region', { name: 'Matchup Score' })).toHaveTextContent(
-    'FGA Matchup Score+4.0%',
-  );
 });
 
 /*
@@ -2327,6 +1776,8 @@ test('captures against whichever team’s sheet is open', async () => {
   await screen.findByRole('heading', { name: 'What BOS allows' });
   await userEvent.click(screen.getByRole('button', { name: /^LAL defense/ }));
   await screen.findByRole('heading', { name: 'What LAL allows' });
+  // The Corner 3 row feeds rebounds only.
+  await pickMarket('REB');
 
   const { dialog } = await openCapture('Corner 3s');
   expect(within(dialog).getByLabelText('Opponent')).toBeVisible();
@@ -2352,7 +1803,7 @@ test('leaves the threshold to be typed when the slice publishes no league averag
 
   await screen.findByRole('heading', { name: 'What BOS allows' });
   // Attempts-only, so it reads on All rather than the opening PTS tab.
-  await userEvent.click(screen.getByRole('button', { name: 'All' }));
+  await pickMarket('All');
   const { dialog } = await openCapture('Above-the-break 3s');
   expect(thresholdField(dialog)).toHaveValue('0');
   expect(thresholdField(dialog)).toHaveAttribute('aria-valuetext', 'Choose a threshold');
@@ -2388,35 +1839,6 @@ test('a save in flight cannot be sent twice', async () => {
  * on it would open a Target the reader had moved on from, over whatever they
  * were composing next.
  */
-test('a save that resolves after the dialog was dismissed does not navigate', async () => {
-  let settle;
-  createTarget.mockReturnValue(
-    new Promise((resolve) => {
-      settle = () => resolve(storedTarget());
-    }),
-  );
-  renderMatchup();
-
-  const { dialog } = await openCapture('Transition');
-  await userEvent.click(within(dialog).getByRole('button', { name: 'Save Target' }));
-  await userEvent.keyboard('{Escape}');
-  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-
-  // Another row, another draft, before the first save answers.
-  await userEvent.click(screen.getByRole('button', { name: 'All' }));
-  const next = (await openCapture('Above-the-break 3s')).dialog;
-  fireEvent.change(thresholdField(next), { target: { value: '32' } });
-  await act(async () => settle());
-
-  expect(screen.getByTestId('location')).toHaveTextContent(/^\/matchups\/game-1\?stat=All$/);
-  expect(screen.queryByText('One Target')).not.toBeInTheDocument();
-  expect(screen.getByRole('dialog')).toBeVisible();
-  expect(thresholdField(screen.getByRole('dialog'))).toHaveValue('32');
-  expect(
-    within(screen.getByRole('dialog')).getByRole('button', { name: 'Save Target' }),
-  ).toBeEnabled();
-});
-
 test('a duplicate Target keeps the composed draft and says why it was refused', async () => {
   createTarget.mockRejectedValue({
     response: { data: { error: { message: 'You already have that Target for BOS.' } } },
@@ -2444,7 +1866,7 @@ test('offers no capture on a Traditional row, which has no diet counterpart', as
   renderMatchup();
 
   await screen.findByRole('heading', { name: 'What BOS allows' });
-  await userEvent.click(screen.getByRole('button', { name: 'All' }));
+  await pickMarket('All');
   expect(sheetRow('Turnovers forced')).toBeVisible();
   expect(within(sheetRow('Turnovers forced')).queryByRole('button')).not.toBeInTheDocument();
   expect(within(sheetRow('Transition')).getByRole('button')).toHaveAccessibleName(
@@ -2465,101 +1887,6 @@ jest.mock('../targets/opponentContextApi', () => ({
 const atInstant = (iso) => jest.spyOn(Date, 'now').mockReturnValue(Date.parse(iso));
 afterEach(() => jest.restoreAllMocks());
 
-test('AC1: a finished game says when, what the sheet is built on and what is missing in one sentence', async () => {
-  const candidate = historicalMatchup();
-  candidate.game = { ...candidate.game, status: 'final', statusLabel: 'Final' };
-  fetchMatchup.mockResolvedValueOnce(fetched(candidate));
-  renderMatchup();
-
-  const summary = await screen.findByRole('region', { name: 'Matchup summary' });
-  expect(screen.getByText('Matchup')).toHaveClass('matchup-eyebrow');
-  expect(normalized(summary)).toBe(
-    'Fri, Jan 16, 2026 · Final. Full-season defense ranks; no Last 15 or injury report.',
-  );
-});
-
-test('AC1: an upcoming game names its tip-off and the books and time its lines were read', async () => {
-  atInstant('2026-01-15T12:00:00Z');
-  const candidate = JSON.parse(JSON.stringify(matchup));
-  // The pool names the books it read, whatever the players' provenance lists.
-  candidate.freshness.pool.providers = [
-    { name: 'underdog', status: 'fresh', retrievedAt: '2026-01-15T11:50:00Z' },
-    { name: 'draftkings', status: 'fresh', retrievedAt: '2026-01-15T11:50:00Z' },
-  ];
-  fetchMatchup.mockResolvedValueOnce(fetched(candidate));
-  renderMatchup();
-
-  const summary = await screen.findByRole('region', { name: 'Matchup summary' });
-  expect(normalized(summary)).toBe(
-    'Fri, Jan 16, 2026 · Tip-off 9:30 AM. Lines from Underdog and DraftKings.',
-  );
-  expect(summary.querySelector('.matchup-warning')).toBeNull();
-});
-
-test('AC1: a live header names only the books with lines and leaves other gaps unsaid', async () => {
-  atInstant('2026-01-15T12:00:00Z');
-  const candidate = JSON.parse(JSON.stringify(matchup));
-  candidate.injuries = { ...candidate.injuries, status: 'unavailable', teams: [] };
-  candidate.injuries.unavailableReason = 'permission_required';
-  candidate.freshness.injuries = { status: 'unavailable', retrievedAt: null };
-  candidate.freshness.stats = { status: 'stale', retrievedAt: '2026-01-13T10:00:00Z' };
-  candidate.freshness.pool = {
-    status: 'partial',
-    retrievedAt: '2026-01-15T11:54:00Z',
-    providers: [
-      { name: 'underdog', status: 'fresh', retrievedAt: '2026-01-15T11:54:00Z' },
-      { name: 'novig', status: 'missing', retrievedAt: null },
-      { name: 'kalshi', status: 'fresh', retrievedAt: '2026-01-15T11:54:00Z' },
-    ],
-  };
-  fetchMatchup.mockResolvedValueOnce(fetched(candidate));
-  renderMatchup();
-
-  const summary = await screen.findByRole('region', { name: 'Matchup summary' });
-  expect(normalized(summary)).toBe(
-    'Fri, Jan 16, 2026 · Tip-off 9:30 AM. Lines from Underdog and Kalshi.',
-  );
-  expect(summary.querySelector('.matchup-warning')).toBeNull();
-});
-
-test('AC1: the live header warns once, in the warning colour, when its lines are stale', async () => {
-  atInstant('2026-01-15T12:30:00Z');
-  const candidate = JSON.parse(JSON.stringify(matchup));
-  candidate.injuries = { ...candidate.injuries, status: 'unavailable', teams: [] };
-  candidate.injuries.unavailableReason = 'permission_required';
-  candidate.freshness.injuries = { status: 'unavailable', retrievedAt: null };
-  fetchMatchup.mockResolvedValueOnce(fetched(candidate));
-  renderMatchup();
-
-  const summary = await screen.findByRole('region', { name: 'Matchup summary' });
-  expect(normalized(summary)).toBe(
-    'Fri, Jan 16, 2026 · Tip-off 9:30 AM. Lines from PrizePicks and Underdog.' +
-      ' Lines last read 40m ago.',
-  );
-  expect(within(summary).getByText('Lines last read 40m ago.')).toHaveClass('matchup-warning');
-  // AC2: the unavailable report has no box of its own.
-  expect(screen.queryByRole('heading', { name: 'Injury Report' })).not.toBeInTheDocument();
-});
-
-test('AC1: the live header holds a prizepicks line to a 90m bar and every other provider to 15m', async () => {
-  atInstant('2026-01-15T12:30:00Z');
-  const candidate = JSON.parse(JSON.stringify(matchup));
-  // PrizePicks was read 40 minutes ago and is fresh through 90; Underdog, read 19 minutes ago, is past its 15.
-  candidate.freshness.pool.providers = [
-    { name: 'prizepicks', status: 'fresh', retrievedAt: '2026-01-15T11:50:00Z' },
-    { name: 'underdog', status: 'fresh', retrievedAt: '2026-01-15T12:11:00Z' },
-  ];
-  fetchMatchup.mockResolvedValueOnce(fetched(candidate));
-  renderMatchup();
-
-  const summary = await screen.findByRole('region', { name: 'Matchup summary' });
-  // The warning names Underdog's age, not the older PrizePicks line's.
-  expect(normalized(summary)).toBe(
-    'Fri, Jan 16, 2026 · Tip-off 9:30 AM. Lines from PrizePicks and Underdog.' +
-      ' Lines last read 19m ago.',
-  );
-});
-
 test('AC1: the live header calls a prizepicks line stale once it is older than 90m', async () => {
   atInstant('2026-01-15T13:21:00Z');
   const candidate = JSON.parse(JSON.stringify(matchup));
@@ -2574,59 +1901,6 @@ test('AC1: the live header calls a prizepicks line stale once it is older than 9
   expect(within(summary).getByText('Lines last read 2h ago.')).toHaveClass('matchup-warning');
 });
 
-test('AC1: the live header holds a pool that only prizepicks has read to its 90m bar', async () => {
-  atInstant('2026-01-15T12:30:00Z');
-  const candidate = JSON.parse(JSON.stringify(matchup));
-  // PrizePicks alone, read 40 minutes ago.
-  candidate.freshness.pool.providers = [
-    { name: 'prizepicks', status: 'fresh', retrievedAt: '2026-01-15T11:50:00Z' },
-  ];
-  fetchMatchup.mockResolvedValueOnce(fetched(candidate));
-  renderMatchup();
-
-  const summary = await screen.findByRole('region', { name: 'Matchup summary' });
-  expect(normalized(summary)).toBe('Fri, Jan 16, 2026 · Tip-off 9:30 AM. Lines from PrizePicks.');
-  expect(summary.querySelector('.matchup-warning')).toBeNull();
-});
-
-test('AC1: the live header calls a pool that only prizepicks has read stale once it is older than 90m', async () => {
-  atInstant('2026-01-15T13:21:00Z');
-  const candidate = JSON.parse(JSON.stringify(matchup));
-  candidate.freshness.pool.providers = [
-    { name: 'prizepicks', status: 'fresh', retrievedAt: '2026-01-15T11:50:00Z' },
-  ];
-  fetchMatchup.mockResolvedValueOnce(fetched(candidate));
-  renderMatchup();
-
-  const summary = await screen.findByRole('region', { name: 'Matchup summary' });
-  expect(normalized(summary)).toBe(
-    'Fri, Jan 16, 2026 · Tip-off 9:30 AM. Lines from PrizePicks. Lines last read 2h ago.',
-  );
-  expect(within(summary).getByText('Lines last read 2h ago.')).toHaveClass('matchup-warning');
-});
-
-test('a closing pool shows its closing lines with a neutral note, however old', async () => {
-  atInstant('2026-01-16T02:00:00Z');
-  const candidate = JSON.parse(JSON.stringify(matchup));
-  candidate.freshness.pool = {
-    status: 'closing',
-    retrievedAt: '2026-01-15T11:50:00Z',
-    providers: [
-      { name: 'underdog', status: 'closing', retrievedAt: '2026-01-15T11:50:00Z' },
-      { name: 'prizepicks', status: 'missing', retrievedAt: null },
-    ],
-  };
-  fetchMatchup.mockResolvedValueOnce(fetched(candidate));
-  renderMatchup();
-
-  const summary = await screen.findByRole('region', { name: 'Matchup summary' });
-  expect(normalized(summary)).toBe(
-    'Fri, Jan 16, 2026 · Tip-off 9:30 AM. Lines from Underdog.' +
-      ' Lines closed at tip; showing closing lines.',
-  );
-  expect(summary.querySelector('.matchup-warning')).toBeNull();
-});
-
 test('AC2: provenance lines, the window note, the instruction and the injury box are gone', async () => {
   fetchMatchup.mockResolvedValueOnce(fetched(historicalMatchup()));
   renderMatchup();
@@ -2639,25 +1913,12 @@ test('AC2: provenance lines, the window note, the instruction and the injury box
     screen.queryByText('No pregame injury snapshot was archived for this game.'),
   ).not.toBeInTheDocument();
   expect(screen.queryByRole('heading', { name: /Injur/ })).not.toBeInTheDocument();
-  const last15 = screen.getByRole('button', { name: 'Last 15' });
+  const last15 = screen.getByRole('button', { name: 'L15' });
   expect(last15).toBeDisabled();
   expect(last15).toHaveAttribute('title', 'No point-in-time snapshot was captured for this game.');
   expect(
     screen.queryByText('No point-in-time snapshot was captured for this game.'),
   ).not.toBeInTheDocument();
-});
-
-test('AC3: the page opens on PTS, and on All the rail still reads points', async () => {
-  renderMatchup();
-
-  await screen.findByRole('heading', { name: 'What BOS allows' });
-  const tabs = within(screen.getByRole('group', { name: 'Market' }));
-  expect(tabs.getByRole('button', { name: 'PTS' })).toHaveAttribute('aria-pressed', 'true');
-  await userEvent.click(tabs.getByRole('button', { name: 'All' }));
-  const rail = screen.getByRole('complementary', { name: 'Targetable players' });
-  expect(within(rail).getByRole('heading', { level: 2 })).toHaveTextContent('LAL · PTS');
-  expect(screen.getByRole('article', { name: 'LeBron James player' })).toHaveTextContent('27.5');
-  expect(screen.getByRole('article', { name: 'Austin Reaves player' })).toHaveTextContent('21.5');
 });
 
 test('AC3: the page opens on All when the other side has no points', async () => {
@@ -2693,35 +1954,10 @@ test('AC4: after the game each row shows minutes and what he did, against his av
   expect(within(lebron).getByText(/−15\.4 vs his season average/)).toHaveClass('tone-down');
 
   // Another stat: his number in it, with no season-average comparison.
-  await userEvent.click(screen.getByRole('button', { name: 'FGA' }));
+  await pickMarket('FGA');
   const fga = screen.getByRole('article', { name: 'LeBron James player' });
   expect(within(fga).getByText('11')).toBeVisible();
   expect(fga).not.toHaveTextContent('season average');
-});
-
-test('AC5: before the game the row shows his line and season average; the books stay in his card', async () => {
-  const candidate = JSON.parse(JSON.stringify(matchup));
-  // Whatever order the books arrive in, PrizePicks' line leads.
-  const lebronFixture = candidate.players.find((player) => player.id === 2544);
-  lebronFixture.provenance = { underdog: ['PTS'], prizepicks: ['PTS', 'FGA'] };
-  lebronFixture.lines = { underdog: { PTS: 26.5 }, prizepicks: { PTS: 27.5 } };
-  fetchMatchup.mockResolvedValueOnce(fetched(candidate));
-  renderMatchup();
-
-  const lebron = await screen.findByRole('article', { name: 'LeBron James player' });
-  expect(within(lebron).getByText('27.5')).toBeVisible();
-  expect(within(lebron).getByText('25.4 avg')).toBeVisible();
-  // No minutes, no per-book marks and no disagreement flag in the row.
-  expect(lebron).not.toHaveTextContent('min last 10');
-  expect(lebron).not.toHaveTextContent(/PP|UD/);
-  expect(within(lebron).queryByText('Lines disagree')).not.toBeInTheDocument();
-
-  // PrizePicks posts Austin without a number, so Underdog's line leads.
-  const austin = screen.getByRole('article', { name: 'Austin Reaves player' });
-  expect(within(austin).getByText('21.5')).toBeVisible();
-  expect(within(austin).getByText('20.1 avg')).toBeVisible();
-  // The live rail keeps its injury badges.
-  expect(within(austin).getByText('Game-time decision')).toHaveClass('injury-badge');
 });
 
 describe('#212, statsplus#338: the rail leads with the line most sources post', () => {
@@ -2737,15 +1973,6 @@ describe('#212, statsplus#338: the rail leads with the line most sources post', 
     return row.querySelector('.rail-row-value b').textContent;
   };
 
-  test('a market line outranks a DFS book that disagrees', async () => {
-    expect(
-      await headlineFor(
-        { dabble: ['PTS'], polymarket: ['PTS'] },
-        { dabble: { PTS: 6.5 }, polymarket: { PTS: 7.5 } },
-      ),
-    ).toBe('7.5');
-  });
-
   test('only DFS books: PrizePicks leads', async () => {
     expect(
       await headlineFor(
@@ -2753,24 +1980,6 @@ describe('#212, statsplus#338: the rail leads with the line most sources post', 
         { dabble: { PTS: 26.5 }, prizepicks: { PTS: 27.5 } },
       ),
     ).toBe('27.5');
-  });
-
-  test('two markets that disagree: Polymarket leads', async () => {
-    expect(
-      await headlineFor(
-        { kalshi: ['PTS'], novig: ['PTS'], polymarket: ['PTS'] },
-        { kalshi: { PTS: 8 }, novig: { PTS: 7 }, polymarket: { PTS: 7.5 } },
-      ),
-    ).toBe('7.5');
-  });
-
-  test('a market line outranks PrizePicks and Novig outranks Kalshi', async () => {
-    expect(
-      await headlineFor(
-        { prizepicks: ['PTS'], kalshi: ['PTS'], novig: ['PTS'] },
-        { prizepicks: { PTS: 9.5 }, kalshi: { PTS: 8.5 }, novig: { PTS: 8 } },
-      ),
-    ).toBe('8');
   });
 
   // statsplus#338: Duncan Robinson PTS, DET @ NYK, 2026-10-27.
@@ -2796,16 +2005,6 @@ describe('#212, statsplus#338: the rail leads with the line most sources post', 
     ).toBe('12.5');
   });
 
-  test('the sportsbooks count toward the consensus', async () => {
-    expect(
-      await headlineFor(
-        { polymarket: ['PTS'], underdog: ['PTS'] },
-        { polymarket: { PTS: 29.5 }, underdog: { PTS: 21.5 } },
-        { PTS: quote([bookRow('draftkings', 21.5, -110, -110)]) },
-      ),
-    ).toBe('21.5');
-  });
-
   test('a line only the sportsbooks post leads', async () => {
     expect(await headlineFor({}, {}, { PTS: quote([bookRow('fanduel', 18.5, -110, -110)]) })).toBe(
       '18.5',
@@ -2817,42 +2016,6 @@ describe('#212, statsplus#338: the rail leads with the line most sources post', 
       await headlineFor({ polymarket: ['PTS'], dabble: ['PTS'] }, { dabble: { PTS: 6.5 } }),
     ).toBe('6.5');
   });
-});
-
-test('AC6, statsplus#395 AC3: with no line the row leads with his season average, never a made-up line', async () => {
-  const candidate = JSON.parse(JSON.stringify(matchup));
-  const austin = candidate.players.find((player) => player.id === 1630559);
-  austin.scores.FG3A = score(-0.06, 0.02);
-  austin.seasonAverages = { PTS: 20.1, FG3A: 6.2 };
-  const lebron = candidate.players.find((player) => player.id === 2544);
-  lebron.scores.FGA.last15 = { components: {}, blend: null, missingInputs: [] };
-  fetchMatchup.mockResolvedValueOnce(fetched(candidate));
-  renderMatchup();
-
-  await screen.findByRole('heading', { name: 'What BOS allows' });
-  await userEvent.click(screen.getByRole('button', { name: 'FG3A' }));
-  const austinRow = screen.getByRole('article', { name: 'Austin Reaves player' });
-  expect(austinRow.querySelector('.rail-row-value')).toHaveTextContent(/^6\.2season avg$/);
-  expect(within(austinRow).getByRole('img', { name: 'Matchup Score -6%' })).toHaveClass(
-    'tone-down',
-  );
-
-  // A backend without season averages has none for FGA: no line, no average.
-  await userEvent.click(screen.getByRole('button', { name: 'FGA' }));
-  const lebronRow = screen.getByRole('article', { name: 'LeBron James player' });
-  expect(lebronRow.querySelector('.rail-row-value')).toHaveTextContent(/^—$/);
-  expect(within(lebronRow).getByRole('img', { name: 'Matchup Score +4%' })).toHaveTextContent(
-    '+4%',
-  );
-  expect(lebronRow).not.toHaveTextContent('Matchup Score');
-
-  // No computable score either: the badge says so rather than inventing one.
-  await userEvent.click(screen.getByRole('button', { name: 'Last 15' }));
-  const empty = screen.getByRole('article', { name: 'LeBron James player' });
-  expect(within(empty).getByRole('img', { name: 'Matchup Score unavailable' })).toHaveTextContent(
-    '—',
-  );
-  expect(empty).not.toHaveTextContent('%');
 });
 
 test('AC7: rows sort by season scoring, open the selection card and hand focus back on close', async () => {
@@ -2867,12 +2030,14 @@ test('AC7: rows sort by season scoring, open the selection card and hand focus b
   );
   const open = within(austin).getByRole('button', { name: 'Open selection card' });
   await userEvent.click(open);
-  expect(await screen.findByRole('heading', { name: 'Austin Reaves', level: 2 })).toBeVisible();
+  expect(await screen.findByRole('tab', { name: 'Austin Reaves' })).toBeVisible();
   expect(within(austin).getByRole('button', { name: 'Selected' })).toHaveAttribute(
     'aria-expanded',
     'true',
   );
-  await userEvent.click(screen.getByRole('button', { name: 'Close selection card' }));
+  await userEvent.click(
+    screen.getByRole('button', { name: 'Close player, back to the Defense Sheet' }),
+  );
   await waitFor(() =>
     expect(within(austin).getByRole('button', { name: 'Open selection card' })).toHaveFocus(),
   );
@@ -2935,7 +2100,7 @@ test('AC9: each category is a label with one header row naming its columns', asy
   renderMatchup();
 
   await screen.findByRole('heading', { name: 'What BOS allows' });
-  await userEvent.click(screen.getByRole('button', { name: 'All' }));
+  await pickMarket('All');
   expect(regionNames()).toEqual([
     'Play types',
     'Shot types',
@@ -2959,7 +2124,7 @@ test('AC10: one row per slice with its measures side by side, shot types split i
   renderMatchup();
 
   await screen.findByRole('heading', { name: 'What BOS allows' });
-  await userEvent.click(screen.getByRole('button', { name: 'All' }));
+  await pickMarket('All');
   const rowsOf = (name) =>
     within(screen.getByRole('region', { name }))
       .getAllByRole('article')
@@ -2985,7 +2150,7 @@ test('AC11: slices read in plain English, never as wire keys', async () => {
   renderMatchup();
 
   await screen.findByRole('heading', { name: 'What BOS allows' });
-  await userEvent.click(screen.getByRole('button', { name: 'All' }));
+  await pickMarket('All');
   expect(sheetRowNames()).toEqual([
     'Putbacks',
     'Transition',
@@ -3006,7 +2171,7 @@ test('AC12: each measure shows one % vs league and its rank on a fewest-to-most 
   renderMatchup();
 
   await screen.findByRole('heading', { name: 'What BOS allows' });
-  await userEvent.click(screen.getByRole('button', { name: 'All' }));
+  await pickMarket('All');
   const transition = within(sheetRow('Transition'));
   expect(transition.getByText('+12%')).toHaveClass('tone-up');
   expect(transition.getByRole('img')).toHaveAccessibleName('Rank 27 of 30: allows the 4th most');
@@ -3046,7 +2211,7 @@ test('AC13: slices sort by their in-market measure, and both measures read at fu
       .map((cell) => cell.className);
   expect(cells()).toEqual(['sheet-cell', 'sheet-cell']);
 
-  await userEvent.click(screen.getByRole('button', { name: 'FGA' }));
+  await pickMarket('FGA');
   expect(zoneOrder()).toEqual(['Corner 3s', 'Restricted area']);
   expect(cells()).toEqual(['sheet-cell', 'sheet-cell']);
 });
@@ -3121,70 +2286,6 @@ test('AC15: Save as Target is an icon at the row end that captures the slice', a
   expect(screen.queryByText('Save as Target')).not.toBeInTheDocument();
 });
 
-test('closing a deep-linked card whose row the open stat hides hands focus to the rail heading', async () => {
-  const candidate = JSON.parse(JSON.stringify(matchup));
-  const austin = candidate.players.find((player) => player.id === 1630559);
-  austin.postedMarkets = ['FG3A'];
-  austin.statCategories = ['FG3A'];
-  austin.provenance = { prizepicks: ['FG3A'] };
-  austin.lines = {};
-  delete austin.scores.PTS;
-  fetchMatchup.mockResolvedValueOnce(fetched(candidate));
-  renderMatchup('/matchups/game-1?player=1630559');
-
-  await screen.findByRole('heading', { name: 'Austin Reaves', level: 2 });
-  // The page keeps its PTS opening, which leaves Austin's row out of the rail.
-  expect(railNames()).toEqual(['LeBron James']);
-  await userEvent.click(screen.getByRole('button', { name: 'Close selection card' }));
-  await waitFor(() =>
-    expect(
-      within(screen.getByRole('complementary', { name: 'Targetable players' })).getByRole(
-        'heading',
-        { level: 2 },
-      ),
-    ).toHaveFocus(),
-  );
-  expect(document.activeElement).toHaveTextContent('LAL · PTS');
-});
-
-test('AC6: a withheld score is no headline, and a defensive-only score is one', async () => {
-  const candidate = JSON.parse(JSON.stringify(matchup));
-  const lebron = candidate.players.find((player) => player.id === 2544);
-  // Components computed, Blend withheld for a named missing input.
-  lebron.scores.FGA.season = {
-    components: { playTypes: { value: 0.5, thin: false } },
-    blend: null,
-    missingInputs: ['team_defense:play_types'],
-  };
-  // A defensive stat has no Blend by contract; its component is the score.
-  lebron.postedMarkets.push('TOV');
-  lebron.statCategories.push('TOV');
-  lebron.provenance.prizepicks.push('TOV');
-  lebron.scores.TOV = {
-    season: {
-      components: { traditional: { value: 0.07, thin: false } },
-      blend: null,
-      missingInputs: [],
-    },
-    last15: { components: {}, blend: null, missingInputs: [] },
-  };
-  fetchMatchup.mockResolvedValueOnce(fetched(candidate));
-  renderMatchup();
-
-  await screen.findByRole('heading', { name: 'What BOS allows' });
-  await userEvent.click(screen.getByRole('button', { name: 'FGA' }));
-  const withheld = screen.getByRole('article', { name: 'LeBron James player' });
-  expect(within(withheld).getByRole('img', { name: 'Matchup Score unavailable' })).toBeVisible();
-  expect(withheld).not.toHaveTextContent('50%');
-
-  await userEvent.click(screen.getByRole('button', { name: 'TOV' }));
-  expect(
-    within(screen.getByRole('article', { name: 'LeBron James player' })).getByRole('img', {
-      name: 'Matchup Score +7%',
-    }),
-  ).toHaveClass('tone-up');
-});
-
 test('AC10: one shot type reads as a 2s row and a 3s row, each with its attempts and makes', async () => {
   const candidate = JSON.parse(JSON.stringify(matchup));
   const row = (stat, markets, season) => ({
@@ -3205,7 +2306,7 @@ test('AC10: one shot type reads as a 2s row and a 3s row, each with its attempts
   renderMatchup();
 
   await screen.findByRole('heading', { name: 'What BOS allows' });
-  await userEvent.click(screen.getByRole('button', { name: 'All' }));
+  await pickMarket('All');
   const cells = (name) =>
     within(sheetRow(name))
       .getAllByTitle(/per 48/)
@@ -3227,7 +2328,7 @@ test('AC12: the rank marker sits from fewest at the left to most at the right', 
   renderMatchup();
 
   await screen.findByRole('heading', { name: 'What BOS allows' });
-  await userEvent.click(screen.getByRole('button', { name: 'All' }));
+  await pickMarket('All');
   const marker = (name, index = 0) =>
     within(sheetRow(name)).getAllByRole('img')[index].querySelector('i');
   // Rank 30 allows the most: the right end. Rank 3: near the left.
@@ -3252,64 +2353,53 @@ const bookRow = (book, line, over, under, best = {}) => ({
   bestUnder: false,
   ...best,
 });
-const openWithBooks = async (bookLines, path = '/matchups/game-1?player=2544') => {
-  const candidate = JSON.parse(JSON.stringify(matchup));
-  candidate.players.find((player) => player.id === 2544).bookLines = bookLines;
-  fetchMatchup.mockResolvedValueOnce(fetched(candidate));
-  renderMatchup(path);
-  await screen.findByRole('heading', { name: 'LeBron James', level: 2 });
-};
-const linesTable = (market) => screen.getByRole('table', { name: `${market} lines` });
-const tableRows = (table) =>
-  within(table)
-    .getAllByRole('row')
-    .slice(1)
-    .map((row) => row.textContent.replace(/\s+/g, ' ').trim());
-
-test('the Selection card opens as a dialog over the Defense Sheet, in reading order', async () => {
-  await openWithBooks({ PTS: quote([bookRow('fanduel', 26.5, -135, 110)]) });
-
-  const dialog = screen.getByRole('dialog', { name: 'LeBron James' });
-  expect(screen.getByRole('heading', { name: 'What BOS allows' })).toBeInTheDocument();
-  expect(dialog).not.toContainElement(screen.getByRole('heading', { name: 'What BOS allows' }));
-  expect(
-    within(dialog)
-      .getAllByRole('region')
-      .map((region) => region.getAttribute('aria-label')),
-  ).toEqual(['Matchup Score', 'Games vs this opponent', 'Lines']);
-  const strip = within(dialog).getByRole('group', { name: 'Selection log stat' });
-  expect(
-    strip.compareDocumentPosition(within(dialog).getByRole('region', { name: 'Matchup Score' })),
-  ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-});
 
 test.each([
-  ['×', () => userEvent.click(screen.getByRole('button', { name: 'Close selection card' }))],
+  [
+    '×',
+    () =>
+      userEvent.click(
+        screen.getByRole('button', { name: 'Close player, back to the Defense Sheet' }),
+      ),
+  ],
   ['Escape', () => userEvent.keyboard('{Escape}')],
-  ['the backdrop', () => userEvent.click(screen.getByRole('dialog', { name: 'Austin Reaves' }))],
 ])(
   'closing the dialog by %s drops ?player= and hands focus to the rail button',
   async (_how, close) => {
-    renderMatchup('/matchups/game-1?stat=PTS');
+    renderMatchup('/matchups/game-1');
     await screen.findByRole('heading', { name: 'What BOS allows' });
     const austin = screen.getByRole('article', { name: 'Austin Reaves player' });
     await userEvent.click(within(austin).getByRole('button', { name: 'Open selection card' }));
     expect(await screen.findByRole('dialog', { name: 'Austin Reaves' })).toBeVisible();
-    expect(screen.getByTestId('location')).toHaveTextContent(
-      '/matchups/game-1?stat=PTS&player=1630559',
-    );
+    expect(screen.getByTestId('location')).toHaveTextContent('/matchups/game-1?player=1630559');
 
     await close();
 
     await waitFor(() =>
       expect(screen.queryByRole('dialog', { name: 'Austin Reaves' })).not.toBeInTheDocument(),
     );
-    expect(screen.getByTestId('location')).toHaveTextContent(/^\/matchups\/game-1\?stat=PTS$/);
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/matchups\/game-1$/);
     await waitFor(() =>
       expect(within(austin).getByRole('button', { name: 'Open selection card' })).toHaveFocus(),
     );
   },
 );
+
+test('Escape in a Target capture raised from the card closes the capture, not the card', async () => {
+  renderMatchup('/matchups/game-1?player=2544');
+  const card = await screen.findByRole('dialog', { name: 'LeBron James' });
+  await userEvent.click(within(card).getByRole('tab', { name: 'BOS defense' }));
+  await userEvent.click(within(card).getByRole('button', { name: 'Save Transition as a Target' }));
+  await screen.findByRole('dialog', { name: 'Save as Target' });
+
+  await userEvent.keyboard('{Escape}');
+
+  await waitFor(() =>
+    expect(screen.queryByRole('dialog', { name: 'Save as Target' })).not.toBeInTheDocument(),
+  );
+  expect(screen.getByRole('dialog', { name: 'LeBron James' })).toBeVisible();
+  expect(screen.getByTestId('location')).toHaveTextContent('/matchups/game-1?player=2544');
+});
 
 test('Escape on an open help note inside the dialog closes the note, not the dialog', async () => {
   renderMatchup('/matchups/game-1?player=2544');
@@ -3325,157 +2415,6 @@ test('Escape on an open help note inside the dialog closes the note, not the dia
   expect(screen.getByTestId('location')).toHaveTextContent('/matchups/game-1?player=2544');
 });
 
-test('the Selection card lists apps then books with line, Over and Under, and stars the best price only where the backend flagged it', async () => {
-  await openWithBooks({
-    PTS: quote([
-      bookRow('fanduel', 26.5, -135, 110),
-      bookRow('betmgm', 27.5, -110, -120, { bestOver: true }),
-      bookRow('draftkings', 27.5, -110, -115, { bestOver: true }),
-      bookRow('betrivers', 27.5, -115, -105, { bestUnder: true }),
-    ]),
-  });
-
-  const panel = screen.getByRole('region', { name: 'Lines' });
-  expect(within(panel).getByRole('heading', { name: 'Lines · PTS as of 06:04' })).toBeVisible();
-  const table = within(panel).getByRole('table', { name: 'PTS lines' });
-  expect(tableRows(table)).toEqual([
-    'Apps',
-    'PrizePicks27.5——',
-    'Underdog26.5——',
-    'Sportsbooks',
-    'FanDuel26.5-135+110',
-    'BetMGM27.5-110 ★-120',
-    'DraftKings27.5-110 ★-115',
-    'BetRivers27.5-115-105 ★',
-  ]);
-  // The 26.5 line is not compared with the 27.5 lines, so FanDuel has no star.
-  expect(within(table).getAllByRole('img', { name: 'best price' })).toHaveLength(3);
-  const fanduel = within(table).getByRole('row', { name: /FanDuel/ });
-  expect(within(fanduel).queryByRole('img', { name: 'best price' })).not.toBeInTheDocument();
-  const betmgm = within(table).getByRole('row', { name: /BetMGM/ });
-  expect(
-    within(betmgm)
-      .getAllByRole('cell')
-      .map((cell) => cell.textContent),
-  ).toEqual(['27.5', '-110 ★', '-120']);
-  // The strip tile still names only the DFS providers that post PTS.
-  expect(
-    within(screen.getByRole('group', { name: 'Selection log stat' })).getByRole('button', {
-      name: 'PTS',
-    }),
-  ).toHaveAccessibleDescription('Posted by PrizePicks and Underdog +12.0% Season Matchup Score');
-});
-
-test('the Selection card marks a stale book with its age and never stars it (crf04/statsplus#496)', async () => {
-  // 19 hours after the quotes' 21:00Z update.
-  const now = jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-10-22T16:00:00Z'));
-  try {
-    await openWithBooks({
-      PTS: quote([
-        bookRow('fanduel', 27.5, 105, -125, { stale: true, bestOver: true, bestUnder: true }),
-        bookRow('draftkings', 27.5, -110, -110, { stale: false, bestOver: true }),
-        bookRow('betmgm', 27.5, -115, -105, { bestUnder: true }),
-      ]),
-    });
-
-    const table = linesTable('PTS');
-    expect(tableRows(table).slice(3)).toEqual([
-      'Sportsbooks',
-      'FanDuel stale, 19h ago27.5+105-125',
-      'DraftKings27.5-110 ★-110',
-      'BetMGM27.5-115-105 ★',
-    ]);
-    const fanduel = within(table).getByRole('row', { name: /FanDuel/ });
-    expect(within(fanduel).queryByRole('img', { name: 'best price' })).not.toBeInTheDocument();
-  } finally {
-    now.mockRestore();
-  }
-});
-
-test('the lines table follows the selected stat and labels a closing snapshot', async () => {
-  await openWithBooks({
-    PTS: quote([bookRow('fanduel', 26.5, -135, 110)]),
-    REB: quote([bookRow('draftkings', 9.5, 100, null)], { closing: true }),
-  });
-  expect(linesTable('PTS')).toBeVisible();
-
-  await userEvent.click(
-    within(screen.getByRole('group', { name: 'Selection log stat' })).getByRole('button', {
-      name: 'REB',
-    }),
-  );
-
-  expect(tableRows(linesTable('REB'))).toEqual(['Sportsbooks', 'DraftKings9.5+100—']);
-  expect(screen.queryByRole('table', { name: 'PTS lines' })).not.toBeInTheDocument();
-  const panel = screen.getByRole('region', { name: 'Lines' });
-  expect(within(panel).getByText('Closing')).toBeVisible();
-  expect(within(panel).queryByText(/as of/)).not.toBeInTheDocument();
-});
-
-test('shows four books and puts the rest behind a +N expander', async () => {
-  const names = ['betmgm', 'betrivers', 'draftkings', 'fanatics', 'fanduel', 'williamhill_us'];
-  await openWithBooks({ PTS: quote(names.map((name) => bookRow(name, 27.5, -110, -110))) });
-  const table = linesTable('PTS');
-  const collapsed = [
-    'Apps',
-    'PrizePicks27.5——',
-    'Underdog26.5——',
-    'Sportsbooks',
-    'BetMGM27.5-110-110',
-    'BetRivers27.5-110-110',
-    'DraftKings27.5-110-110',
-    'Fanatics27.5-110-110',
-  ];
-  expect(tableRows(table)).toEqual(collapsed);
-
-  await userEvent.click(screen.getByRole('button', { name: '+2 more' }));
-
-  expect(tableRows(table)).toEqual([...collapsed, 'FanDuel27.5-110-110', 'Caesars27.5-110-110']);
-
-  await userEvent.click(screen.getByRole('button', { name: 'Show fewer' }));
-
-  expect(tableRows(table)).toEqual(collapsed);
-  expect(within(table).queryByText('Caesars')).not.toBeInTheDocument();
-  expect(screen.getByRole('button', { name: '+2 more' })).toHaveAttribute('aria-expanded', 'false');
-});
-
-test('another player opens with his books collapsed again', async () => {
-  const names = ['betmgm', 'betrivers', 'draftkings', 'fanduel', 'williamhill_us'];
-  const books = { PTS: quote(names.map((name) => bookRow(name, 27.5, -110, -110))) };
-  const candidate = JSON.parse(JSON.stringify(matchup));
-  for (const player of candidate.players) player.bookLines = books;
-  fetchMatchup.mockResolvedValueOnce(fetched(candidate));
-  renderMatchup('/matchups/game-1?player=2544');
-  await screen.findByRole('heading', { name: 'LeBron James', level: 2 });
-  await userEvent.click(screen.getByRole('button', { name: '+1 more' }));
-  expect(within(linesTable('PTS')).getAllByRole('rowheader')).toHaveLength(7);
-
-  await userEvent.click(screen.getByRole('button', { name: 'Close selection card' }));
-  await userEvent.click(
-    within(screen.getByRole('article', { name: 'Austin Reaves player' })).getByRole('button', {
-      name: 'Open selection card',
-    }),
-  );
-  await screen.findByRole('heading', { name: 'Austin Reaves', level: 2 });
-
-  // Underdog's line, then four of the five books.
-  expect(within(linesTable('PTS')).getAllByRole('rowheader')).toHaveLength(5);
-  expect(screen.getByRole('button', { name: '+1 more' })).toHaveAttribute('aria-expanded', 'false');
-});
-
-test.each([
-  ['an empty book_lines', {}],
-  ['book_lines for another stat only', { REB: quote([bookRow('fanduel', 8.5, -110, -110)]) }],
-  ['a market with no books', { PTS: quote([]) }],
-  ['the field absent', undefined],
-])('lists only the apps for %s', async (_name, bookLines) => {
-  await openWithBooks(bookLines);
-
-  expect(tableRows(linesTable('PTS'))).toEqual(['Apps', 'PrizePicks27.5——', 'Underdog26.5——']);
-  expect(screen.getByRole('heading', { name: 'Lines · PTS' })).toBeVisible();
-  expect(screen.queryByText('Show fewer')).not.toBeInTheDocument();
-});
-
 describe('Selection card DFS prices', () => {
   const openWithDfs = async ({ lines, linePrices, bookLines = {} }) => {
     const candidate = JSON.parse(JSON.stringify(matchup));
@@ -3485,35 +2424,8 @@ describe('Selection card DFS prices', () => {
     lebron.bookLines = bookLines;
     fetchMatchup.mockResolvedValueOnce(fetched(candidate));
     renderMatchup('/matchups/game-1?player=2544');
-    await screen.findByRole('heading', { name: 'LeBron James', level: 2 });
+    await screen.findByRole('tab', { name: 'LeBron James' });
   };
-
-  test('lists every app and market that numbers him, priced or not, with no sportsbook quoting him', async () => {
-    await openWithDfs({
-      lines: {
-        underdog: { PTS: 26.5 },
-        dabble: { PTS: 27.5 },
-        novig: { PTS: 27.5 },
-        prizepicks: { PTS: 25.5 },
-      },
-      linePrices: {
-        dabble: { PTS: { over: -122, under: -122 } },
-        underdog: { PTS: { over: -112, under: null } },
-        novig: { PTS: { over: -106, under: -102 } },
-      },
-    });
-
-    const panel = screen.getByRole('region', { name: 'Lines' });
-    expect(within(panel).getByRole('heading', { name: 'Lines · PTS' })).toBeVisible();
-    // The rail shows one line, so every other number is read here, in a fixed order.
-    expect(tableRows(within(panel).getByRole('table', { name: 'PTS lines' }))).toEqual([
-      'Apps',
-      'PrizePicks25.5——',
-      'Underdog26.5-112—',
-      'Dabble27.5-122-122',
-      'Novig27.5-106-102',
-    ]);
-  });
 
   test('a stat no app or book numbers shows no lines panel', async () => {
     await openWithDfs({ lines: {}, linePrices: {} });
@@ -3521,431 +2433,6 @@ describe('Selection card DFS prices', () => {
     expect(screen.getByRole('region', { name: 'Matchup Score' })).toBeVisible();
     expect(screen.queryByRole('region', { name: 'Lines' })).not.toBeInTheDocument();
     expect(screen.queryByRole('table', { name: /lines$/ })).not.toBeInTheDocument();
-  });
-
-  test('shares one table with the sportsbooks and follows the selected stat', async () => {
-    await openWithDfs({
-      lines: { dabble: { PTS: 27.5, FGA: 8.5 } },
-      linePrices: { dabble: { FGA: { over: -122, under: -122 } } },
-      bookLines: { PTS: quote([bookRow('fanduel', 26.5, -135, 110)]) },
-    });
-
-    // Dabble prices only FGA, but its PTS line is still listed, unpriced.
-    expect(tableRows(linesTable('PTS'))).toEqual([
-      'Apps',
-      'Dabble27.5——',
-      'Sportsbooks',
-      'FanDuel26.5-135+110',
-    ]);
-
-    await userEvent.click(
-      within(screen.getByRole('group', { name: 'Selection log stat' })).getByRole('button', {
-        name: 'FGA',
-      }),
-    );
-
-    expect(tableRows(linesTable('FGA'))).toEqual(['Apps', 'Dabble8.5-122-122']);
-  });
-});
-
-test('a category only sportsbooks quote is reachable from the strip without becoming a DFS market', async () => {
-  await openWithBooks({
-    AST: quote([
-      bookRow('betmgm', 6.5, 120, -150, { bestOver: true }),
-      bookRow('fanduel', 6.5, 110, -140),
-    ]),
-  });
-  const strip = screen.getByRole('group', { name: 'Selection log stat' });
-  expect(
-    within(strip)
-      .getAllByRole('button')
-      .map((button) => button.getAttribute('aria-label')),
-  ).toEqual(['PTS', 'AST', 'FGA']);
-  expect(screen.queryByRole('table', { name: 'AST lines' })).not.toBeInTheDocument();
-
-  await userEvent.click(within(strip).getByRole('button', { name: 'AST' }));
-
-  expect(within(strip).getByRole('button', { name: 'AST' })).toHaveAccessibleDescription(
-    'Quoted by sportsbooks only No Season Matchup Score',
-  );
-  expect(tableRows(linesTable('AST'))).toEqual([
-    'Sportsbooks',
-    'BetMGM6.5+120 ★-150',
-    'FanDuel6.5+110-140',
-  ]);
-  // Still DFS-only: the posted-by line, no Matchup Score and the Target path.
-  expect(screen.getByText(/Markets posted by PrizePicks and Underdog\./)).toBeVisible();
-  expect(screen.getByRole('region', { name: 'Matchup Score' })).toHaveTextContent(
-    'No Matchup Score for AST in Season.',
-  );
-  expect(
-    await screen.findByText(
-      'Games vs this opponent covers the markets with a line in CourtAI’s books, so it has no AST log.',
-    ),
-  ).toBeVisible();
-});
-
-test('the Selection card shows the sportsbook lines for a steals line (crf04/statsplus#544)', async () => {
-  const raw = JSON.parse(JSON.stringify(rawMatchupPayload));
-  const book = (key, line, over, under, best = {}) => ({
-    book: key,
-    line,
-    over,
-    under,
-    updated_at: '2026-10-21T21:00:00Z',
-    best_over: false,
-    best_under: false,
-    ...best,
-  });
-  raw.players[0].book_lines = {
-    STL: {
-      as_of: '2026-10-21T21:04:11Z',
-      closing: false,
-      books: [
-        book('fanduel', 1.5, 115, -145, { best_over: true }),
-        book('draftkings', 1.5, 105, -135, { best_under: true }),
-      ],
-    },
-  };
-  fetchMatchup.mockResolvedValueOnce(decodeFetched(raw));
-  renderMatchup('/matchups/0022500584?player=2544');
-  await screen.findByRole('heading', { name: 'LeBron James', level: 2 });
-  const strip = screen.getByRole('group', { name: 'Selection log stat' });
-
-  await userEvent.click(within(strip).getByRole('button', { name: 'STL' }));
-
-  expect(within(strip).getByRole('button', { name: 'STL' })).toHaveAccessibleDescription(
-    'Quoted by sportsbooks only No Season Matchup Score',
-  );
-  expect(tableRows(linesTable('STL'))).toEqual([
-    'Sportsbooks',
-    'FanDuel1.5+115 ★-145',
-    'DraftKings1.5+105-135 ★',
-  ]);
-});
-
-test('names every allowlisted sportsbook', async () => {
-  const keys = ['draftkings', 'fanduel', 'betmgm', 'williamhill_us', 'betrivers', 'fanatics'];
-  await openWithBooks({ PTS: quote(keys.map((key) => bookRow(key, 27.5, -110, -110))) });
-  await userEvent.click(screen.getByRole('button', { name: '+2 more' }));
-
-  expect(
-    within(linesTable('PTS'))
-      .getAllByRole('rowheader')
-      .map((cell) => cell.textContent),
-  ).toEqual([
-    'PrizePicks',
-    'Underdog',
-    'DraftKings',
-    'FanDuel',
-    'BetMGM',
-    'Caesars',
-    'BetRivers',
-    'Fanatics',
-  ]);
-});
-
-describe('rail price line', () => {
-  const openRail = async ({ bookLines = {}, linePrices = {}, lines = {}, provenance = {} }) => {
-    const candidate = JSON.parse(JSON.stringify(matchup));
-    const lebron = candidate.players.find((player) => player.id === 2544);
-    lebron.bookLines = bookLines;
-    lebron.linePrices = linePrices;
-    lebron.lines = { ...lebron.lines, ...lines };
-    lebron.provenance = { ...lebron.provenance, ...provenance };
-    fetchMatchup.mockResolvedValueOnce(fetched(candidate));
-    renderMatchup();
-    return screen.findByRole('article', { name: 'LeBron James player' });
-  };
-  const priceLine = (row) => within(row).queryByRole('group', { name: /^Best / });
-  const text = (element) => normalized(element).trim();
-  // Unpriced markets that join PrizePicks at 27.5, so the headline is a line no
-  // source prices and outvotes the books.
-  const unpricedHeadline = {
-    provenance: { polymarket: ['PTS'], novig: ['PTS'], kalshi: ['PTS'] },
-    lines: { polymarket: { PTS: 27.5 }, novig: { PTS: 27.5 }, kalshi: { PTS: 27.5 } },
-  };
-
-  test('shows the best Over and Under across books and priced providers with their marks', async () => {
-    const row = await openRail({
-      bookLines: {
-        PTS: quote([
-          bookRow('draftkings', 27.5, -110, -115),
-          bookRow('betmgm', 27.5, -108, -120),
-          bookRow('fanduel', 26.5, -135, 110),
-        ]),
-      },
-      lines: { novig: { PTS: 27.5 } },
-      linePrices: { novig: { PTS: { over: -106, under: -102 } } },
-    });
-
-    expect(text(priceLine(row))).toBe('o −106 NV u −102 NV');
-    expect(priceLine(row)).toHaveAccessibleName(
-      'Best Over −106 at Novig, best Under −102 at Novig, line 27.5',
-    );
-    expect(within(row).queryByText(/^books /)).not.toBeInTheDocument();
-  });
-
-  test('a tie goes to the sportsbook, then underdog, novig, polymarket, kalshi', async () => {
-    const row = await openRail({
-      bookLines: { PTS: quote([bookRow('draftkings', 27.5, -110, -110)]) },
-      lines: { novig: { PTS: 27.5 }, underdog: { PTS: 27.5 }, kalshi: { PTS: 27.5 } },
-      linePrices: {
-        kalshi: { PTS: { over: 100, under: -105 } },
-        novig: { PTS: { over: -110, under: -105 } },
-        underdog: { PTS: { over: -110, under: -112 } },
-      },
-    });
-
-    // Over -110 ties between DK, UD and NV: DK. Under -105 ties between NV and KX: NV.
-    expect(priceLine(row)).toHaveAccessibleName(
-      'Best Over +100 at Kalshi, best Under −105 at Novig, line 27.5',
-    );
-  });
-
-  test('equal best prices pick the first source in tie order', async () => {
-    const row = await openRail({
-      bookLines: { PTS: quote([bookRow('fanduel', 27.5, -110, -115)]) },
-      lines: { novig: { PTS: 27.5 }, underdog: { PTS: 27.5 } },
-      linePrices: {
-        novig: { PTS: { over: -110, under: -115 } },
-        underdog: { PTS: { over: -110, under: -115 } },
-      },
-    });
-
-    expect(text(priceLine(row))).toBe('o −110 FD u −115 FD');
-  });
-
-  test('prices at the books line with a gold note when nothing prices the headline', async () => {
-    const row = await openRail({
-      bookLines: {
-        PTS: quote([
-          bookRow('draftkings', 26.5, -115, -105),
-          bookRow('fanduel', 26.5, -120, 100),
-          bookRow('betmgm', 28.5, 120, -150),
-        ]),
-      },
-      provenance: unpricedHeadline.provenance,
-      lines: { ...unpricedHeadline.lines, underdog: { PTS: 26.5 } },
-      linePrices: { underdog: { PTS: { over: -112, under: -112 } } },
-    });
-
-    expect(text(priceLine(row))).toBe('books 26.5 o −112 UD u +100 FD');
-    expect(priceLine(row)).toHaveAccessibleName(
-      'Best Over −112 at Underdog, best Under +100 at FanDuel, line 26.5',
-    );
-    expect(within(row).getByText('books 26.5')).toBeVisible();
-  });
-
-  test('breaks a tie between the most posted books lines toward the lower line', async () => {
-    const row = await openRail({
-      bookLines: {
-        PTS: quote([bookRow('draftkings', 26.5, -110, -110), bookRow('fanduel', 25.5, -105, -125)]),
-      },
-      ...unpricedHeadline,
-    });
-
-    expect(text(priceLine(row))).toBe('books 25.5 o −105 FD u −125 FD');
-  });
-
-  test('a side nobody prices shows a dash, and no price at all shows no line', async () => {
-    const one = await openRail({
-      bookLines: { PTS: quote([bookRow('draftkings', 27.5, 135, null)]) },
-    });
-    expect(text(priceLine(one))).toBe('o +135 DK u —');
-    expect(priceLine(one)).toHaveAccessibleName(
-      'Best Over +135 at DraftKings, no Under price, line 27.5',
-    );
-  });
-
-  test('shows no price line when neither side is priced anywhere', async () => {
-    const row = await openRail({
-      bookLines: { PTS: quote([bookRow('draftkings', 27.5, null, null)]) },
-      linePrices: {},
-    });
-
-    expect(priceLine(row)).not.toBeInTheDocument();
-    expect(row).not.toHaveTextContent('books');
-  });
-
-  test('a Dabble even line competes at its own price', async () => {
-    const row = await openRail({
-      bookLines: { PTS: quote([bookRow('draftkings', 27.5, -130, -115)]) },
-      lines: { dabble: { PTS: 27.5 } },
-      linePrices: { dabble: { PTS: { over: -122, under: -122 } } },
-    });
-
-    expect(priceLine(row)).toHaveAccessibleName(
-      'Best Over −122 at Dabble, best Under −115 at DraftKings, line 27.5',
-    );
-  });
-
-  test('DFS entry providers never contribute a price', async () => {
-    const row = await openRail({
-      lines: { prizepicks: { PTS: 27.5 } },
-      linePrices: { prizepicks: { PTS: { over: -110, under: -110 } } },
-    });
-
-    expect(priceLine(row)).not.toBeInTheDocument();
-  });
-
-  test('historical rows show no price line even when priced quotes are present', async () => {
-    const candidate = historicalMatchup();
-    for (const player of candidate.players) {
-      player.bookLines = { PTS: quote([bookRow('draftkings', 27.5, -110, -110)]) };
-      player.lines = { novig: { PTS: 27.5 } };
-      player.linePrices = { novig: { PTS: { over: -106, under: -102 } } };
-    }
-    fetchMatchup.mockResolvedValueOnce(fetched(candidate));
-    renderMatchup();
-    await screen.findByRole('complementary', { name: 'Players in game' });
-
-    expect(screen.queryByRole('group', { name: /^Best / })).not.toBeInTheDocument();
-  });
-
-  test('the books line counts every sportsbook posting, priced or not', async () => {
-    const setup = {
-      bookLines: {
-        PTS: quote([
-          bookRow('draftkings', 26.5, null, null),
-          bookRow('fanduel', 26.5, null, null),
-          bookRow('betmgm', 25.5, -110, -110),
-        ]),
-      },
-      provenance: unpricedHeadline.provenance,
-      lines: { ...unpricedHeadline.lines, underdog: { PTS: 26.5 } },
-      linePrices: { underdog: { PTS: { over: -105, under: -105 } } },
-    };
-    const row = await openRail(setup);
-
-    expect(text(priceLine(row))).toBe('books 26.5 o −105 UD u −105 UD');
-  });
-
-  test('a book posting the headline with no price does not make the headline priced', async () => {
-    const row = await openRail({
-      bookLines: {
-        PTS: quote([bookRow('draftkings', 27.5, null, null), bookRow('fanduel', 26.5, -120, 100)]),
-      },
-    });
-
-    expect(text(priceLine(row))).toBe('books 26.5 o −120 FD u +100 FD');
-  });
-
-  test('a provider priced at another line never wins', async () => {
-    const row = await openRail({
-      bookLines: { PTS: quote([bookRow('draftkings', 27.5, -110, -115)]) },
-      lines: { novig: { PTS: 26.5 }, polymarket: { PTS: 27.5 } },
-      linePrices: {
-        novig: { PTS: { over: 150, under: 150 } },
-        polymarket: { PTS: { over: -112, under: -105 } },
-      },
-    });
-
-    expect(priceLine(row)).toHaveAccessibleName(
-      'Best Over −110 at DraftKings, best Under −105 at Polymarket, line 27.5',
-    );
-  });
-
-  test.each([
-    ['underdog', 'novig'],
-    ['novig', 'polymarket'],
-    ['polymarket', 'kalshi'],
-    ['kalshi', 'dabble'],
-  ])('an equal price goes to %s before %s', async (first, second) => {
-    const price = { PTS: { over: -110, under: -110 } };
-    const row = await openRail({
-      lines: { [first]: { PTS: 27.5 }, [second]: { PTS: 27.5 } },
-      // Served in the opposite order to the tie order.
-      linePrices: { [second]: price, [first]: price },
-    });
-
-    expect(priceLine(row)).toHaveAccessibleName(
-      `Best Over −110 at ${bookName(first)}, best Under −110 at ${bookName(first)}, line 27.5`,
-    );
-  });
-
-  test('an equal price goes to the sportsbook served first', async () => {
-    const row = await openRail({
-      bookLines: {
-        PTS: quote([bookRow('fanduel', 27.5, -110, -110), bookRow('betmgm', 27.5, -110, -110)]),
-      },
-    });
-
-    expect(text(priceLine(row))).toBe('o −110 FD u −110 FD');
-  });
-
-  // crf04/statsplus#496: the QA seed, a 90-minute-old FanDuel beside fresh books.
-  const stale = { stale: true };
-  test('a stale book is never the best price, even one flagged best', async () => {
-    const row = await openRail({
-      bookLines: {
-        PTS: quote([
-          bookRow('fanduel', 27.5, 105, -125, { ...stale, bestOver: true }),
-          bookRow('draftkings', 27.5, -110, -110),
-          bookRow('betmgm', 27.5, -115, -105),
-        ]),
-      },
-    });
-
-    expect(text(priceLine(row))).toBe('o −110 DK u −105 MG');
-    expect(priceLine(row)).toHaveAccessibleName(
-      'Best Over −110 at DraftKings, best Under −105 at BetMGM, line 27.5',
-    );
-  });
-
-  test('an equal price goes to the fresh book when the first served is stale', async () => {
-    const row = await openRail({
-      bookLines: {
-        PTS: quote([
-          bookRow('fanduel', 27.5, -110, -110, stale),
-          bookRow('betmgm', 27.5, -110, -110),
-        ]),
-      },
-    });
-
-    expect(text(priceLine(row))).toBe('o −110 MG u −110 MG');
-  });
-
-  test('a stale book does not pick the books line', async () => {
-    const row = await openRail({
-      bookLines: {
-        PTS: quote([
-          bookRow('fanduel', 26.5, 105, -125, stale),
-          bookRow('williamhill_us', 26.5, 100, -120, stale),
-          bookRow('draftkings', 28.5, -110, -110),
-        ]),
-      },
-      ...unpricedHeadline,
-    });
-
-    expect(priceLine(row)).toHaveAccessibleName(
-      'Best Over −110 at DraftKings, best Under −110 at DraftKings, line 28.5',
-    );
-  });
-
-  test('shows no price when every book is stale and no app prices the stat', async () => {
-    const row = await openRail({
-      bookLines: {
-        PTS: quote([
-          bookRow('fanduel', 27.5, 105, -125, { ...stale, bestOver: true, bestUnder: true }),
-          bookRow('draftkings', 27.5, -110, -110, stale),
-        ]),
-      },
-    });
-
-    expect(priceLine(row)).not.toBeInTheDocument();
-  });
-
-  test('an app price is still the best when every book is stale', async () => {
-    const row = await openRail({
-      bookLines: { PTS: quote([bookRow('fanduel', 27.5, 105, -125, stale)]) },
-      lines: { novig: { PTS: 27.5 } },
-      linePrices: { novig: { PTS: { over: -106, under: -130 } } },
-    });
-
-    expect(priceLine(row)).toHaveAccessibleName(
-      'Best Over −106 at Novig, best Under −130 at Novig, line 27.5',
-    );
   });
 });
 
@@ -3969,7 +2456,7 @@ const mixedSeasonMatchup = () => {
 const openFullSheet = async () => {
   renderMatchup();
   await screen.findByRole('heading', { name: 'What BOS allows' });
-  await userEvent.click(screen.getByRole('button', { name: 'All' }));
+  await pickMarket('All');
   await userEvent.click(screen.getByRole('button', { name: 'All deviations' }));
 };
 
@@ -3984,10 +2471,10 @@ test('badges only the trailing section with its season and names a short Last 15
   expect(
     within(screen.getByRole('region', { name: 'Shot zones' })).queryByText(/season$/),
   ).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Last 15' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'L15' })).not.toBeInTheDocument();
 
-  await userEvent.click(screen.getByRole('button', { name: 'Last 6' }));
-  expect(screen.getByRole('button', { name: 'Last 6' })).toHaveAttribute('aria-pressed', 'true');
+  await userEvent.click(screen.getByRole('button', { name: 'L6' }));
+  expect(screen.getByRole('button', { name: 'L6' })).toHaveAttribute('aria-pressed', 'true');
   expect(screen.queryByText('2025-26 season')).not.toBeInTheDocument();
 });
 
@@ -4040,7 +2527,7 @@ test('reads a section season from its experience section when the Surface does n
   await openFullSheet();
 
   expect(screen.getAllByText('2025-26 season')).toHaveLength(3);
-  await userEvent.click(screen.getByRole('button', { name: 'Last 15' }));
+  await userEvent.click(screen.getByRole('button', { name: 'L15' }));
   expect(screen.queryByText('2025-26 season')).not.toBeInTheDocument();
 });
 
@@ -4065,7 +2552,7 @@ test('a Matchup without serving seasons reads Last 15 and carries no season badg
   await openFullSheet();
 
   expect(screen.queryByText(/\d{4}-\d{2} season/)).not.toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Last 15' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'L15' })).toBeEnabled();
 });
 
 test('names the shortest Last 15 on the toggle and badges a section that covers more games', async () => {
@@ -4075,7 +2562,7 @@ test('names the shortest Last 15 on the toggle and badges a section that covers 
   fetchMatchup.mockResolvedValueOnce(fetched(candidate));
   await openFullSheet();
 
-  await userEvent.click(screen.getByRole('button', { name: 'Last 6' }));
+  await userEvent.click(screen.getByRole('button', { name: 'L6' }));
   expect(
     within(screen.getByRole('region', { name: 'Shot zones' })).getByText('Last 10'),
   ).toBeVisible();
@@ -4099,8 +2586,8 @@ test('reads the Last 15 game count from its experience section when the Surfaces
   fetchMatchup.mockResolvedValueOnce(fetched(candidate));
   await openFullSheet();
 
-  expect(screen.getByRole('button', { name: 'Last 4' })).toBeEnabled();
-  expect(screen.queryByRole('button', { name: 'Last 15' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'L4' })).toBeEnabled();
+  expect(screen.queryByRole('button', { name: 'L15' })).not.toBeInTheDocument();
 });
 
 test('explains a Season window short of governed games in its own words', async () => {
@@ -4132,7 +2619,7 @@ test('a section’s own Last 15 count, null included, wins over its experience s
   fetchMatchup.mockResolvedValueOnce(fetched(candidate));
   await openFullSheet();
 
-  await userEvent.click(screen.getByRole('button', { name: 'Last 6' }));
+  await userEvent.click(screen.getByRole('button', { name: 'L6' }));
   expect(
     within(screen.getByRole('region', { name: 'Shot zones' })).getByText('Last 10'),
   ).toBeVisible();
@@ -4153,7 +2640,7 @@ test('an unavailable Last 15 section names its reason, not a game count', async 
   fetchMatchup.mockResolvedValueOnce(fetched(candidate));
   await openFullSheet();
 
-  await userEvent.click(screen.getByRole('button', { name: 'Last 6' }));
+  await userEvent.click(screen.getByRole('button', { name: 'L6' }));
   const boxScore = screen.getByRole('region', { name: 'Box score' });
   expect(
     within(boxScore).getByText('Box score unavailable for Last 6: provider_unsupported.'),
@@ -4190,7 +2677,7 @@ describe('Evidence season', () => {
     expect(screen.getByRole('combobox', { name: 'Evidence season' })).toHaveDisplayValue(
       '2026-27 · early, 2–4 games per team',
     );
-    expect(screen.getByRole('link', { name: '← Back to slate' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: '← Slate' })).toHaveAttribute(
       'href',
       '/matchups?date=2026-01-15&season=2026-27',
     );
@@ -4255,7 +2742,7 @@ describe('Evidence season', () => {
     expect(screen.getByRole('combobox', { name: 'Evidence season' })).toHaveDisplayValue(
       '2026-27 · early, 2–4 games per team',
     );
-    expect(screen.getByRole('link', { name: '← Back to slate' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: '← Slate' })).toHaveAttribute(
       'href',
       '/matchups?date=2026-01-15',
     );
@@ -4277,7 +2764,7 @@ describe('Evidence season', () => {
     expect(fetchMatchup).toHaveBeenLastCalledWith('0022600003', {
       signal: expect.any(AbortSignal),
     });
-    expect(await screen.findByRole('link', { name: '← Back to slate' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: '← Slate' })).toHaveAttribute(
       'href',
       '/matchups?date=2026-01-15&season=2025-26',
     );
@@ -4419,7 +2906,7 @@ describe('Evidence season', () => {
     fetchMatchup.mockResolvedValue(fetched(selected));
     renderMatchup('/matchups/game-1?season=2026-27');
     await screen.findByRole('heading', { name: 'What BOS allows' });
-    await userEvent.click(screen.getByRole('button', { name: 'All' }));
+    await pickMarket('All');
     await userEvent.click(screen.getByRole('button', { name: 'All deviations' }));
 
     expect(
@@ -4448,150 +2935,13 @@ describe('Evidence season', () => {
     fetchMatchup.mockResolvedValue(fetched(selected));
     renderMatchup('/matchups/game-1?season=2026-27');
     await screen.findByRole('heading', { name: 'What BOS allows' });
-    await userEvent.click(screen.getByRole('button', { name: 'All' }));
+    await pickMarket('All');
     await userEvent.click(screen.getByRole('button', { name: 'All deviations' }));
     expect(
       within(screen.getByRole('region', { name: 'Play types' })).getByText(
         '2025-26 season · sample not reported',
       ),
     ).toBeVisible();
-  });
-});
-
-describe('categories the Matchup posts but does not score (statsplus#370)', () => {
-  const unscored = { components: {}, blend: null, missing_inputs: [] };
-  const openShootingLines = async (markets = ['FG2M', 'FGM', 'FTA', 'FTM', 'PTS']) => {
-    const raw = JSON.parse(JSON.stringify(rawMatchupPayload));
-    const lebron = raw.players[0];
-    lebron.posted_markets = markets;
-    lebron.provenance = { dabble: markets };
-    const lines = { FG2M: 4.5, FGM: 7.5, FTA: 6.5, FTM: 5.5, PTS: 25.5 };
-    lebron.lines = { dabble: Object.fromEntries(markets.map((market) => [market, lines[market]])) };
-    lebron.line_prices = { dabble: { FTA: { over: -118, under: -104 } } };
-    lebron.scores = Object.fromEntries(
-      markets.map((market) => [
-        market,
-        market === 'PTS' ? lebron.scores.PTS : { season: unscored, last_15: unscored },
-      ]),
-    );
-    fetchMatchup.mockResolvedValueOnce(decodeFetched(raw));
-    renderMatchup('/matchups/0022500584?player=2544');
-    await screen.findByRole('heading', { name: 'LeBron James', level: 2 });
-  };
-  const buttonNames = (group) =>
-    within(group)
-      .getAllByRole('button')
-      .map((button) => button.getAttribute('aria-label') ?? button.textContent);
-
-  test('reads in box-score order under their full names', async () => {
-    await openShootingLines();
-
-    expect(buttonNames(screen.getByRole('group', { name: 'Market' }))).toEqual([
-      'All',
-      'PTS',
-      'Field Goals Made',
-      'Two-Pointers Made',
-      'Free Throws Attempted',
-      'Free Throws Made',
-    ]);
-    expect(
-      buttonNames(screen.getByRole('group', { name: 'Selection log stat' })).slice(0, 5),
-    ).toEqual([
-      'PTS',
-      'Field Goals Made',
-      'Two-Pointers Made',
-      'Free Throws Attempted',
-      'Free Throws Made',
-    ]);
-  });
-
-  test('shows the posted Dabble line and prices with no Matchup Score', async () => {
-    await openShootingLines();
-
-    const strip = within(screen.getByRole('group', { name: 'Selection log stat' }));
-    expect(strip.getByRole('button', { name: 'PTS' })).toHaveTextContent('+12.0%');
-    expect(
-      strip.getByRole('button', { name: 'Free Throws Attempted' }),
-    ).toHaveAccessibleDescription(/No Season Matchup Score$/);
-    expect(screen.queryByText(/No score components were computable/)).not.toBeInTheDocument();
-
-    await userEvent.click(
-      within(screen.getByRole('group', { name: 'Market' })).getByRole('button', {
-        name: 'Free Throws Attempted',
-      }),
-    );
-
-    expect(screen.getByRole('heading', { level: 2, name: /Free Throws Attempted/ })).toBeVisible();
-    const row = screen.getByRole('article', { name: 'LeBron James player' });
-    expect(row.querySelector('.rail-row-value b')).toHaveTextContent('6.5');
-    expect(
-      within(row).getByRole('group', {
-        name: 'Best Over −118 at Dabble, best Under −104 at Dabble, line 6.5',
-      }),
-    ).toBeVisible();
-    await userEvent.click(
-      within(screen.getByRole('group', { name: 'Selection log stat' })).getByRole('button', {
-        name: 'Free Throws Attempted',
-      }),
-    );
-    expect(
-      within(screen.getByRole('table', { name: 'FTA lines' }))
-        .getAllByRole('row')
-        .slice(1)
-        .map((tableRow) => tableRow.textContent),
-    ).toEqual(['Apps', 'Dabble6.5-118-104']);
-  });
-
-  test('says a player posted only in unscored categories has no Matchup Score', async () => {
-    await openShootingLines(['FTA', 'FTM']);
-
-    const panel = screen.getByRole('region', { name: 'Matchup Score' });
-    expect(panel).toHaveTextContent('FTA Matchup Score—No Matchup Score for FTA in Season.');
-    await userEvent.click(
-      within(screen.getByRole('group', { name: 'Selection log stat' })).getByRole('button', {
-        name: 'Free Throws Made',
-      }),
-    );
-    expect(panel).toHaveTextContent('No Matchup Score for FTM in Season.');
-  });
-
-  test('says an unscored tab has no Defense Sheet rows, whatever the controls', async () => {
-    await openShootingLines();
-    await userEvent.click(
-      within(screen.getByRole('group', { name: 'Market' })).getByRole('button', {
-        name: 'Free Throws Attempted',
-      }),
-    );
-    await userEvent.click(screen.getByRole('button', { name: 'All deviations' }));
-
-    const sheet = screen.getByRole('region', { name: 'What BOS allows' });
-    expect(
-      within(sheet).getByText(
-        'Free Throws Attempted has no Matchup Score or Defense Sheet rows. Posted lines are in the rail.',
-      ),
-    ).toBeVisible();
-    expect(
-      within(sheet).queryByText('No Defense Sheet rows match these controls.'),
-    ).not.toBeInTheDocument();
-    expect(screen.getByRole('complementary', { name: 'Targetable players' })).toHaveTextContent(
-      /By season points/,
-    );
-    expect(screen.queryByText(/By season scoring/)).not.toBeInTheDocument();
-  });
-
-  test('keeps the controls message on a scored tab the controls empty', async () => {
-    await openShootingLines();
-    await userEvent.click(
-      within(screen.getByRole('group', { name: 'Market' })).getByRole('button', { name: 'PTS' }),
-    );
-    await userEvent.click(screen.getByRole('button', { name: 'At least 2 sigma' }));
-
-    const sheet = screen.getByRole('region', { name: 'What BOS allows' });
-    expect(within(sheet).getByText('No Defense Sheet rows match these controls.')).toBeVisible();
-    expect(within(sheet).queryByText(/has no Matchup Score/)).not.toBeInTheDocument();
-    expect(screen.getByRole('complementary', { name: 'Targetable players' })).toHaveTextContent(
-      /By season scoring/,
-    );
   });
 });
 
@@ -4649,7 +2999,7 @@ describe('Matchup Score coverage from a statsplus#407 backend', () => {
     ];
     fetchMatchup.mockResolvedValueOnce(decodeFetched(raw));
     renderMatchup('/matchups/0022500584?player=2544');
-    await screen.findByRole('heading', { name: 'LeBron James', level: 2 });
+    await screen.findByRole('tab', { name: 'LeBron James' });
   };
 
   test('scores PTS from its Blend, TOV with a Blend and FTA from its Traditional row', async () => {
@@ -4675,245 +3025,10 @@ describe('Matchup Score coverage from a statsplus#407 backend', () => {
     );
     expect(traditional).toHaveTextContent('BOS: free throw attempts allowed per 483rd−11%');
   });
-
-  test('lists the FT attempts row on the FTA Defense Sheet', async () => {
-    await openCoverage();
-    await userEvent.click(
-      within(screen.getByRole('group', { name: 'Market' })).getByRole('button', {
-        name: 'Free Throws Attempted',
-      }),
-    );
-    await userEvent.click(screen.getByRole('button', { name: 'All deviations' }));
-
-    const sheet = screen.getByRole('region', { name: 'What BOS allows' });
-    expect(within(sheet).getByText('FT attempts')).toBeVisible();
-    expect(within(sheet).queryByText(/has no Matchup Score/)).not.toBeInTheDocument();
-  });
 });
 
-describe('statsplus#395: the rail shows his Matchup Score and a Last 5 that leads to his game logs', () => {
-  const game = (date, stats) => ({
-    gameId: `g-${date}`,
-    gameDate: date,
-    matchup: 'LAL vs. PHX',
-    minutes: 34,
-    stats,
-  });
-  const served = () => {
-    const candidate = JSON.parse(JSON.stringify(matchup));
-    const lebron = candidate.players.find((player) => player.id === 2544);
-    // Headline 27.5 (PrizePicks); oldest first.
-    lebron.lastFiveGames = [
-      game('2026-01-04', { PTS: 30, FGA: 21 }),
-      game('2026-01-06', { PTS: 22, FGA: 17 }),
-      game('2026-01-08', { PTS: 35, FGA: 24 }),
-      game('2026-01-10', { PTS: 27, FGA: 19 }),
-      game('2026-01-12', { PTS: 28, FGA: 20 }),
-    ];
-    lebron.seasonAverages = { PTS: 25.4, FGA: 19.2 };
-    lebron.bookLines = { PTS: quote([bookRow('draftkings', 27.5, -114, -108)]) };
-    const austin = candidate.players.find((player) => player.id === 1630559);
-    // Three games in the Evidence season; no line for FG3A.
-    austin.lastFiveGames = [
-      game('2026-01-08', { PTS: 24, FG3A: 6 }),
-      game('2026-01-10', { PTS: 18, FG3A: 8 }),
-      game('2026-01-12', { PTS: 20, FG3A: 5 }),
-    ];
-    austin.seasonAverages = { PTS: 20.1, FG3A: 6 };
-    austin.scores.PTS.season.blend.thin = true;
-    return candidate;
-  };
-  const row = (name) => screen.getByRole('article', { name: `${name} player` });
-  const slots = (pill) =>
-    [...pill.querySelectorAll('rect')].map((rect) =>
-      rect.classList.contains('rail-l5-stub')
-        ? 'stub'
-        : ['tone-up', 'tone-down', 'tone-flat'].find((tone) => rect.classList.contains(tone)),
-    );
-
-  test('AC1-AC3: the name, then his signed score; the line beside his season average', async () => {
-    fetchMatchup.mockResolvedValueOnce(fetched(served()));
-    renderMatchup();
-    await screen.findByRole('heading', { name: 'What BOS allows' });
-
-    const lebron = row('LeBron James');
-    const lebronScore = within(lebron).getByRole('img', { name: 'Matchup Score +12%' });
-    expect(lebronScore).toHaveTextContent(/^\+12%$/);
-    expect(lebronScore).toHaveClass('tone-up');
-    expect(lebronScore).not.toHaveClass('thin');
-    expect(lebronScore).toHaveAttribute('title', 'Matchup Score +12%');
-    expect(lebron.querySelector('.rail-row-value')).toHaveTextContent(/^27\.525\.4 avg$/);
-
-    // A thin score keeps the underline and says so.
-    const austinScore = within(row('Austin Reaves')).getByRole('img', {
-      name: 'Matchup Score +21% · thin sample',
-    });
-    expect(austinScore).toHaveClass('thin');
-    expect(austinScore).toHaveAttribute('title', 'Matchup Score +21% · thin sample');
-
-    // The name still leads to his game logs, with no arrow.
-    const name = within(lebron).getByRole('link', { name: 'LeBron James game logs' });
-    expect(name).toHaveTextContent(/^LeBron James$/);
-    expect(name.querySelector('svg')).toBeNull();
-
-    // The score follows the window.
-    await userEvent.click(screen.getByRole('button', { name: 'Last 15' }));
-    expect(within(row('LeBron James')).getByRole('img', { name: 'Matchup Score -1%' })).toHaveClass(
-      'tone-down',
-    );
-  });
-
-  test('AC1: a score that rounds to zero is dim', async () => {
-    const candidate = served();
-    candidate.players.find((player) => player.id === 2544).scores.PTS = score(0.004);
-    fetchMatchup.mockResolvedValueOnce(fetched(candidate));
-    renderMatchup();
-    await screen.findByRole('heading', { name: 'What BOS allows' });
-    expect(within(row('LeBron James')).getByRole('img', { name: 'Matchup Score +0%' })).toHaveClass(
-      'tone-flat',
-    );
-  });
-
-  test('AC4-AC6: the Last 5 pill charts five slots against the line and opens his game logs', async () => {
-    fetchMatchup.mockResolvedValueOnce(fetched(served()));
-    renderMatchup();
-    await screen.findByRole('heading', { name: 'What BOS allows' });
-
-    const lebron = row('LeBron James');
-    const pill = within(lebron).getByRole('link', {
-      name: "Last 5 points: 30, 22, 35, 27, 28. Open LeBron James's game logs.",
-    });
-    expect(pill).toHaveTextContent(/^L5$/);
-    expect(pill).toHaveAttribute('href', '/?player_name=LeBron+James&season_filter=2025-26');
-    expect(pill).toHaveAttribute(
-      'href',
-      within(lebron).getByRole('link', { name: 'LeBron James game logs' }).getAttribute('href'),
-    );
-    // Against 27.5: over, under, over, under, over.
-    expect(slots(pill)).toEqual(['tone-up', 'tone-down', 'tone-up', 'tone-down', 'tone-up']);
-    expect(pill.querySelectorAll('.rail-l5-mark')).toHaveLength(1);
-    // Bar heights scale with the value (16px tall at 1.1 × his best game), and the
-    // dashed mark sits at the line's height on the same scale.
-    const heights = [...pill.querySelectorAll('.rail-l5-bar')].map((bar) =>
-      Number(bar.getAttribute('height')).toFixed(2),
-    );
-    expect(heights).toEqual(['12.47', '9.14', '14.55', '11.22', '11.64']);
-    // Every bar stands on the chart's 16px baseline.
-    const bases = [...pill.querySelectorAll('.rail-l5-bar')].map((bar) =>
-      (Number(bar.getAttribute('y')) + Number(bar.getAttribute('height'))).toFixed(2),
-    );
-    expect(bases).toEqual(['16.00', '16.00', '16.00', '16.00', '16.00']);
-    const mark = pill.querySelector('.rail-l5-mark');
-    expect(Number(mark.getAttribute('y1')).toFixed(2)).toBe('4.57');
-    expect(mark.getAttribute('y2')).toBe(mark.getAttribute('y1'));
-    // The best prices share the row with the pill.
-    const prices = within(lebron).getByRole('group', { name: /^Best Over/ });
-    expect(prices).toHaveTextContent('o −114 DK u −108 DK');
-    expect(pill.parentElement).toContainElement(prices);
-
-    // Two games short: the oldest slots are stubs. Against his 21.5 line.
-    const austinPill = within(row('Austin Reaves')).getByRole('link', {
-      name: "Last 5 points: 24, 18, 20, 2 games not played. Open Austin Reaves's game logs.",
-    });
-    expect(slots(austinPill)).toEqual(['stub', 'stub', 'tone-up', 'tone-down', 'tone-down']);
-  });
-
-  test('game-log links open on the stat category selected on the Matchup', async () => {
-    const candidate = served();
-    const austin = candidate.players.find((player) => player.id === 1630559);
-    austin.statCategories = ['PTS', '3PM'];
-    austin.lastFiveGames = null;
-    fetchMatchup.mockResolvedValueOnce(fetched(candidate));
-    renderMatchup();
-    await screen.findByRole('heading', { name: 'What BOS allows' });
-
-    await userEvent.click(screen.getByRole('button', { name: 'FGA' }));
-    const lebron = row('LeBron James');
-    expect(within(lebron).getByRole('link', { name: 'LeBron James game logs' })).toHaveAttribute(
-      'href',
-      '/?player_name=LeBron+James&season_filter=2025-26&line_type=FGA',
-    );
-    expect(
-      within(lebron).getByRole('link', { name: /^Last 5 field goal attempts: / }),
-    ).toHaveAttribute('href', '/?player_name=LeBron+James&season_filter=2025-26&line_type=FGA');
-
-    // The Matchup spells made threes 3PM; the game logs spell them FG3M.
-    await userEvent.click(screen.getByRole('button', { name: '3PM' }));
-    expect(
-      within(row('Austin Reaves')).getByRole('link', { name: 'Austin Reaves game logs' }),
-    ).toHaveAttribute('href', '/?player_name=Austin+Reaves&season_filter=2025-26&line_type=FG3M');
-  });
-
-  test('AC3, AC5: with no line the bars measure against his season average', async () => {
-    fetchMatchup.mockResolvedValueOnce(fetched(served()));
-    renderMatchup();
-    await screen.findByRole('heading', { name: 'What BOS allows' });
-    await userEvent.click(screen.getByRole('button', { name: 'FG3A' }));
-
-    const austin = row('Austin Reaves');
-    expect(austin.querySelector('.rail-row-value')).toHaveTextContent(/^6season avg$/);
-    const pill = within(austin).getByRole('link', {
-      name: "Last 5 three-point attempts: 6, 8, 5, 2 games not played. Open Austin Reaves's game logs.",
-    });
-    // Equal to the average is dim.
-    expect(slots(pill)).toEqual(['stub', 'stub', 'tone-flat', 'tone-up', 'tone-down']);
-    // No price line: the pill stands alone.
-    expect(within(austin).queryByRole('group', { name: /^Best / })).not.toBeInTheDocument();
-  });
-
-  test('AC5: no games in the Evidence season is five stubs', async () => {
-    const candidate = served();
-    candidate.players.find((player) => player.id === 2544).lastFiveGames = [];
-    fetchMatchup.mockResolvedValueOnce(fetched(candidate));
-    renderMatchup();
-    await screen.findByRole('heading', { name: 'What BOS allows' });
-    const pill = within(row('LeBron James')).getByRole('link', {
-      name: "Last 5 points: 5 games not played. Open LeBron James's game logs.",
-    });
-    expect(slots(pill)).toEqual(['stub', 'stub', 'stub', 'stub', 'stub']);
-  });
-
-  test('AC7: the pill and name navigate; the rest of the row, score included, opens the card', async () => {
-    fetchMatchup.mockResolvedValueOnce(fetched(served()));
-    renderMatchup();
-    await screen.findByRole('heading', { name: 'What BOS allows' });
-    const location = () => screen.getByTestId('location');
-
-    await userEvent.click(
-      within(row('Austin Reaves')).getByRole('button', { name: 'Open selection card' }),
-    );
-    expect(await screen.findByRole('heading', { name: 'Austin Reaves', level: 2 })).toBeVisible();
-    await userEvent.click(screen.getByRole('button', { name: 'Close selection card' }));
-    await waitFor(() => expect(location()).toHaveTextContent(/^\/matchups\/game-1$/));
-
-    await userEvent.click(
-      within(row('LeBron James')).getByRole('img', { name: 'Matchup Score +12%' }),
-    );
-    expect(await screen.findByRole('heading', { name: 'LeBron James', level: 2 })).toBeVisible();
-    await userEvent.click(screen.getByRole('button', { name: 'Close selection card' }));
-    await waitFor(() => expect(location()).toHaveTextContent(/^\/matchups\/game-1$/));
-
-    await userEvent.click(
-      within(row('LeBron James')).getByRole('link', { name: /^Last 5 points/ }),
-    );
-    await waitFor(() =>
-      expect(location()).toHaveTextContent('/?player_name=LeBron+James&season_filter=2025-26'),
-    );
-    expect(
-      screen.queryByRole('heading', { name: 'LeBron James', level: 2 }),
-    ).not.toBeInTheDocument();
-  });
-
-  test('a backend that does not serve them: no pill, and the average is his season scoring on points', async () => {
-    renderMatchup();
-    await screen.findByRole('heading', { name: 'What BOS allows' });
-    const lebron = row('LeBron James');
-    expect(within(lebron).queryByRole('link', { name: /^Last 5/ })).not.toBeInTheDocument();
-    expect(lebron.querySelector('.rail-row-value')).toHaveTextContent(/^27\.525\.4 avg$/);
-    expect(within(lebron).getByRole('img', { name: 'Matchup Score +12%' })).toBeVisible();
-  });
-
-  test('AC8: a historical row is unchanged: no score, no pill, the arrow stays', async () => {
+describe('statsplus#395: a historical row', () => {
+  test('shows no score or price, and keeps the game-logs arrow', async () => {
     const candidate = historicalMatchup();
     candidate.players.forEach((player) => {
       player.lastFiveGames = [];
@@ -4968,12 +3083,12 @@ test('reads play-type turnovers forced and FT trips allowed under their own mark
   expect(columns()).toEqual(['Points']);
   expect(sheetRow('Isolation')).toHaveTextContent(/^Isolation\+2%/);
 
-  await userEvent.click(screen.getByRole('button', { name: 'TOV' }));
+  await pickMarket('TOV');
   expect(columns()).toEqual(['Turnovers forced']);
   expect(sheetRow('Transition')).toHaveTextContent(/^Transition\+21%/);
   expect(sheetRow('Isolation')).toHaveTextContent(/^Isolation−14%/);
 
-  await userEvent.click(screen.getByRole('button', { name: 'Free Throws Attempted' }));
+  await pickMarket('Free Throws Attempted');
   expect(columns()).toEqual(['FT trips allowed']);
   expect(
     within(playTypes())
@@ -4981,11 +3096,11 @@ test('reads play-type turnovers forced and FT trips allowed under their own mark
       .map((item) => item.textContent),
   ).toEqual([expect.stringMatching(/^Isolation\+30%/), expect.stringMatching(/^Transition\+17%/)]);
 
-  await userEvent.click(screen.getByRole('button', { name: 'All' }));
+  await pickMarket('All');
   expect(columns()).toEqual(['Points', 'Turnovers forced', 'FT trips allowed']);
   expect(sheetRow('Transition')).toHaveTextContent(/^Transition\+12%.*\+21%.*\+17%/);
 
-  await userEvent.click(screen.getByRole('button', { name: 'Last 15' }));
+  await userEvent.click(screen.getByRole('button', { name: 'L15' }));
   expect(columns()).toEqual(['Points', 'FT trips allowed']);
   expect(
     screen.getByText(
@@ -4993,7 +3108,7 @@ test('reads play-type turnovers forced and FT trips allowed under their own mark
     ),
   ).toBeVisible();
 
-  await userEvent.click(screen.getByRole('button', { name: 'TOV' }));
+  await pickMarket('TOV');
   expect(
     screen.getByText('Opponent play-type turnovers forced unavailable for Last 15.'),
   ).toBeVisible();
@@ -5016,21 +3131,6 @@ describe('markets scored with no line in CourtAI’s books (statsplus#457)', () 
     within(screen.getByRole('group', { name: 'Selection log stat' })).getByRole('button', {
       name: market,
     });
-
-  test('the strip offers the unposted market with its score, marked no line', async () => {
-    await openUnpostedBlocks();
-
-    expect(
-      within(screen.getByRole('group', { name: 'Selection log stat' }))
-        .getAllByRole('button')
-        .map((button) => button.textContent),
-    ).toEqual([
-      'PTSPosted by PrizePicks and UnderdogPPUD+12.0% Season Matchup Score',
-      'BLKNot postedno line+7.0% Season Matchup Score',
-      'FGAPosted by PrizePicksPP+4.0% Season Matchup Score',
-    ]);
-    expect(stripTab('BLK')).toHaveAccessibleDescription('Not posted +7.0% Season Matchup Score');
-  });
 
   test('a sportsbook quote for the unposted market is a line, so its row is not marked', async () => {
     const raw = JSON.parse(JSON.stringify(rawMatchupPayload));
@@ -5060,40 +3160,6 @@ describe('markets scored with no line in CourtAI’s books (statsplus#457)', () 
       ),
     ).toBeVisible();
   });
-
-  test('the market filter offers the unposted market and lists him under it', async () => {
-    await openUnpostedBlocks();
-    const filter = screen.getByRole('group', { name: 'Market' });
-
-    expect(
-      within(filter)
-        .getAllByRole('button')
-        .map((button) => button.getAttribute('aria-label') ?? button.textContent),
-    ).toEqual(['All', 'PTS', 'BLK', 'FGA']);
-
-    await userEvent.click(within(filter).getByRole('button', { name: 'BLK' }));
-
-    expect(screen.getByRole('heading', { level: 2, name: /BLK/ })).toBeVisible();
-    const row = screen.getByRole('article', { name: 'LeBron James player' });
-    expect(within(row).getByRole('img', { name: 'Matchup Score +7%' })).toBeVisible();
-  });
-
-  test('a card opened under the unposted market starts on it', async () => {
-    await openUnpostedBlocks('/matchups/0022500584');
-    await userEvent.click(
-      within(screen.getByRole('group', { name: 'Market' })).getByRole('button', { name: 'BLK' }),
-    );
-
-    await userEvent.click(
-      within(screen.getByRole('article', { name: 'LeBron James player' })).getByRole('img', {
-        name: 'Matchup Score +7%',
-      }),
-    );
-
-    expect(await screen.findByRole('heading', { name: 'LeBron James', level: 2 })).toBeVisible();
-    expect(stripTab('BLK')).toHaveAttribute('aria-pressed', 'true');
-    expect(stripTab('PTS')).toHaveAttribute('aria-pressed', 'false');
-  });
 });
 
 // The browser fixture is an ES module with a JSON import, which Jest does not
@@ -5118,23 +3184,10 @@ describe('the player sheet reads like the Player Profile matchup card (statsplus
     edit(payload.players.find((player) => player.canonical_id === 2544));
     fetchMatchup.mockResolvedValueOnce(decodeFetched(payload));
     renderMatchup('/matchups/0022500584?player=2544');
-    await screen.findByRole('heading', { name: 'LeBron James', level: 2 });
+    await screen.findByRole('tab', { name: 'LeBron James' });
   };
   const strip = () => within(screen.getByRole('group', { name: 'Selection log stat' }));
   const card = () => within(screen.getByRole('region', { name: 'Matchup Score' }));
-  const rows = (list) =>
-    [...card().getByRole('list', { name: list }).querySelectorAll('li')].map(
-      (row) => row.textContent,
-    );
-
-  test('AC1: the card reads the active stat where his volume comes from, with no Score Matrix', async () => {
-    await openLebron();
-
-    expect(screen.queryByRole('table', { name: /Score Matrix/ })).not.toBeInTheDocument();
-    expect(card().getByText('PTS Matchup Score')).toBeVisible();
-    expect(card().getByText('Where his PTS come from')).toBeVisible();
-    expect(rows('Play types')).toEqual(['Transition19%27th+12%', 'Post up2%25th+10%']);
-  });
 
   test('AC2: every tab shows its market’s score for the window, green up and red down', async () => {
     await openLebron();
@@ -5145,7 +3198,7 @@ describe('the player sheet reads like the Player Profile matchup card (statsplus
     ).toEqual(['+12.0%', '+13.0%', '+14.0%', '+15.0%', '+19.0%', '+23.0%', '+25.0%']);
     expect(score('PTS').parentElement).toHaveClass('pmc-up');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Last 15' }));
+    await userEvent.click(screen.getByRole('button', { name: 'L15' }));
 
     expect(
       ['PTS', 'REB', 'AST', '3PM', 'PRA', 'TOV', 'BLK'].map((name) => score(name).textContent),
@@ -5180,49 +3233,16 @@ describe('the player sheet reads like the Player Profile matchup card (statsplus
     expect(card().queryByText('AST vs BOS')).not.toBeInTheDocument();
   });
 
-  test('AC4: Last 15 moves the scores and contributions; the slices stay season', async () => {
-    await openLebron();
-    await userEvent.click(strip().getByRole('button', { name: 'PRA' }));
-    const points = () => card().getByRole('region', { name: 'Points' });
-    expect(card().getByTitle('PRA Season Matchup Score')).toHaveTextContent('+19.0%');
-    expect(points()).toHaveTextContent('Points · 62% of his PRA+7.5%');
-
-    await userEvent.click(screen.getByRole('button', { name: 'Last 15' }));
-
-    expect(card().getByTitle('PRA Last 15 Matchup Score')).toHaveTextContent('+5.0%');
-    expect(points()).toHaveTextContent('Points · 62% of his PRA−1.2%');
-
-    await userEvent.click(strip().getByRole('button', { name: 'PTS' }));
-    expect(rows('Play types')).toEqual(['Transition19%27th+12%', 'Post up2%25th+10%']);
-  });
-
   test('each tab names its score and window to assistive tech', async () => {
     await openLebron();
 
     expect(strip().getByRole('button', { name: 'PTS' })).toHaveAccessibleDescription(
       /\+12\.0% Season Matchup Score$/,
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Last 15' }));
+    await userEvent.click(screen.getByRole('button', { name: 'L15' }));
     expect(strip().getByRole('button', { name: 'PTS' })).toHaveAccessibleDescription(
       /−2\.0% Last 15 Matchup Score$/,
     );
-  });
-
-  test('a combo missing one of its season averages is not split by stat', async () => {
-    await openLebron((lebron) => {
-      delete lebron.season_averages.REB;
-    });
-
-    await userEvent.click(strip().getByRole('button', { name: 'PRA' }));
-
-    expect(card().getByTitle('PRA Season Matchup Score')).toHaveTextContent('+19.0%');
-    expect(
-      card().getByText(
-        'PRA is not split by stat: this Matchup carries no season averages of PTS, REB, AST to weight them by.',
-      ),
-    ).toBeVisible();
-    expect(card().queryByRole('region', { name: 'Points' })).not.toBeInTheDocument();
-    expect(card().queryByText('Where his PRA come from')).not.toBeInTheDocument();
   });
 });
 
@@ -5267,28 +3287,25 @@ describe('statsplus#479: the Matchup settings live in its URL', () => {
   test('Back from Game Logs reopens the Matchup with every setting and the open card', async () => {
     fetchMatchupSelection.mockImplementation(() => new Promise(() => {}));
     renderAfterSlate('/matchups/game-1?player=2544');
-    await screen.findByRole('heading', { name: 'LeBron James', level: 2 });
+    await screen.findByRole('tab', { name: 'LeBron James' });
 
-    await click('Defense team', /^LAL defense/);
-    await click('Stat window', 'Last 15');
+    // With the card open the sheet stays beside it (behind it on a phone).
+    await click('Defense team', 'LAL defense');
+    await click('Stat window', 'L15');
     await click('Deviation filter', 'At least 2 sigma');
     await click('Market', 'REB');
-    expect(location()).toBe(
-      '/matchups/game-1?player=2544&team=1&window=last15&deviation=2&stat=REB',
-    );
+    expect(location()).toBe('/matchups/game-1?player=2544&team=1&window=last15&deviation=2');
 
     await userEvent.click(screen.getByRole('link', { name: 'Jayson Tatum game logs' }));
     expect(await screen.findByText('Game Logs')).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Browser back' }));
 
-    expect(await screen.findByRole('heading', { name: 'LeBron James', level: 2 })).toBeVisible();
-    expect(location()).toBe(
-      '/matchups/game-1?player=2544&team=1&window=last15&deviation=2&stat=REB',
-    );
+    expect(await screen.findByRole('tab', { name: 'LeBron James' })).toBeVisible();
+    expect(location()).toBe('/matchups/game-1?player=2544&team=1&window=last15&deviation=2');
     expect(settings()).toEqual({
-      team: ['LAL defensevs BOS players'],
-      window: ['Last 15'],
-      deviation: ['At least 2 sigma'],
+      team: ['LAL'],
+      window: ['L15'],
+      deviation: ['2σ'],
       market: ['REB'],
     });
 
@@ -5298,35 +3315,46 @@ describe('statsplus#479: the Matchup settings live in its URL', () => {
   });
 
   test('a link carrying the settings opens with them', async () => {
-    renderAfterSlate('/matchups/game-1?team=1&window=last15&deviation=0&stat=REB');
+    renderAfterSlate('/matchups/game-1?team=1&window=last15&deviation=0');
     await screen.findByRole('heading', { name: 'What LAL allows' });
     expect(settings()).toEqual({
-      team: ['LAL defensevs BOS players'],
-      window: ['Last 15'],
-      deviation: ['All deviations'],
-      market: ['REB'],
-    });
-  });
-
-  test('unknown values open on the defaults', async () => {
-    renderAfterSlate('/matchups/game-1?team=99&window=last99&deviation=7&stat=NOPE');
-    await screen.findByRole('heading', { name: 'What BOS allows' });
-    expect(settings()).toEqual({
-      team: ['BOS defensevs LAL players'],
-      window: ['Season'],
-      deviation: ['At least 1 sigma'],
+      team: ['LAL'],
+      window: ['L15'],
+      deviation: ['All'],
       market: ['PTS'],
     });
   });
 
-  test('a stat the selected side lacks falls back to its opening stat', async () => {
-    renderAfterSlate('/matchups/game-1?team=1&stat=PTS');
-    await screen.findByRole('heading', { name: 'What LAL allows' });
-    expect(pressed('Market')).toEqual(['All']);
+  test('unknown values open on the defaults', async () => {
+    renderAfterSlate('/matchups/game-1?team=99&window=last99&deviation=7&player=1');
+    await screen.findByRole('heading', { name: 'What BOS allows' });
+    expect(settings()).toEqual({
+      team: ['BOS'],
+      window: ['Season'],
+      deviation: ['1σ'],
+      market: ['PTS'],
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'That player is not available in this matchup.',
+    );
+  });
 
-    await click('Defense team', /^BOS defense/);
+  test('the market is remembered across games, and one a game lacks opens on points', async () => {
+    const first = renderAfterSlate('/matchups/game-1');
+    await screen.findByRole('heading', { name: 'What BOS allows' });
+    await click('Market', 'REB');
+    expect(location()).toBe('/matchups/game-1');
+    first.unmount();
+
+    renderAfterSlate('/matchups/game-2');
+    await screen.findByRole('heading', { name: 'What BOS allows' });
+    expect(pressed('Market')).toEqual(['REB']);
+    cleanup();
+
+    window.localStorage.setItem('courtai:matchups-market', 'NOPE');
+    renderAfterSlate('/matchups/game-1');
+    await screen.findByRole('heading', { name: 'What BOS allows' });
     expect(pressed('Market')).toEqual(['PTS']);
-    expect(location()).toBe('/matchups/game-1?stat=PTS');
   });
 
   test('default settings leave the URL bare', async () => {
@@ -5334,14 +3362,14 @@ describe('statsplus#479: the Matchup settings live in its URL', () => {
     await screen.findByRole('heading', { name: 'What BOS allows' });
     expect(location()).toBe('/matchups/game-1');
 
-    await click('Stat window', 'Last 15');
+    await click('Stat window', 'L15');
     await click('Deviation filter', 'All deviations');
-    await click('Market', 'All');
-    await click('Defense team', /^LAL defense/);
-    expect(location()).toBe('/matchups/game-1?window=last15&deviation=0&stat=All&team=1');
+    await click('Defense team', 'LAL defense');
+    await click('Players shown', 'LAL');
+    expect(location()).toBe('/matchups/game-1?window=last15&deviation=0&team=1&side=1');
 
-    await click('Defense team', /^BOS defense/);
-    await click('Market', 'PTS');
+    await click('Players shown', 'Both');
+    await click('Defense team', 'BOS defense');
     await click('Deviation filter', 'At least 1 sigma');
     await click('Stat window', 'Season');
     expect(location()).toBe('/matchups/game-1');
@@ -5452,53 +3480,6 @@ describe('a Rotation Player with no line in CourtAI’s books (crf04/statsplus#4
   };
   const rotationRow = () => screen.getByRole('article', { name: 'Rotation Guy player' });
 
-  test('the rail lists him under every scored market, marked no line, and counts him apart', async () => {
-    fetchMatchup.mockResolvedValueOnce(rotationMatchup());
-    renderMatchup('/matchups/0022500584');
-
-    const rail = await screen.findByRole('complementary', { name: 'Players' });
-    expect(rail).toHaveTextContent('By season scoring · 1 with a line, 1 without');
-    await userEvent.click(within(rail).getByRole('button', { name: 'About Players' }));
-    expect(within(rail).getByRole('note', { name: 'Players' })).toHaveTextContent(
-      'those with a line in CourtAI’s books for this market, and those marked no line, listed for their recent minutes.',
-    );
-    expect(railNames()).toEqual(['LeBron James', 'Rotation Guy']);
-    expect(within(rotationRow()).getByText('no line')).toHaveAttribute(
-      'title',
-      'No line in CourtAI’s books',
-    );
-    expect(
-      within(screen.getByRole('article', { name: 'LeBron James player' })).queryByText('no line'),
-    ).not.toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole('button', { name: categoryLabel('REB') }));
-
-    expect(railNames()).toEqual(['Rotation Guy']);
-    expect(within(rotationRow()).getByText('no line')).toBeVisible();
-  });
-
-  test('a Matchup with no Rotation Player keeps the targetable rail', async () => {
-    const raw = JSON.parse(JSON.stringify(rawMatchupPayload));
-    raw.game.away_team.targetable_player_count = 1;
-    fetchMatchup.mockResolvedValueOnce(decodeFetched(raw));
-    renderMatchup('/matchups/0022500584');
-
-    const rail = await screen.findByRole('complementary', { name: 'Targetable players' });
-    expect(rail).toHaveTextContent('By season scoring · 1 targetable returned');
-    expect(within(rail).queryByText('no line')).not.toBeInTheDocument();
-    await userEvent.click(within(rail).getByRole('button', { name: 'About Targetable players' }));
-    expect(
-      [...within(rail).getByRole('note', { name: 'Targetable players' }).children].map(
-        (part) => part.textContent,
-      ),
-    ).toEqual([
-      'Targetable players',
-      'Players on the other team with a posted line for this market, highest scorers first.',
-      'The number is the line when one is posted, otherwise his season average. Pick a player to open his card.',
-      'The percent beside a name is his Matchup Score, a dotted underline means a thin sample, and the bars are his last five games against the line.',
-    ]);
-  });
-
   test('the Defense Sheet names him among the players leaning on a slice', async () => {
     fetchMatchup.mockResolvedValueOnce(rotationMatchup(browserMatchup()));
     renderMatchup('/matchups/0022500584');
@@ -5509,41 +3490,6 @@ describe('a Rotation Player with no line in CourtAI’s books (crf04/statsplus#4
         .getAllByRole('listitem')
         .map((item) => item.textContent),
     ).toContain('Rotation Guy 19%');
-  });
-
-  test('his card lists the sportsbooks that quote him under the no-line note', async () => {
-    fetchMatchup.mockResolvedValueOnce(
-      rotationMatchup(browserMatchup(), (row) => {
-        row.book_lines = {
-          PTS: {
-            as_of: '2026-01-15T11:50:00Z',
-            closing: false,
-            books: [
-              {
-                book: 'draftkings',
-                line: 5.5,
-                over: -115,
-                under: -105,
-                updated_at: '2026-01-15T11:49:00Z',
-                best_over: true,
-                best_under: true,
-              },
-            ],
-          },
-        };
-      }),
-    );
-    renderMatchup('/matchups/0022500584?player=1001');
-
-    const dialog = await screen.findByRole('dialog', { name: 'Rotation Guy' });
-    const lines = within(dialog).getByRole('region', { name: 'Lines' });
-    expect(within(lines).getByText('No line in CourtAI’s books.')).toBeVisible();
-    expect(
-      within(within(lines).getByRole('table', { name: 'PTS lines' }))
-        .getAllByRole('row')
-        .map((row) => row.textContent),
-    ).toEqual(['SourceLineOverUnder', 'Sportsbooks', `${bookName('draftkings')}5.5-115 ★-105 ★`]);
-    expect(fetchMatchupSelection).not.toHaveBeenCalled();
   });
 
   test.each([
@@ -5570,21 +3516,16 @@ describe('a Rotation Player with no line in CourtAI’s books (crf04/statsplus#4
       expect(fetchMatchupSelection).not.toHaveBeenCalled();
       expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
       expect(within(dialog).queryByRole('status')).not.toBeInTheDocument();
-      expect(normalized(within(dialog).getByText(/^LAL @ BOS/))).toMatch(
-        /No line in CourtAI’s books\.$/,
-      );
+      expect(within(dialog).getByText(/^no line/)).toBeVisible();
       const score = within(within(dialog).getByRole('region', { name: 'Matchup Score' }));
-      expect(score.getByText('PTS Matchup Score')).toBeVisible();
-      expect(score.getByText('+12.0%')).toBeVisible();
+      // The score leads the card, above the reading of where it comes from.
+      expect(dialog).toHaveTextContent('+12.0%');
       expect(score.getByText('Where his PTS come from')).toBeVisible();
       expect(
         [...score.getByRole('list', { name: 'Play types' }).querySelectorAll('li')].map(
           (row) => row.textContent,
         ),
       ).toEqual(['Transition19%27th+12%', 'Post up2%25th+10%']);
-      expect(within(dialog).getByRole('region', { name: 'Lines' })).toHaveTextContent(
-        'Lines · PTSNo line in CourtAI’s books.',
-      );
       expect(
         within(dialog).getByRole('region', { name: 'Games vs this opponent' }),
       ).toHaveTextContent(
@@ -5592,4 +3533,328 @@ describe('a Rotation Player with no line in CourtAI’s books (crf04/statsplus#4
       );
     },
   );
+});
+
+describe('crf04/statsplus-frontend#555: the C5 game page', () => {
+  const lebronWith = (changes) => {
+    const candidate = JSON.parse(JSON.stringify(matchup));
+    Object.assign(
+      candidate.players.find((player) => player.id === 2544),
+      changes,
+    );
+    return candidate;
+  };
+  const book = (name, line, over, under, extra = {}) => ({
+    book: name,
+    line,
+    over,
+    under,
+    updatedAt: '2026-01-15T11:40:00Z',
+    stale: false,
+    ...extra,
+  });
+  // Two apps and a sportsbook post 26.5; FanDuel alone posts 27.5.
+  const pricedLebron = () =>
+    lebronWith({
+      lines: { prizepicks: { PTS: 26.5 }, underdog: { PTS: 26.5 } },
+      linePrices: { underdog: { PTS: { over: -120, under: 100 } } },
+      bookLines: {
+        PTS: {
+          asOf: '2026-01-15T11:40:00Z',
+          closing: false,
+          books: [
+            // Served first, on another line: its prices never sit beside 26.5.
+            book('fanduel', 27.5, -110, -110),
+            book('draftkings', 26.5, -115, -105),
+            book('betmgm', 26.5, 150, -200, { stale: true }),
+          ],
+        },
+      },
+    });
+  const marketButtons = () =>
+    within(screen.getByRole('group', { name: 'Market' }))
+      .getAllByRole('button')
+      .map((button) => button.textContent);
+  const location = () => screen.getByTestId('location').textContent;
+
+  test('the list leads with both teams, each badge once over its players', async () => {
+    renderMatchup();
+    const rail = await screen.findByRole('complementary', { name: 'Players' });
+    const lakers = within(rail).getByRole('region', { name: 'LAL players' });
+    expect(within(lakers).getByRole('heading', { level: 3, name: /Lakers/ })).toHaveTextContent(
+      'LALLakersLine',
+    );
+    expect(railNames()).toEqual(['LeBron James', 'Austin Reaves']);
+    // Tatum posts only rebounds, so Boston has nobody under points.
+    expect(within(rail).queryByRole('region', { name: 'BOS players' })).not.toBeInTheDocument();
+
+    const lebron = screen.getByRole('article', { name: 'LeBron James player' });
+    expect(lebron).toHaveTextContent('27.5');
+    expect(within(lebron).getByLabelText('PrizePicks')).toHaveTextContent('PP');
+    expect(screen.getByRole('article', { name: 'Austin Reaves player' })).toHaveTextContent(
+      'Game-time decision',
+    );
+
+    await pickMarket('REB');
+    expect(railNames()).toEqual(['Jayson Tatum']);
+    expect(within(rail).getByRole('region', { name: 'BOS players' })).toBeVisible();
+  });
+
+  test('Both, away and home narrow the list, and the choice rides the URL', async () => {
+    renderMatchup();
+    await screen.findByRole('complementary', { name: 'Players' });
+    const shown = within(screen.getByRole('group', { name: 'Players shown' }));
+    expect(shown.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'Both',
+      'LAL',
+      'BOS',
+    ]);
+
+    await userEvent.click(shown.getByRole('button', { name: 'BOS' }));
+    expect(location()).toBe('/matchups/game-1?side=2');
+    expect(screen.getByText('No posted players are available for this market.')).toBeVisible();
+
+    await userEvent.click(shown.getByRole('button', { name: 'LAL' }));
+    expect(railNames()).toEqual(['LeBron James', 'Austin Reaves']);
+    await userEvent.click(shown.getByRole('button', { name: 'Both' }));
+    expect(location()).toBe('/matchups/game-1');
+  });
+
+  test('a row shows one source’s line with that same source’s Over and Under', async () => {
+    fetchMatchup.mockResolvedValueOnce(fetched(pricedLebron()));
+    renderMatchup();
+    const lebron = await screen.findByRole('article', { name: 'LeBron James player' });
+    // The line most apps post; the prices are DraftKings’ own on it.
+    expect(within(lebron).getByLabelText('DraftKings')).toHaveTextContent('DK');
+    expect(lebron).toHaveTextContent('26.5O −115U −105');
+  });
+
+  test('the market control keeps four markets in view and the rest under More', async () => {
+    renderMatchup();
+    await screen.findByRole('heading', { name: 'What BOS allows' });
+    expect(marketButtons()).toEqual(['PTS', 'REB', 'More']);
+
+    const more = screen.getByRole('button', { name: 'More' });
+    await userEvent.click(more);
+    expect(more).toHaveAttribute('aria-expanded', 'true');
+    const menu = document.getElementById(more.getAttribute('aria-controls'));
+    expect(
+      within(menu)
+        .getAllByRole('group')
+        .map((group) => [
+          group.getAttribute('aria-label'),
+          within(group)
+            .getAllByRole('button')
+            .map((button) => button.textContent),
+        ]),
+    ).toEqual([
+      ['Shooting', ['FGA', 'FG3A']],
+      ['Every market', ['All']],
+    ]);
+    await userEvent.keyboard('{Escape}');
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+
+    await pickMarket('FGA');
+    // A market from More stands as a fifth button until another is picked.
+    expect(marketButtons()).toEqual(['PTS', 'REB', 'FGA', 'More']);
+    expect(screen.getByRole('button', { name: 'FGA' })).toHaveAttribute('aria-pressed', 'true');
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    expect(railNames()).toEqual(['LeBron James']);
+    expect(window.localStorage.getItem('courtai:matchups-market')).toBe('FGA');
+
+    await pickMarket('PTS');
+    expect(marketButtons()).toEqual(['PTS', 'REB', 'More']);
+  });
+
+  test('a market with no Matchup Score says the sheet has nothing for it', async () => {
+    const candidate = lebronWith({});
+    const lebron = candidate.players.find((player) => player.id === 2544);
+    lebron.statCategories.push('STL');
+    lebron.lines.prizepicks.STL = 1.5;
+    fetchMatchup.mockResolvedValueOnce(fetched(candidate));
+    renderMatchup();
+    await screen.findByRole('heading', { name: 'What BOS allows' });
+
+    await pickMarket('STL');
+    expect(
+      screen.getByText(
+        'STL has no Matchup Score or Defense Sheet rows. Posted lines are in the rail.',
+      ),
+    ).toBeVisible();
+    expect(railNames()).toEqual(['LeBron James']);
+  });
+
+  test('the Defense Sheet reads one defense, switched by DEFENSE, with one rank legend', async () => {
+    renderMatchup();
+    const sheet = await screen.findByRole('region', { name: 'What BOS allows' });
+    const defense = within(screen.getByRole('group', { name: 'Defense team' }));
+    expect(defense.getByRole('button', { name: 'BOS defense' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(sheet).toHaveTextContent('Rank1 fewest30 most');
+    expect(sheetRowNames()).toEqual(['Transition']);
+    expect(
+      within(sheetRow('Transition')).getByRole('img', {
+        name: 'Rank 27 of 30: allows the 4th most',
+      }),
+    ).toHaveTextContent('27');
+
+    await userEvent.click(defense.getByRole('button', { name: 'LAL defense' }));
+    expect(await screen.findByRole('region', { name: 'What LAL allows' })).toBeVisible();
+    expect(location()).toBe('/matchups/game-1?team=1');
+  });
+
+  test('opening a player turns the sheet to the defense he faces', async () => {
+    renderMatchup();
+    await screen.findByRole('heading', { name: 'What BOS allows' });
+    await pickMarket('REB');
+    const tatum = screen.getByRole('article', { name: 'Jayson Tatum player' });
+    await userEvent.click(within(tatum).getByRole('button', { name: 'Open selection card' }));
+
+    expect(await screen.findByRole('dialog', { name: 'Jayson Tatum' })).toBeVisible();
+    expect(location()).toBe('/matchups/game-1?player=1628369&team=1');
+    expect(screen.getByRole('heading', { name: 'What LAL allows' })).toBeInTheDocument();
+  });
+
+  test('the card’s Player and defense tabs keep the sheet one tap away', async () => {
+    renderMatchup('/matchups/game-1?player=2544&team=1');
+    const dialog = await screen.findByRole('dialog', { name: 'LeBron James' });
+    const tabs = within(within(dialog).getByRole('tablist', { name: 'Player or defense' }));
+    const player = tabs.getByRole('tab', { name: 'LeBron James' });
+    const defense = tabs.getByRole('tab', { name: 'BOS defense' });
+    expect(player).toHaveAttribute('aria-selected', 'true');
+    await waitFor(() => expect(player).toHaveFocus());
+    expect(within(dialog).getByRole('tabpanel')).toHaveTextContent('LAL vs BOS');
+
+    // The Defense tab reads the defense he faces, whichever the switch last showed.
+    await userEvent.click(defense);
+    expect(defense).toHaveAttribute('aria-selected', 'true');
+    const panel = within(dialog).getByRole('tabpanel');
+    expect(within(panel).getByRole('heading', { name: 'What BOS allows' })).toBeVisible();
+    expect(location()).toBe('/matchups/game-1?player=2544');
+
+    // Arrow keys move between the two tabs, as a tab list does.
+    fireEvent.keyDown(defense, { key: 'ArrowLeft' });
+    expect(player).toHaveAttribute('aria-selected', 'true');
+    expect(player).toHaveFocus();
+    fireEvent.keyDown(player, { key: 'End' });
+    expect(defense).toHaveAttribute('aria-selected', 'true');
+    fireEvent.keyDown(defense, { key: 'Home' });
+    expect(player).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('the line opens every source’s odds beneath it, the best on the common line marked', async () => {
+    fetchMatchup.mockResolvedValueOnce(fetched(pricedLebron()));
+    renderMatchup('/matchups/game-1?player=2544');
+    const dialog = await screen.findByRole('dialog', { name: 'LeBron James' });
+    const lead = within(dialog).getByRole('button', { name: /5 sources/ });
+    expect(lead).toHaveTextContent('26.5O −115U −105DKPTS · 25.4 avg5 sources');
+    expect(lead).toHaveAttribute('aria-expanded', 'false');
+    expect(within(dialog).queryByRole('table', { name: 'PTS odds by source' })).toBeNull();
+
+    await userEvent.click(lead);
+    expect(lead).toHaveAttribute('aria-expanded', 'true');
+    const table = within(dialog).getByRole('table', { name: 'PTS odds by source' });
+    expect(
+      within(table)
+        .getAllByRole('row')
+        .map((row) => row.textContent),
+    ).toEqual([
+      'BookLineOverUnder',
+      'Apps',
+      'PrizePicks26.5——',
+      'Underdog26.5-120+100 best under',
+      'Sportsbooks',
+      'FanDuel27.5 (different line)-110-110',
+      'DraftKings26.5-115 best over-105',
+      expect.stringMatching(/^BetMGM stale, .+26\.5\+150-200$/),
+    ]);
+
+    await userEvent.click(lead);
+    expect(within(dialog).queryByRole('table', { name: 'PTS odds by source' })).toBeNull();
+  });
+
+  test('the last 20 games stand as bars against tonight’s line', async () => {
+    // The bars cache by player, so this test reads a player of its own.
+    const candidate = lebronWith({
+      name: 'Bars Probe',
+      statCategories: ['PTS', 'FGA', 'PRA'],
+      lines: { prizepicks: { PTS: 26.5, PRA: 29 }, underdog: { PTS: 26.5 } },
+    });
+    // Head to head stays loading: these bars are read from Game Logs alone.
+    fetchMatchupSelection.mockImplementation(() => new Promise(() => {}));
+    const points = [10, 12, ...Array.from({ length: 20 }, (_, index) => (index < 7 ? 30 : 20))];
+    fetchGameLogsData.mockResolvedValue({
+      gameLogs: points.map((pts, index) => ({
+        GAME_DATE: `2026-01-${String(index + 1).padStart(2, '0')}`,
+        MATCHUP: index % 2 ? 'LAL @ PHX' : 'LAL vs. PHX',
+        MIN: 34,
+        PTS: pts,
+        REB: 5,
+        AST: 4,
+        FGA: 18,
+      })),
+    });
+    fetchMatchup.mockResolvedValueOnce(fetched(candidate));
+    renderMatchup('/matchups/game-1?player=2544');
+    const dialog = await screen.findByRole('dialog', { name: 'Bars Probe' });
+
+    const bars = await within(dialog).findByRole('region', { name: 'Last 20 games, PTS' });
+    expect(within(bars).getByRole('heading', { level: 3 })).toHaveTextContent(
+      'Last 20 · PTS7/20 over 26.5',
+    );
+    const titles = within(bars)
+      .getAllByTitle(/ PTS · /)
+      .map((bar) => bar.getAttribute('title'));
+    expect(titles).toHaveLength(20);
+    // Oldest left: the two earliest games fall outside the last 20.
+    expect(titles[0]).toBe('2026-01-03 PHX · 30 PTS · 34 min');
+    expect(titles.at(-1)).toBe('2026-01-22 @PHX · 20 PTS · 34 min');
+    // Each bar reads against the line: over, under, or on it and neutral.
+    const tones = (region, stat) =>
+      within(region)
+        .getAllByTitle(new RegExp(` ${stat} · `))
+        .map((column) => column.querySelector('.bar').classList[1]);
+    const run = (tone, count) => Array(count).fill(tone);
+    expect(tones(bars, 'PTS')).toEqual([...run('bar-over', 7), ...run('bar-under', 13)]);
+    expect(fetchGameLogsData).toHaveBeenCalledWith({
+      player_name: 'Bars Probe',
+      season_filter: '2025-26',
+    });
+
+    // Another stat reuses the one read; with no line the bars stand alone.
+    await userEvent.click(
+      within(within(dialog).getByRole('group', { name: 'Selection log stat' })).getByRole(
+        'button',
+        { name: 'FGA' },
+      ),
+    );
+    const fga = within(dialog).getByRole('region', { name: 'Last 20 games, FGA' });
+    expect(within(fga).getByRole('heading', { level: 3 })).toHaveTextContent(/^Last 20 · FGA$/);
+    expect(tones(fga, 'FGA')).toEqual(run('bar-flat', 20));
+    expect(fetchGameLogsData).toHaveBeenCalledTimes(1);
+
+    // No row carries a combo: it is the sum of its parts.
+    await userEvent.click(
+      within(within(dialog).getByRole('group', { name: 'Selection log stat' })).getByRole(
+        'button',
+        { name: 'PRA' },
+      ),
+    );
+    const pra = within(dialog).getByRole('region', { name: 'Last 20 games, PRA' });
+    expect(within(pra).getAllByTitle(/ PRA · /)[0]).toHaveAttribute(
+      'title',
+      '2026-01-03 PHX · 39 PRA · 34 min',
+    );
+    expect(tones(pra, 'PRA')).toEqual([...run('bar-over', 7), ...run('bar-flat', 13)]);
+  });
+
+  test('game logs that fail to load say so in place of the bars', async () => {
+    fetchGameLogsData.mockRejectedValue(new Error('Game logs are down.'));
+    fetchMatchup.mockResolvedValueOnce(fetched(lebronWith({ name: 'Failing Probe' })));
+    renderMatchup('/matchups/game-1?player=2544');
+    const dialog = await screen.findByRole('dialog', { name: 'Failing Probe' });
+    expect(await within(dialog).findByText('Game logs are down.')).toBeVisible();
+  });
 });

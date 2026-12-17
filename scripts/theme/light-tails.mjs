@@ -32,6 +32,8 @@ export const OVERRIDES = {
   // A hover gradient's end: the mapping lands on the rule grey, too dark to
   // hover a header or carry amber text.
   '--ct-x-3a3a3a': '#e2e5e9',
+  // A team badge with no known colour keeps its grey under white lettering.
+  '--ct-x-555555': '#555555',
 };
 
 const format = ([r, g, b, a]) =>

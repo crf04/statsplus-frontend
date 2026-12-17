@@ -249,16 +249,18 @@
   background: transparent;
 }
 
-/* The page composer uses the same accessible dialog behavior as Defense Sheet
-   capture, while keeping its wider Lab readable and its body bounded on short
-   screens. */
-.target-new-layer {
+/* Target dialogs, the page composer and Defense Sheet capture, sit above the
+   app header (2001) and the Matchups player sheet (2002, 2003). */
+.target-dialog-layer {
   z-index: 2020;
 }
 
-.target-new-backdrop {
+.target-dialog-backdrop {
   z-index: 2010;
 }
+
+/* The page composer keeps its wider Lab readable and its body bounded on short
+   screens. */
 
 .target-new-dialog {
   max-width: min(760px, calc(100vw - 1rem));

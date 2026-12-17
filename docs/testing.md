@@ -147,7 +147,7 @@ single integrated journey rather than splitting it across implementation-shaped 
 game LeBron James carries posted `lines` (PrizePicks and Underdog disagree on his points, and only
 PrizePicks numbers his rebounds; Polymarket and Dabble post points too, `line_prices` carry Underdog, Polymarket and Dabble prices plus an unknown Fliff price the decoder skips, and `book_lines` carry five sportsbook quotes), Austin Reaves has `lines: {}` so the rail leads with his
 season average, Jayson Tatum omits the field as a pre-lines backend would, and every game-log participant
-carries `lines: {}`. LeBron carries five `last_five_games` and Austin three (two stubs on the Last 5 pill), both
+carries `lines: {}`. LeBron carries five `last_five_games` and Austin three, both
 with `season_averages`; Jayson Tatum omits both, as a backend before crf04/statsplus#395 does.
 
 Game logs are an anonymous read (crf04/statsplus#381). Like the backend, the contract answers a

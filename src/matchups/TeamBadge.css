@@ -1,0 +1,34 @@
+.team-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border-radius: 4px;
+  background: var(--team, #555);
+  /* Near-black team colours (BKN, SAS) still need an edge on the dark theme. */
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-family: var(--ct-mono);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.team-badge--xs {
+  min-width: 26px;
+  height: 14px;
+  padding: 0 3px;
+  font-size: 8.5px;
+}
+.team-badge--sm {
+  min-width: 32px;
+  height: 18px;
+  padding: 0 4px;
+  font-size: 10px;
+}
+.team-badge--md {
+  min-width: 40px;
+  height: 22px;
+  padding: 0 6px;
+  font-size: 12px;
+}

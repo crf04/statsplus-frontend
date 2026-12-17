@@ -1246,6 +1246,18 @@ test('on a phone the card is modal: capture rises above it, Escape closes the to
   const threshold = capture.getByRole('slider', { name: 'Qualifier 1 threshold percent' });
   await threshold.click({ timeout: 2000 });
   await expect(threshold).toBeFocused();
+  // Nothing from the sheet covers any part of the capture.
+  const covered = await capture.locator('.modal-content').evaluate((content) => {
+    const box = content.getBoundingClientRect();
+    const points = [];
+    for (let x = 0.1; x < 1; x += 0.2)
+      for (let y = 0.05; y < 1; y += 0.1)
+        points.push([box.left + box.width * x, box.top + box.height * y]);
+    return points.filter(
+      ([x, y]) => y < window.innerHeight && !content.contains(document.elementFromPoint(x, y)),
+    ).length;
+  });
+  expect(covered).toBe(0);
 
   // Escape closes the capture alone; a second Escape closes the card and hands focus back.
   await page.keyboard.press('Escape');

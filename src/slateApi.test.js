@@ -522,6 +522,7 @@ describe("each team's posted-line count and injured regulars", () => {
     expect(decodeAway({ posted_player_count: null }).postedPlayerCount).toBeNull();
     expect(decodeAway({ posted_player_count: -1 }).postedPlayerCount).toBeNull();
     expect(decodeAway({ posted_player_count: '8' }).postedPlayerCount).toBeNull();
+    expect(decodeAway({ posted_player_count: 8.5 }).postedPlayerCount).toBeNull();
   });
 
   test('reads the injured list in order, skipping unreadable entries', () => {

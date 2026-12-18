@@ -32,6 +32,40 @@ const tickerColumnsBroken = (browser: Browser) =>
     }),
   );
 
+// The lowest WCAG contrast between a status marker (OUT, D, Q) and the
+// background it sits on. Small text needs 4.5:1.
+const lowestMarkerContrast = (browser: Browser) =>
+  browser.evaluate(() => {
+    // "rgb(224, 133, 133)", or "color(srgb 0.88 0.52 0.52)" from color-mix().
+    const rgb = (value: string) => {
+      const parts = value.match(/[\d.]+/g)!.map(Number);
+      return value.startsWith('color(')
+        ? [...parts.slice(0, 3).map((c) => c * 255), ...parts.slice(3)]
+        : parts;
+    };
+    const luminance = ([r, g, b]: number[]) => {
+      const [lr, lg, lb] = [r, g, b].map((c) => {
+        const s = c / 255;
+        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb;
+    };
+    const backgroundOf = (element: Element | null): number[] => {
+      for (let node = element; node; node = node.parentElement) {
+        const paint = rgb(getComputedStyle(node).backgroundColor);
+        if (paint.length < 4 || paint[3] > 0) return paint;
+      }
+      return [255, 255, 255];
+    };
+    const ratios = [...document.querySelectorAll('.home-tick-mark')].map((mark) => {
+      const [a, b] = [rgb(getComputedStyle(mark).color), backgroundOf(mark)]
+        .map(luminance)
+        .sort((x, y) => y - x);
+      return (a + 0.05) / (b + 0.05);
+    });
+    return ratios.length ? Math.min(...ratios) : null;
+  });
+
 signedInTest(
   'the home page previews today and answers the ladder',
   { tags: ['critical'] },
@@ -51,6 +85,7 @@ signedInTest(
     await expect(cell).toContainText('OUT');
     await expect(cell).not.toContainText('%');
     expect(await tickerColumnsBroken(browser)).toBe(false);
+    expect(await lowestMarkerContrast(browser)).toBeGreaterThanOrEqual(4.5);
     expect(api.sent('/api/games/slate/edges', 'GET')).toHaveLength(1);
     await expect(screen.getByRole('heading', 'Your Targets')).toBeVisible();
     // Each home read asks for the next game day itself and names no date.

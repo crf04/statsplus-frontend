@@ -139,12 +139,13 @@
 }
 
 .home-tick-mark.is-out {
-  color: var(--ct-miss);
+  color: var(--ct-x-e08585);
 }
 
-/* No orange token: Doubtful sits between Out's red and Questionable's gold. */
+/* No orange token: Doubtful sits between Out's red and Questionable's gold.
+   --ct-miss is too dark for 10px text on the ticker (4.2:1), so the light red. */
 .home-tick-mark.is-doubtful {
-  color: color-mix(in srgb, var(--ct-miss), var(--ct-gold));
+  color: color-mix(in srgb, var(--ct-x-e08585), var(--ct-gold));
 }
 
 .home-tick-mark.is-questionable {

@@ -281,3 +281,62 @@ jest.mock('./opponentContextApi', () => ({
   ...jest.requireActual('./opponentContextApi'),
   fetchOpponentProfile: () => new Promise(() => {}),
 }));
+
+test('a Season average row offers the play-by-play stats by name, each with its unit', () => {
+  fetchDietBaselines.mockResolvedValue({ shares: {} });
+  let latest;
+  function Probe() {
+    const [draft, setDraft] = useState(targetToDraft(target));
+    latest = draft;
+    return (
+      <TargetForm
+        draft={draft}
+        onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
+        onSubmit={() => {}}
+      />
+    );
+  }
+  render(<Probe />);
+  fireEvent.change(screen.getByLabelText('Qualifier 1 diet base'), {
+    target: { value: 'season_average' },
+  });
+  const stat = screen.getByLabelText('Qualifier 1 stat');
+  const group = stat.querySelector('optgroup[label="Play-by-play"]');
+  expect(
+    [...group.querySelectorAll('option')].map((option) => [option.value, option.text]),
+  ).toEqual([
+    ['xEFG%', 'Shot quality'],
+    ['UAST_FG%', 'Unassisted FG%'],
+    ['AND1%', 'And-one frequency'],
+    ['2PT_DIST', '2PT distance'],
+    ['3PT_DIST', '3PT distance'],
+    ['SFD', 'Shooting fouls drawn'],
+    ['2PT_SFD', '2PT fouls drawn'],
+    ['3PT_SFD', '3PT fouls drawn'],
+    ['AST_PTS', 'Assist points'],
+    ['PUTBACK_PTS', 'Putback points'],
+    ['2ND_CH_PTS', 'Second chance points'],
+    ['PEN_PTS', 'Penalty points'],
+    ['SELF_OREB', 'Own misses rebounded'],
+    ['LIVE_TOV', 'Live ball turnovers'],
+    ['DEAD_TOV', 'Dead ball turnovers'],
+    ['BP_TOV', 'Bad pass turnovers'],
+    ['LB_TOV', 'Lost ball turnovers'],
+    ['BP_STL', 'Bad pass steals'],
+    ['LB_STL', 'Lost ball steals'],
+    ['REC_BLK', 'Blocks recovered'],
+  ]);
+  // The play-by-play stats are offered only under their own group.
+  expect(stat.querySelectorAll('option[value="SFD"]')).toHaveLength(1);
+
+  fireEvent.change(stat, { target: { value: 'SFD' } });
+  fireEvent.change(screen.getByLabelText('Qualifier 1 threshold'), { target: { value: '5' } });
+  expect(screen.getByText('per game average')).toBeVisible();
+  expect(targetDraftToRequest(latest).qualifiers).toEqual([
+    { base: 'season_average', stat: 'SFD', comparator: 'at_or_above', threshold: 5 },
+  ]);
+  fireEvent.change(stat, { target: { value: 'UAST_FG%' } });
+  expect(screen.getByText('percent average')).toBeVisible();
+  fireEvent.change(stat, { target: { value: '2PT_DIST' } });
+  expect(screen.getByText('feet average')).toBeVisible();
+});

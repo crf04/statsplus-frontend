@@ -64,6 +64,17 @@ test('a re-render that changes nothing the record reads from does not recompute 
   aggregateSpy.mockRestore();
 });
 
+test('the stats picker does not offer the Qualifier-only play-by-play stats', () => {
+  render(<TargetRecord backtest={backtest} onPreferencesChange={() => {}} />);
+  fireEvent.click(screen.getByRole('button', { name: 'stats ▾' }));
+  const picker = screen.getByRole('group', { name: 'Stats picker' });
+  expect(within(picker).getByRole('checkbox', { name: 'PTS/FGA' })).toBeInTheDocument();
+  expect(within(picker).queryByText('Play-by-play')).not.toBeInTheDocument();
+  expect(within(picker).queryByRole('checkbox', { name: 'SFD' })).not.toBeInTheDocument();
+  expect(within(picker).queryByRole('checkbox', { name: 'xEFG%' })).not.toBeInTheDocument();
+  expect(within(picker).queryByRole('checkbox', { name: '2PT_DIST' })).not.toBeInTheDocument();
+});
+
 test('the stats picker closes on Escape', () => {
   render(<TargetRecord backtest={backtest} onPreferencesChange={() => {}} />);
   fireEvent.click(screen.getByRole('button', { name: 'stats ▾' }));

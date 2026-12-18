@@ -8,16 +8,26 @@ import { expect } from 'e2e';
 import { slateEdgesPayload, slateGame, slatePayload } from '../fixtures/courtai.js';
 import { overflowsHorizontally, signedInTest, signedOutTest } from './support/courtai.ts';
 
-// Whether any part of a ticker row (name, stat tag or value) sticks out past
-// the right edge of its cell.
-const tickerRowsOverflow = (browser: Browser) =>
+// Whether a ticker cell's two team columns stop sitting side by side, or any
+// part of a team column (its head or an injured row) sticks out past its cell.
+const tickerColumnsBroken = (browser: Browser) =>
   browser.evaluate(() =>
-    [...document.querySelectorAll('.home-tick-effects li')].some((row) => {
-      const cellBox = row.closest('.home-tick')!.getBoundingClientRect();
-      return [...row.children].some(
-        (part) =>
-          part.getBoundingClientRect().right > cellBox.right + 0.5 ||
-          part.scrollWidth > part.clientWidth + 0.5,
+    [...document.querySelectorAll('.home-tick')].some((cell) => {
+      const cellBox = cell.getBoundingClientRect();
+      const [away, home] = [...cell.querySelectorAll('.home-tick-team')].map((column) =>
+        column.getBoundingClientRect(),
+      );
+      const parts = cell.querySelectorAll(
+        '.home-tick-head > *, .home-tick-injured li > *, .home-tick-none',
+      );
+      return (
+        away.right > home.left ||
+        Math.abs(away.top - home.top) > 0.5 ||
+        [...parts].some(
+          (part) =>
+            part.getBoundingClientRect().right > cellBox.right + 0.5 ||
+            part.scrollWidth > part.clientWidth + 0.5,
+        )
       );
     }),
   );
@@ -28,18 +38,19 @@ signedInTest(
   async ({ app, screen, api, browser }) => {
     await app.open('/');
 
-    // The ticker: one cell per game with its biggest effects across the
-    // player-level stats, each tagged with its stat (crf04/statsplus#470).
+    // The ticker: one cell per game, AWAY @ HOME, each team heading its own
+    // column with its posted-line count and its injured regulars
+    // (crf04/statsplus#565).
     const ticker = screen.getByRole('navigation', "Today's games");
     const cell = ticker.getByRole('link', { name: 'LAL at BOS Matchup', exact: false });
     await expect(cell).toHaveAttribute('href', '/matchups/0022500584');
-    // Derived from the game's Matchup fixture: the same scores the Matchup shows.
     await expect(cell).toHaveAttribute(
       'aria-label',
-      /, Reaves REB \+27%, James RA \+22%, Tatum REB \+18%$/,
+      /\. LAL 8 with lines, Dončić Out, Hachimura Doubtful, Smart Questionable\. BOS\.$/,
     );
-    await expect(cell).toContainText('REB');
-    expect(await tickerRowsOverflow(browser)).toBe(false);
+    await expect(cell).toContainText('OUT');
+    await expect(cell).not.toContainText('%');
+    expect(await tickerColumnsBroken(browser)).toBe(false);
     expect(api.sent('/api/games/slate/edges', 'GET')).toHaveLength(1);
     await expect(screen.getByRole('heading', 'Your Targets')).toBeVisible();
     // Each home read asks for the next game day itself and names no date.
@@ -83,38 +94,42 @@ signedInTest(
 );
 
 signedInTest(
-  'five leaders with the longest stat tags fit inside the ticker cell',
+  'long names and big counts fit inside the ticker cell, the teams side by side',
   async ({ app, screen, api, browser }) => {
-    const leader = (id: number, name: string, market: string, value: number) => ({
-      canonical_id: id,
-      name,
-      tricode: 'LAL',
-      season_scoring: 12,
-      market,
-      value,
-      thin: false,
-    });
-    const edges = slateEdgesPayload('2026-01-15', [slateGame]);
-    edges.games[0].leaders = [
-      leader(1, 'Giannis Antetokounmpo', 'FG3A', -0.31),
-      leader(2, 'Shai Gilgeous-Alexander', 'FG2A', 0.28),
-      leader(3, 'Nickeil Alexander-Walker', 'FG2M', -0.24),
-      leader(4, 'Kentavious Caldwell-Pope', 'PRA', 0.19),
-      leader(5, 'Jonas Valančiūnas', '3PM', -0.12),
-    ];
+    const injured = (name: string, status: string) => ({ player_id: null, name, status });
+    const game = {
+      ...slateGame,
+      away_team: {
+        ...slateGame.away_team,
+        posted_player_count: 18,
+        injured: [
+          injured('Giannis Antetokounmpo', 'Out'),
+          injured('Shai Gilgeous-Alexander', 'Doubtful'),
+          injured('Nickeil Alexander-Walker', 'Questionable'),
+          injured('Kentavious Caldwell-Pope', 'Out'),
+        ],
+      },
+      home_team: {
+        ...slateGame.home_team,
+        posted_player_count: 0,
+        injured: [],
+      },
+    };
     await api.override({
-      '/api/games/slate': { body: slatePayload('2026-01-15', [slateGame]) },
-      '/api/games/slate/edges': { body: edges },
+      '/api/games/slate': { body: slatePayload('2026-01-15', [game]) },
+      // Tonight's read failing leaves the ticker, which reads the Slate alone.
+      '/api/games/slate/edges': { status: 500, body: {} },
     });
     await app.open('/');
 
     const cell = screen
       .getByRole('navigation', "Today's games")
       .getByRole('link', { name: 'LAL at BOS Matchup', exact: false });
-    await expect(cell).toHaveAttribute('aria-label', /, Antetokounmpo FG3A −31%, /);
-    await expect(cell).toContainText('FG2M');
-    expect(await tickerRowsOverflow(browser)).toBe(false);
-    await app.screenshot('home-ticker-long-tags');
+    await expect(cell).toHaveAttribute('aria-label', /, Alexander-Walker Questionable, /);
+    await expect(cell).toContainText('No one out');
+    expect(await tickerColumnsBroken(browser)).toBe(false);
+    expect(await overflowsHorizontally(browser)).toBe(false);
+    await app.screenshot('home-ticker-long-names');
   },
 );
 

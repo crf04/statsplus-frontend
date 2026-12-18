@@ -47,7 +47,9 @@ const Home = ({ account = null }) => {
   const tonight = useHomeTonight(true, account);
   return (
     <MemoryRouter>
-      {tonight.games && <HomeTicker slateDate={tonight.slateDate} games={tonight.games} />}
+      {tonight.ticker && (
+        <HomeTicker slateDate={tonight.ticker.slateDate} games={tonight.ticker.games} />
+      )}
       {tonight.games && (
         <HomeTonight
           games={tonight.games}
@@ -91,23 +93,18 @@ test('a valid entry renders in the real ticker and Tonight', () => {
 
 test.each([
   [
-    'an effect without a name',
-    (e) => ({ ...e, games: [{ ...e.games[0], effects: [{ canonicalId: 7, value: 0.2 }] }] }),
+    'a posted-line count that is not a whole number',
+    (e) => ({ ...e, games: [{ ...e.games[0], away: { tricode: 'LAL', postedPlayerCount: 2.5 } }] }),
   ],
   [
-    'an effect without a value',
-    (e) => ({ ...e, games: [{ ...e.games[0], effects: [{ canonicalId: 7, name: 'A B' }] }] }),
+    'injured players that are not a list',
+    (e) => ({ ...e, games: [{ ...e.games[0], home: { tricode: 'BOS', injured: 'Tatum' } }] }),
   ],
   [
-    'a leader for a left-out market (TOV)',
+    'an injured player without a name',
     (e) => ({
       ...e,
-      games: [
-        {
-          ...e.games[0],
-          leaders: [{ canonicalId: 7, name: 'Austin Reaves', market: 'TOV', value: 0.3 }],
-        },
-      ],
+      games: [{ ...e.games[0], home: { tricode: 'BOS', injured: [{ status: 'Out' }] } }],
     }),
   ],
   ['a slate date that is not a date', (e) => ({ ...e, slateDate: 'soon' })],
@@ -198,9 +195,10 @@ test('a fresh Slate for a new day with Edges for the cached day clears the old d
   });
   render(<Home />);
 
-  await waitFor(() =>
-    expect(screen.queryByRole('navigation', { name: "Today's games" })).not.toBeInTheDocument(),
-  );
+  // The new day's games replace the cached day's, which leaves with its Tonight.
+  expect(await screen.findByRole('link', { name: /^A at B Matchup/ })).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: /^LAL at BOS Matchup/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole('article', { name: 'Best: Austin Reaves' })).not.toBeInTheDocument();
   expect(window.localStorage.getItem(CACHE_KEY)).toBeNull();
 });
 
@@ -283,9 +281,10 @@ test('a cache for another day is not kept when Edges fail', async () => {
   fetchSlateEdges.mockRejectedValue(new Error('boom'));
   render(<Home />);
 
-  await waitFor(() =>
-    expect(screen.queryByRole('navigation', { name: "Today's games" })).not.toBeInTheDocument(),
-  );
+  // The new day's games replace the cached day's, which leaves with its Tonight.
+  expect(await screen.findByRole('link', { name: /^A at B Matchup/ })).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: /^LAL at BOS Matchup/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole('article', { name: 'Best: Austin Reaves' })).not.toBeInTheDocument();
   expect(window.localStorage.getItem(CACHE_KEY)).toBeNull();
 });
 
@@ -301,16 +300,18 @@ test('a same-day cache with a non-empty Slate stays when Edges fail', async () =
 });
 
 test.each([
-  ['a Slate for a new day', { slateDate: '2026-04-11', games: [game('n')], fallback: null }],
-  ['an empty Slate for the cached day', { slateDate: '2026-04-10', games: [], fallback: null }],
-])('%s clears the cached day while Edges are still pending', async (_label, slate) => {
+  ['a Slate for a new day', { slateDate: '2026-04-11', games: [game('n')], fallback: null }, 1],
+  ['an empty Slate for the cached day', { slateDate: '2026-04-10', games: [], fallback: null }, 0],
+])('%s clears the cached day while Edges are still pending', async (_label, slate, cells) => {
   window.localStorage.setItem(CACHE_KEY, JSON.stringify(stored));
   fetchSlate.mockResolvedValue(slate);
   render(<Home />);
 
   await waitFor(() =>
-    expect(screen.queryByRole('navigation', { name: "Today's games" })).not.toBeInTheDocument(),
+    expect(screen.queryByRole('link', { name: /^LAL at BOS Matchup/ })).not.toBeInTheDocument(),
   );
+  expect(screen.queryAllByRole('link', { name: /^A at B Matchup/ })).toHaveLength(cells);
+  expect(screen.queryByRole('article', { name: 'Best: Austin Reaves' })).not.toBeInTheDocument();
   expect(window.localStorage.getItem(CACHE_KEY)).toBeNull();
 });
 
@@ -336,39 +337,32 @@ test('a new day that replaces the cached day is the one stored for the next visi
   });
 });
 
-const tickerRows = () =>
-  within(screen.getByRole('link', { name: /LAL at BOS Matchup/ }))
-    .getAllByRole('listitem')
-    .map((row) => row.textContent);
+const tickerCell = () => screen.getByRole('link', { name: /^LAL at BOS Matchup/ });
 
-test('an entry stored before leaders existed still paints its PTS effects', () => {
+test('an entry stored before teams carried counts and injured players still paints the games', () => {
   window.localStorage.setItem(CACHE_KEY, JSON.stringify(stored));
   render(<Home />);
 
-  expect(tickerRows()).toEqual(['Reaves+24%']);
+  expect(tickerCell()).toHaveAttribute('href', '/matchups/g1');
+  expect(screen.queryByTitle('Players with a posted line')).not.toBeInTheDocument();
+  expect(screen.queryByText('No one out')).not.toBeInTheDocument();
 });
 
-test('the leaders of a fresh read are stored and painted on the next visit', async () => {
+test("a fresh read's team columns are stored and painted on the next visit", async () => {
   const slateGame = {
     gameId: 'g1',
     scheduledAt: '2026-04-10T23:00:00Z',
-    away: { tricode: 'LAL' },
-    home: { tricode: 'BOS' },
+    away: {
+      tricode: 'LAL',
+      postedPlayerCount: 8,
+      injured: [{ playerId: 1629029, name: 'Luka Dončić', status: 'Out' }],
+    },
+    home: { tricode: 'BOS', postedPlayerCount: 0, injured: [] },
   };
   fetchSlate.mockResolvedValue({ slateDate: '2026-04-10', games: [slateGame], fallback: null });
   fetchSlateEdges.mockResolvedValue({
     slateDate: '2026-04-10',
-    games: [
-      {
-        gameId: 'g1',
-        effects: [{ canonicalId: 7, name: 'Austin Reaves', value: 0.24, thin: false }],
-        leaders: [
-          { canonicalId: 7, name: 'Austin Reaves', market: 'REB', value: 0.27, thin: false },
-          { canonicalId: 9, name: 'Jayson Tatum', market: 'PRA', value: -0.18, thin: true },
-        ],
-        scores: new Map([[7, 0.24]]),
-      },
-    ],
+    games: [{ gameId: 'g1', effects: [], leaders: null, scores: new Map([[7, 0.24]]) }],
     spotlight: { best: null, toughest: null },
   });
   const { unmount } = render(<Home />);
@@ -380,5 +374,12 @@ test('the leaders of a fresh read are stored and painted on the next visit', asy
   fetchSlateEdges.mockReturnValue(pending());
   render(<Home />);
 
-  expect(tickerRows()).toEqual(['ReavesREB+27%', 'TatumPRA−18%']);
+  const cell = tickerCell();
+  expect(
+    within(cell)
+      .getAllByTitle('Players with a posted line')
+      .map((badge) => badge.textContent),
+  ).toEqual(['8', '0']);
+  expect(within(cell).getByRole('listitem')).toHaveTextContent(/^OUTDončić$/);
+  expect(within(cell).getByText('No one out')).toBeInTheDocument();
 });

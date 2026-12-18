@@ -52,9 +52,12 @@ test('signed out, the page shows the ticker, live answers and Tonight with a sig
   renderHome();
 
   const ticker = await screen.findByRole('navigation', { name: "Today's games" });
-  expect(within(ticker).getByRole('link', { name: /MIA at WAS Matchup/ })).toHaveTextContent(
-    'WareREB+14%',
-  );
+  // Each team's column from the Slate alone: its count, then who is out.
+  expect(
+    within(ticker)
+      .getByRole('link', { name: /MIA at WAS Matchup/ })
+      .getAttribute('aria-label'),
+  ).toMatch(/\. MIA 9 with lines, no one out\. WAS 0 with lines, Coulibaly Questionable\.$/);
   const firstRung = screen.getByRole('button', { name: /Start with a player/ });
   expect(firstRung).toHaveTextContent('22.4');
   expect(firstRung).toHaveTextContent('3 games');
@@ -70,6 +73,25 @@ test('signed out, the page shows the ticker, live answers and Tonight with a sig
     '/api/games/slate/edges',
     '/api/research',
   ]);
+});
+
+test('the ticker shows the Slate when the Edges read fails, and Tonight does not', async () => {
+  // No earlier visit's paint: a failed Edges read keeps a same-day one.
+  window.localStorage.clear();
+  jest.spyOn(console, 'warn').mockImplementation(() => {});
+  apiClient.get.mockImplementation((url) =>
+    new URL(url, 'http://localhost').pathname === '/api/games/slate/edges'
+      ? Promise.reject(new Error('Request failed with status code 500'))
+      : homeGet(url),
+  );
+  renderHome();
+
+  const ticker = await screen.findByRole('navigation', { name: "Today's games" });
+  expect(within(ticker).getByRole('link', { name: /^MIA at WAS Matchup/ })).toHaveTextContent(
+    'No one out',
+  );
+  await waitFor(() => expect(console.warn).toHaveBeenCalled());
+  expect(screen.queryByRole('region', { name: 'Tonight' })).not.toBeInTheDocument();
 });
 
 test('signed out, the query box, Run it and Browse are enabled while "Try it" only fills the box', async () => {

@@ -10,20 +10,23 @@ import { isRequestCancelled } from '../gameLogsApi';
 
 /*
  * What the home page knows about today (crf04/statsplus#204): the Slate's
- * games joined to their Slate Edges, and the reader's firing Targets. Each read
+ * games joined to their Slate Edges' scores, and the reader's firing Targets. Each read
  * stands alone, so a failed one drops only its own section. The three are
  * requested at once with `fallback=next_game_day` and no date, so each
  * falls forward to the next game day by itself when today has none, or back to
  * the most recent one when no next is scheduled (crf04/statsplus#217, #242). A
- * backend without the edges route (null) reads like a failure: no ticker, no
- * Tonight.
+ * backend without the edges route (null) reads like a failure: no Tonight.
  *
  * `fallback` is what the Slate answered with: null for today, or
  * `previous_game_day` / `next_game_day` for the day it fell back to.
  *
- * `games` is null when there is nothing to show: no edges, no games today, or
- * edges for another date than the Slate's (the reads straddled midnight ET).
- * Targets resolved for another date are dropped the same way.
+ * `ticker` is the Slate alone, in tip-off order, for the ticker
+ * (crf04/statsplus#565): `{ games, slateDate, fallback }`, or null when the
+ * Slate has no games or has not answered. It never waits on or needs Edges.
+ *
+ * `games` is Tonight's: null when there is nothing to show: no edges, no games
+ * today, or edges for another date than the Slate's (the reads straddled
+ * midnight ET). Targets resolved for another date are dropped the same way.
  *
  * `trailing` is the Slate's list of families scored from an earlier season.
  * It is read fresh, never painted from the cache.
@@ -31,8 +34,8 @@ import { isRequestCancelled } from '../gameLogsApi';
  * The last public result (games, spotlight, date, fallback; never Targets) is kept
  * in localStorage and painted on mount before any read answers, then replaced
  * by the fresh one. An unreadable entry is ignored and removed. An entry from
- * before games carried `leaders` (crf04/statsplus#470) still paints, with the
- * PTS effects.
+ * before teams carried their counts and injured players (crf04/statsplus#565)
+ * still paints, with neither.
  *
  * The Slate and Edges read today's season, signed in or not, so the home page
  * shows the Matchup Scores the Matchups page does. When the backend refuses
@@ -44,7 +47,14 @@ import { isRequestCancelled } from '../gameLogsApi';
  * reader, or null: only an account reads Targets, and switching accounts
  * rereads, so one reader's Targets never stay on screen for the next.
  */
-const EMPTY = { games: null, spotlight: null, slateDate: null, fallback: null, targets: null };
+const EMPTY = {
+  ticker: null,
+  games: null,
+  spotlight: null,
+  slateDate: null,
+  fallback: null,
+  targets: null,
+};
 
 const FALLBACKS = new Set(['previous_game_day', 'next_game_day']);
 
@@ -57,35 +67,24 @@ const isText = (value) => typeof value === 'string';
 const isNumber = (value) => typeof value === 'number' && Number.isFinite(value);
 const isInstant = (value) => isText(value) && !Number.isNaN(new Date(value).getTime());
 
-const isEffect = (effect) =>
-  isObject(effect) && isNumber(effect.canonicalId) && isText(effect.name) && isNumber(effect.value);
+const INJURED_STATUSES = new Set(['Out', 'Doubtful', 'Questionable']);
+const isInjured = (player) =>
+  isObject(player) && isText(player.name) && INJURED_STATUSES.has(player.status);
 
-const LEADER_MARKETS = new Set([
-  'PTS',
-  'REB',
-  'AST',
-  '3PM',
-  'PRA',
-  'PR',
-  'PA',
-  'RA',
-  'FGA',
-  'FGM',
-  'FG2A',
-  'FG2M',
-  'FG3A',
-]);
-const isLeader = (leader) => isEffect(leader) && LEADER_MARKETS.has(leader.market);
+// An entry from before teams carried these (crf04/statsplus#565) reads as unknown.
+const isTeam = (team) =>
+  isObject(team) &&
+  isText(team.tricode) &&
+  (team.postedPlayerCount == null ||
+    (Number.isInteger(team.postedPlayerCount) && team.postedPlayerCount >= 0)) &&
+  (team.injured == null || (Array.isArray(team.injured) && team.injured.every(isInjured)));
 
 const isGame = (game) =>
   isObject(game) &&
   isText(game.gameId) &&
   isInstant(game.scheduledAt) &&
-  isText(game.away?.tricode) &&
-  isText(game.home?.tricode) &&
-  Array.isArray(game.effects) &&
-  game.effects.every(isEffect) &&
-  (game.leaders == null || (Array.isArray(game.leaders) && game.leaders.every(isLeader))) &&
+  isTeam(game.away) &&
+  isTeam(game.home) &&
   Array.isArray(game.scores) &&
   game.scores.every(
     (pair) => Array.isArray(pair) && pair.length === 2 && isNumber(pair[0]) && isNumber(pair[1]),
@@ -132,13 +131,11 @@ const readCache = () => {
       clearCache();
       return EMPTY;
     }
+    const games = entry.games.map((game) => ({ ...game, scores: new Map(game.scores) }));
     return {
       ...EMPTY,
-      games: entry.games.map((game) => ({
-        ...game,
-        leaders: game.leaders ?? null,
-        scores: new Map(game.scores),
-      })),
+      ticker: { games, slateDate: entry.slateDate, fallback: entry.fallback },
+      games,
       spotlight: entry.spotlight,
       slateDate: entry.slateDate,
       fallback: entry.fallback,
@@ -169,16 +166,14 @@ const writeCache = ({ games, spotlight, slateDate, fallback }) => {
   }
 };
 
+const byTipOff = (games) => [...games].sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
+
 const joinGames = (slate, edges) => {
   const byId = new Map(edges.games.map((game) => [game.gameId, game]));
-  return [...slate.games]
-    .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt))
-    .map((game) => ({
-      ...game,
-      effects: byId.get(game.gameId)?.effects ?? [],
-      leaders: byId.get(game.gameId)?.leaders ?? null,
-      scores: byId.get(game.gameId)?.scores ?? new Map(),
-    }));
+  return byTipOff(slate.games).map((game) => ({
+    ...game,
+    scores: byId.get(game.gameId)?.scores ?? new Map(),
+  }));
 };
 
 // The Targets that fire today, most fits first; how many exist at all decides
@@ -247,22 +242,30 @@ export const useHomeTonight = (landing, account) => {
     // A Slate that failed to read leaves the painted cache alone. Once it has
     // answered, the cache is decided at once, without waiting for Edges: an
     // empty Slate, or one for another day than the painted one, clears it.
+    // The ticker shows the Slate as soon as it answers.
     slateDay.then((slate) => {
       if (signal.aborted || slate.status !== 'fulfilled') return;
-      const { games, slateDate } = slate.value;
+      const { games, slateDate, fallback: answered } = slate.value;
       if (games.length === 0 || (paintedDate !== null && paintedDate !== slateDate)) dropPaint();
+      if (games.length === 0) return;
+      setState((current) => ({
+        ...current,
+        ticker: { games: byTipOff(games), slateDate, fallback: answered },
+      }));
     });
     // Games and Targets render as each arrives: a slow Targets read must not
-    // hold back the ticker. Edges can only replace the paint, or clear it when
-    // they answer null or for another day; a failed Edges read keeps a
-    // same-day paint.
+    // hold back the ticker. Edges can only replace Tonight's paint, or clear
+    // it (never the ticker) when they answer null or for another day; a failed
+    // Edges read keeps a same-day paint.
     pairRead.then(([slate, edges]) => {
       if (signal.aborted) return;
       if (slate.status !== 'fulfilled' || slate.value.games.length === 0) return;
       if (edges.status !== 'fulfilled') return;
       const confirmed = edges.value;
       if (confirmed === null || confirmed.slateDate !== slate.value.slateDate) {
-        dropPaint();
+        clearCache();
+        paintedDate = null;
+        setState((current) => ({ ...current, games: null, spotlight: null }));
         return;
       }
       const fresh = {

@@ -136,7 +136,7 @@ const openPublicHome = async (page, request) => {
   const effectsByGame = (body) =>
     Object.fromEntries(
       body.games
-        .map((game) => [game.game_id, tickerRows(game).map(({ name, value }) => [name, value])])
+        .map((game) => [game.game_id, edgeRows(game).map(({ name, value }) => [name, value])])
         .sort(([a], [b]) => (a < b ? -1 : 1)),
     );
   expect(effectsByGame(replayedEdges), 'the configured API serves the page its edges').toEqual(
@@ -157,14 +157,14 @@ const openPublicHome = async (page, request) => {
   expect(slate.games.length, 'the page was served at least one game').toBeGreaterThan(0);
   const slateGame = (id) => slate.games.find((game) => game.game_id === id);
   const edgeGames = edges.games.filter(
-    (game) => tickerRows(game).length > 0 && slateGame(game.game_id),
+    (game) => edgeRows(game).length > 0 && slateGame(game.game_id),
   );
   return { slate, edgeGames, slateGame };
 };
 
-// The rows the ticker shows: the leaders across stats when the backend sends
+// A game's Matchup effects: the leaders across stats when the backend sends
 // them (crf04/statsplus#470), otherwise the PTS effects.
-const tickerRows = (game) => game.leaders ?? game.effects;
+const edgeRows = (game) => game.leaders ?? game.effects;
 
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const lastName = (name) => {
@@ -172,42 +172,42 @@ const lastName = (name) => {
   while (parts.length > 1 && ['Jr.', 'Sr.', 'II', 'III', 'IV'].includes(parts.at(-1))) parts.pop();
   return parts.at(-1);
 };
-const signedPercent = (value) => {
-  const shown = Math.abs(value * 100).toFixed(0);
-  return `${Number(shown) === 0 ? '' : value > 0 ? '+' : '−'}${shown}%`;
-};
 
-test('@smoke public home Slate renders the games and edges the page was served', async ({
+test('@smoke public home ticker renders the games and team columns the page was served', async ({
   deployedPage: page,
   request,
 }) => {
   requireDeployedTarget();
-  const { slate, edgeGames, slateGame } = await openPublicHome(page, request);
+  const { slate } = await openPublicHome(page, request);
 
+  // Each team heads its own column: its posted-line count when known, then its
+  // injured regulars, "No one out" for an empty report, nothing for none
+  // (crf04/statsplus#565). A backend that sends neither field shows neither.
   for (const game of slate.games) {
     const cell = page.locator(`a[href="/matchups/${game.game_id}"]`);
     await expect(cell).toBeVisible();
-    await expect(cell).toContainText(`${game.away_team.tricode} @ ${game.home_team.tricode}`);
-  }
-  // Edges only exist once lines are posted; with none served, none may be shown.
-  await expect(page.locator('.home-tick-effects li')).toHaveCount(
-    edgeGames.reduce((total, game) => total + tickerRows(game).length, 0),
-  );
-  for (const edgeGame of edgeGames.slice(0, 3)) {
-    const { away_team: away, home_team: home } = slateGame(edgeGame.game_id);
-    const cell = page.locator(`a[href="/matchups/${edgeGame.game_id}"]`);
-    await expect(cell).toContainText(`${away.tricode} @ ${home.tricode}`);
-    // Each effect's own name and percentage sit together in one list item.
-    const items = cell.locator('.home-tick-effects li');
-    await expect(items).toHaveCount(tickerRows(edgeGame).length);
-    for (const [index, effect] of tickerRows(edgeGame).entries()) {
-      await expect(items.nth(index)).toHaveText(
-        new RegExp(
-          `^${escapeRegExp(lastName(effect.name))}\\s*${effect.market ? `${effect.market}\\s*` : ''}${escapeRegExp(signedPercent(effect.value))}$`,
-        ),
+    const columns = cell.locator('.home-tick-team');
+    await expect(columns).toHaveCount(2);
+    for (const [index, team] of [game.away_team, game.home_team].entries()) {
+      const column = columns.nth(index);
+      await expect(column.locator('.team-badge')).toHaveText(team.tricode);
+      const count = column.locator('.home-tick-count');
+      if (Number.isInteger(team.posted_player_count)) {
+        await expect(count).toHaveText(String(team.posted_player_count));
+      } else {
+        await expect(count).toHaveCount(0);
+      }
+      const injured = Array.isArray(team.injured) ? team.injured : [];
+      await expect(column.locator('.home-tick-injured li')).toHaveText(
+        injured.map(({ name }) => new RegExp(`${escapeRegExp(lastName(name))}$`)),
+      );
+      await expect(column.getByText('No one out')).toHaveCount(
+        Array.isArray(team.injured) && team.injured.length === 0 ? 1 : 0,
       );
     }
   }
+  // The ticker shows no Matchup Score rows.
+  await expect(page.locator('.home-ticker')).not.toContainText('%');
 });
 
 test('@smoke Matchup deep links from the Slate resolve and their data is served', async ({

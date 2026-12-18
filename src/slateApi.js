@@ -83,6 +83,27 @@ const decodeFreshness = (freshness) => {
   return { schedule, pool: { ...poolSurface, providers } };
 };
 
+// Players on this team with a posted line; absent or unreadable is unknown (null).
+const decodePostedPlayerCount = (value) => (Number.isInteger(value) && value >= 0 ? value : null);
+
+const INJURED_STATUSES = new Set(['Out', 'Doubtful', 'Questionable']);
+
+// The team's Out, Doubtful and Questionable regulars, in the backend's order.
+// Absent or not a list means no report is stored (null); an unreadable entry
+// is skipped.
+const decodeInjured = (value) => {
+  if (!Array.isArray(value)) return null;
+  return value
+    .filter(
+      (entry) =>
+        isRecord(entry) &&
+        typeof entry.name === 'string' &&
+        INJURED_STATUSES.has(entry.status) &&
+        (entry.player_id === null || Number.isInteger(entry.player_id)),
+    )
+    .map((entry) => ({ playerId: entry.player_id, name: entry.name, status: entry.status }));
+};
+
 const decodeTeam = (team) => {
   if (
     !team ||
@@ -99,6 +120,8 @@ const decodeTeam = (team) => {
     tricode: team.tricode,
     name: team.name === MISSING_TEAM_NAME_SENTINEL ? team.tricode : team.name,
     targetablePlayerCount: team.targetable_player_count,
+    postedPlayerCount: decodePostedPlayerCount(team.posted_player_count),
+    injured: decodeInjured(team.injured),
   };
 };
 

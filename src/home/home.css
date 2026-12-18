@@ -57,13 +57,12 @@
 }
 
 .home-tick {
-  display: grid;
+  display: flex;
   flex: none;
-  grid-template-columns: auto auto;
-  align-content: start;
-  gap: 2px 10px;
-  min-width: 140px;
-  padding: 9px 16px;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 220px;
+  padding: 10px 18px 12px;
   border-right: 1px solid var(--ct-line);
 }
 
@@ -71,68 +70,85 @@
   background: var(--ct-gold-soft);
 }
 
-.home-tick-teams {
-  font-family: var(--ct-display);
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-}
-
 .home-tick-time {
-  align-self: center;
   color: var(--ct-dim);
   font-family: var(--ct-mono);
   font-size: 11px;
-  text-align: right;
 }
 
-.home-tick-effects {
-  grid-column: 1 / -1;
-  margin: 4px 0 0;
+/* AWAY @ HOME: each team heads its own column (crf04/statsplus#565). */
+.home-tick-teams {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  column-gap: 12px;
+}
+
+.home-tick-at {
+  color: var(--ct-dim);
+  font-family: var(--ct-display);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 28px;
+}
+
+.home-tick-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.home-tick-badge.team-badge {
+  min-width: 48px;
+  height: 28px;
+  padding: 0 7px;
+  font-size: 16px;
+}
+
+.home-tick-count {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--ct-surface-3);
+  color: var(--ct-text-2);
+  font-family: var(--ct-mono);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.home-tick-injured {
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.home-tick-effects li {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
+.home-tick-injured li {
+  display: grid;
+  grid-template-columns: 2.4em minmax(0, 1fr);
+  column-gap: 4px;
   color: var(--ct-text-2);
-  font-size: 12px;
-  line-height: 1.55;
+  font-size: 13px;
+  line-height: 1.6;
 }
 
-.home-tick-effects .is-up,
-.home-pick.is-up b,
-.home-target-score.is-up {
-  color: var(--ct-hit);
-}
-
-.home-tick-effects .is-down,
-.home-pick.is-down b,
-.home-target-score.is-down {
-  color: var(--ct-miss);
-}
-
-.home-tick-effects .thin {
-  text-decoration: underline dotted;
-  text-underline-offset: 3px;
-}
-
-.home-tick-effects li span:last-child {
+.home-tick-mark {
+  align-self: center;
   font-family: var(--ct-mono);
+  font-size: 10px;
   font-weight: 600;
 }
 
-/* Leaders (crf04/statsplus#470): name | stat | value, the values aligned. */
-.home-tick.has-stat {
-  min-width: 160px;
+.home-tick-mark.is-out {
+  color: var(--ct-miss);
 }
 
-.home-tick.has-stat .home-tick-effects li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 3.2em;
-  gap: 8px;
+/* No orange token: Doubtful sits between Out's red and Questionable's gold. */
+.home-tick-mark.is-doubtful {
+  color: color-mix(in srgb, var(--ct-miss), var(--ct-gold));
+}
+
+.home-tick-mark.is-questionable {
+  color: var(--ct-gold);
 }
 
 .home-tick-name {
@@ -141,15 +157,21 @@
   white-space: nowrap;
 }
 
-.home-tick-stat {
-  align-self: center;
+.home-tick-none {
+  margin: 0;
   color: var(--ct-dim);
-  font-family: var(--ct-mono);
-  font-size: 10px;
+  font-size: 12px;
+  line-height: 1.6;
 }
 
-.home-tick.has-stat .home-tick-effects li span:last-child {
-  text-align: right;
+.home-pick.is-up b,
+.home-target-score.is-up {
+  color: var(--ct-hit);
+}
+
+.home-pick.is-down b,
+.home-target-score.is-down {
+  color: var(--ct-miss);
 }
 
 /* ---- Tonight | Your Targets ------------------------------------------------ */

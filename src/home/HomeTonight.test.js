@@ -98,7 +98,7 @@ const renderTonight = (props = {}) =>
     </MemoryRouter>,
   );
 
-test('the ticker lists each game with its effects by last name and links to its Matchup', () => {
+test('the ticker labels the day and links each game to its Matchup', () => {
   render(
     <MemoryRouter>
       <HomeTicker slateDate="2026-04-10" games={games} />
@@ -112,20 +112,9 @@ test('the ticker lists each game with its effects by last name and links to its 
   const tip = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(
     new Date('2026-04-10T23:00:00Z'),
   );
-  const cell = screen.getByRole('link', {
-    name: `MIA at WAS Matchup, ${tip}, Ware +11%, Carter −8%`,
-  });
+  const cell = screen.getByRole('link', { name: `MIA at WAS Matchup, ${tip}. MIA. WAS.` });
   expect(cell).toHaveAttribute('href', '/matchups/g1');
-  expect(cell).toHaveTextContent(
-    new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(
-      new Date('2026-04-10T23:00:00Z'),
-    ),
-  );
-  expect(
-    within(cell)
-      .getAllByRole('listitem')
-      .map((row) => row.textContent),
-  ).toEqual(['Ware+11%', 'Carter−8%']);
+  expect(cell).toHaveTextContent(tip);
 });
 
 test('Best shows the score, the game and the reason; Try it fills the prompt', () => {

@@ -5,8 +5,24 @@
 // shows up as a rejection the test can assert on.
 const game = {
   game_id: 'g1',
-  away_team: { team_id: 1, tricode: 'MIA', name: 'Miami Heat', targetable_player_count: 5 },
-  home_team: { team_id: 2, tricode: 'WAS', name: 'Washington Wizards', targetable_player_count: 4 },
+  // The ticker's team columns (crf04/statsplus#565): a count of 0 with an
+  // injured regular, and a count with a report that names nobody.
+  away_team: {
+    team_id: 1,
+    tricode: 'MIA',
+    name: 'Miami Heat',
+    targetable_player_count: 5,
+    posted_player_count: 9,
+    injured: [],
+  },
+  home_team: {
+    team_id: 2,
+    tricode: 'WAS',
+    name: 'Washington Wizards',
+    targetable_player_count: 4,
+    posted_player_count: 0,
+    injured: [{ player_id: 4, name: 'Bilal Coulibaly', status: 'Questionable' }],
+  },
   scheduled_at: '2026-04-10T23:00:00Z',
   status: { state: 'scheduled', label: 'Scheduled' },
   classification: null,

@@ -137,12 +137,22 @@ export const slateGame = {
     tricode: 'LAL',
     name: 'Los Angeles Lakers',
     targetable_player_count: 5,
+    // The ticker's team columns (crf04/statsplus#565): a count and a populated
+    // report beside an unknown count and no report.
+    posted_player_count: 8,
+    injured: [
+      { player_id: 1629029, name: 'Luka Dončić', status: 'Out' },
+      { player_id: 1628398, name: 'Rui Hachimura', status: 'Doubtful' },
+      { player_id: null, name: 'Marcus Smart', status: 'Questionable' },
+    ],
   },
   home_team: {
     team_id: 1610612738,
     tricode: 'BOS',
     name: 'Boston Celtics',
     targetable_player_count: 4,
+    posted_player_count: null,
+    injured: null,
   },
   scheduled_at: '2026-01-16T00:30:00Z',
   status: { state: 'scheduled', label: 'Scheduled' },

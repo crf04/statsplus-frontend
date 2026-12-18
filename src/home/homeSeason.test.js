@@ -23,7 +23,9 @@ const Home = ({ account = null }) => {
   const tonight = useHomeTonight(true, account);
   return (
     <MemoryRouter>
-      {tonight.games && <HomeTicker slateDate={tonight.slateDate} games={tonight.games} />}
+      {tonight.ticker && (
+        <HomeTicker slateDate={tonight.ticker.slateDate} games={tonight.ticker.games} />
+      )}
       {tonight.games && (
         <HomeTonight
           games={tonight.games}
@@ -185,8 +187,6 @@ const refuse2026 = (refuse, answer) => (season) => {
 const targetScore = async () =>
   (await screen.findByRole('link', { name: /vs ORL/ })).querySelector('.home-target-score');
 
-const danielsCell = () => screen.findByRole('link', { name: /ATL at ORL Matchup/ });
-
 beforeEach(() => {
   jest.useFakeTimers({ now: new Date('2026-10-29T16:00:00Z'), advanceTimers: true });
   window.localStorage.clear();
@@ -202,8 +202,7 @@ test("a signed-out visitor sees today's season's Matchup Scores", async () => {
   serve();
   render(<Home />);
 
-  expect((await danielsCell()).getAttribute('aria-label')).toMatch(/Daniels −6%$/);
-  expect(screen.getByRole('article', { name: 'Toughest: Dyson Daniels' })).toHaveTextContent(
+  expect(await screen.findByRole('article', { name: 'Toughest: Dyson Daniels' })).toHaveTextContent(
     '−6.0%',
   );
   expect(screen.getByRole('note')).toHaveTextContent(TRAILING_NOTE);
@@ -218,8 +217,7 @@ test.each([
   serve({ edgesFor: refuse2026(refuse, (season) => EDGES[season]) });
   render(<Home />);
 
-  expect((await danielsCell()).getAttribute('aria-label')).toMatch(/Daniels −4%$/);
-  expect(screen.getByRole('article', { name: 'Toughest: Dyson Daniels' })).toHaveTextContent(
+  expect(await screen.findByRole('article', { name: 'Toughest: Dyson Daniels' })).toHaveTextContent(
     '−4.0%',
   );
   expect(screen.queryByRole('note')).not.toBeInTheDocument();
@@ -231,8 +229,7 @@ test('a Slate refusing the season reads both again on the default', async () => 
   serve({ slateFor: refuse2026(refusal(503, 'season_unavailable'), (season) => SLATES[season]) });
   render(<Home />);
 
-  expect((await danielsCell()).getAttribute('aria-label')).toMatch(/Daniels −4%$/);
-  expect(screen.getByRole('article', { name: 'Toughest: Dyson Daniels' })).toHaveTextContent(
+  expect(await screen.findByRole('article', { name: 'Toughest: Dyson Daniels' })).toHaveTextContent(
     '−4.0%',
   );
   expect(screen.queryByRole('note')).not.toBeInTheDocument();
@@ -248,7 +245,7 @@ test("a signed-in reader's Target card shows today's season's score, and Targets
   expect(seasonsAsked('/api/user/targets/resolve')).toEqual(['default']);
 });
 
-test('an Edges read that fails for another reason is not read again and shows no ticker or Tonight', async () => {
+test('an Edges read that fails for another reason is not read again; the ticker shows without Tonight', async () => {
   serve({
     edgesFor: () => {
       throw Object.assign(new Error('Request failed with status code 500'), {
@@ -259,7 +256,7 @@ test('an Edges read that fails for another reason is not read again and shows no
   render(<Home />);
 
   await waitFor(() => expect(console.warn).toHaveBeenCalled());
-  expect(screen.queryByRole('navigation', { name: "Today's games" })).not.toBeInTheDocument();
+  expect(await screen.findByRole('link', { name: /^ATL at ORL Matchup/ })).toBeInTheDocument();
   expect(screen.queryByRole('heading', { name: 'Tonight' })).not.toBeInTheDocument();
   expect(seasonsAsked('/api/games/slate/edges')).toEqual(['2026-27']);
   expect(seasonsAsked('/api/games/slate')).toEqual(['2026-27']);

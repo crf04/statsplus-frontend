@@ -42,6 +42,12 @@ body {
   box-shadow: 0 8px 25px var(--ct-gold-bg-15);
 }
 
+/* A dialog does not lift: a pointer resting on its edge would hover it, lift
+   it off the pointer, and drop it back, forever. */
+.modal-content.dark-card:hover {
+  transform: none;
+}
+
 /* Modern Performance Averages Styling */
 .performance-averages-card {
   background: linear-gradient(135deg, var(--ct-surface) 0%, var(--ct-surface-2) 100%);

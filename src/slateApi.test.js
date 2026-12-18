@@ -507,3 +507,48 @@ test("carries each game's injury counts, and reads a missing or malformed one as
   expect(withCounts(undefined)).toBeNull();
   expect(withCounts([4])).toBeNull();
 });
+
+describe("each team's posted-line count and injured regulars", () => {
+  const decodeAway = (fields) =>
+    decodeSlate({
+      ...payload,
+      games: [{ ...payload.games[0], away_team: { ...payload.games[0].away_team, ...fields } }],
+    }).games[0].away;
+
+  test('reads the count, keeping 0, and an absent, null or malformed count as unknown', () => {
+    expect(decodeAway({ posted_player_count: 8 }).postedPlayerCount).toBe(8);
+    expect(decodeAway({ posted_player_count: 0 }).postedPlayerCount).toBe(0);
+    expect(decodeAway({}).postedPlayerCount).toBeNull();
+    expect(decodeAway({ posted_player_count: null }).postedPlayerCount).toBeNull();
+    expect(decodeAway({ posted_player_count: -1 }).postedPlayerCount).toBeNull();
+    expect(decodeAway({ posted_player_count: '8' }).postedPlayerCount).toBeNull();
+    expect(decodeAway({ posted_player_count: 8.5 }).postedPlayerCount).toBeNull();
+  });
+
+  test('reads the injured list in order, skipping unreadable entries', () => {
+    expect(
+      decodeAway({
+        injured: [
+          { player_id: 203081, name: 'Damian Lillard', status: 'Out' },
+          { player_id: null, name: 'Unresolved Name', status: 'Doubtful' },
+          { player_id: 1, name: 'Probable Player', status: 'Probable' },
+          { player_id: 2, status: 'Out' },
+          { player_id: '3', name: 'String Id', status: 'Out' },
+          'Jrue Holiday',
+          { player_id: 1629014, name: 'Shaedon Sharpe', status: 'Questionable' },
+        ],
+      }).injured,
+    ).toEqual([
+      { playerId: 203081, name: 'Damian Lillard', status: 'Out' },
+      { playerId: null, name: 'Unresolved Name', status: 'Doubtful' },
+      { playerId: 1629014, name: 'Shaedon Sharpe', status: 'Questionable' },
+    ]);
+  });
+
+  test('keeps an empty list apart from no report (absent, null or not a list)', () => {
+    expect(decodeAway({ injured: [] }).injured).toEqual([]);
+    expect(decodeAway({}).injured).toBeNull();
+    expect(decodeAway({ injured: null }).injured).toBeNull();
+    expect(decodeAway({ injured: { Out: 1 } }).injured).toBeNull();
+  });
+});

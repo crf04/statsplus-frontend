@@ -300,11 +300,11 @@ const NaturalLanguageQuery = ({
     return (
       <div className="landing-page">
         <div className="landing-stack">
-          {tonight.games && (
+          {tonight.ticker && (
             <HomeTicker
-              slateDate={tonight.slateDate}
-              games={tonight.games}
-              fallback={tonight.fallback}
+              slateDate={tonight.ticker.slateDate}
+              games={tonight.ticker.games}
+              fallback={tonight.ticker.fallback}
             />
           )}
           {notice && <div className="landing-notice">{notice}</div>}

@@ -60,12 +60,9 @@ test('joins the Slate to its edges in tip-off order and ranks firing Targets by 
 
   await waitFor(() => expect(result.current.games).not.toBeNull());
   expect(result.current.games.map((g) => g.gameId)).toEqual(['early', 'late']);
-  expect(result.current.games[0].effects).toEqual([
-    { canonicalId: 1, name: 'Austin Reaves', value: 0.2 },
-  ]);
   expect(result.current.games[0].scores.get(1)).toBe(0.1);
-  // A game the edges left out shows no effects rather than vanishing.
-  expect(result.current.games[1].effects).toEqual([]);
+  // A game the edges left out has no scores rather than vanishing.
+  expect(result.current.games[1].scores.size).toBe(0);
   expect(result.current.targets.total).toBe(3);
   expect(result.current.targets.firing.map((e) => e.target.id)).toEqual([2, 1]);
 });
@@ -239,6 +236,54 @@ test('a failed Slate read keeps the Targets of the day they answered for', async
   expect(result.current.games).toBeNull();
 });
 
+describe('the ticker reads the Slate alone (crf04/statsplus#565)', () => {
+  const tickerIds = (result) => result.current.ticker.games.map((g) => g.gameId);
+
+  test('shows the Slate in tip-off order before the Edges answer', async () => {
+    fetchSlateEdges.mockReturnValue(pending());
+    const { result } = renderHook(() => useHomeTonight(true, null));
+
+    await waitFor(() => expect(result.current.ticker).not.toBeNull());
+    expect(tickerIds(result)).toEqual(['early', 'late']);
+    expect(result.current.ticker.slateDate).toBe('2026-04-10');
+    expect(result.current.games).toBeNull();
+  });
+
+  test.each([
+    ['answer null (no route)', () => fetchSlateEdges.mockResolvedValue(null)],
+    ['fail', () => fetchSlateEdges.mockRejectedValue(new Error('boom'))],
+    [
+      'answer for another date',
+      () => fetchSlateEdges.mockResolvedValue({ ...edges, slateDate: '2026-04-11' }),
+    ],
+  ])('keeps the Slate when the Edges %s, while Tonight shows nothing', async (_name, arrange) => {
+    arrange();
+    const { result } = renderHook(() => useHomeTonight(true, 'reader-a'));
+
+    await waitFor(() => expect(result.current.targets).not.toBeNull());
+    await waitFor(() => expect(fetchSlateEdges).toHaveBeenCalled());
+    expect(tickerIds(result)).toEqual(['early', 'late']);
+    expect(result.current.games).toBeNull();
+  });
+
+  test('carries the fallback day the Slate answered with', async () => {
+    fetchSlate.mockResolvedValue({ ...slate, fallback: 'next_game_day' });
+    const { result } = renderHook(() => useHomeTonight(true, null));
+
+    await waitFor(() => expect(result.current.ticker).not.toBeNull());
+    expect(result.current.ticker.fallback).toBe('next_game_day');
+  });
+
+  test('is null when the Slate has no games', async () => {
+    fetchSlate.mockResolvedValue({ slateDate: '2026-10-15', fallback: null, games: [] });
+    fetchResolvedTargets.mockResolvedValue({ slateDate: '2026-10-15', entries: [] });
+    const { result } = renderHook(() => useHomeTonight(true, 'reader-a'));
+
+    await waitFor(() => expect(result.current.targets).not.toBeNull());
+    expect(result.current.ticker).toBeNull();
+  });
+});
+
 describe('the last public result', () => {
   const stored = {
     games: [
@@ -264,6 +309,8 @@ describe('the last public result', () => {
     const { result } = renderHook(() => useHomeTonight(true, 'reader-a'));
 
     expect(result.current.games.map((g) => g.gameId)).toEqual(['cached']);
+    expect(result.current.ticker.games.map((g) => g.gameId)).toEqual(['cached']);
+    expect(result.current.ticker.fallback).toBe('previous_game_day');
     expect(result.current.games[0].scores.get(7)).toBe(0.25);
     expect(result.current.slateDate).toBe('2026-04-09');
     expect(result.current.fallback).toBe('previous_game_day');
@@ -331,6 +378,25 @@ describe('the last public result', () => {
     ],
     ['a missing spotlight', JSON.stringify({ ...stored, spotlight: undefined })],
     ['a fallback outside the vocabulary', JSON.stringify({ ...stored, fallback: 'yes' })],
+    [
+      'a negative posted-line count',
+      JSON.stringify({
+        ...stored,
+        games: [{ ...stored.games[0], away: { tricode: 'LAL', postedPlayerCount: -1 } }],
+      }),
+    ],
+    [
+      'an injured player without a known status',
+      JSON.stringify({
+        ...stored,
+        games: [
+          {
+            ...stored.games[0],
+            home: { tricode: 'BOS', injured: [{ name: 'Jayson Tatum', status: 'Probable' }] },
+          },
+        ],
+      }),
+    ],
   ])('an unreadable entry (%s) is ignored and removed', (_name, raw) => {
     window.localStorage.setItem(CACHE_KEY, raw);
     fetchSlate.mockReturnValue(pending());
@@ -338,7 +404,25 @@ describe('the last public result', () => {
     const { result } = renderHook(() => useHomeTonight(true, null));
 
     expect(result.current.games).toBeNull();
+    expect(result.current.ticker).toBeNull();
     expect(window.localStorage.getItem(CACHE_KEY)).toBeNull();
+  });
+
+  test('paints the ticker with its counts and injured players', () => {
+    const away = {
+      tricode: 'LAL',
+      postedPlayerCount: 8,
+      injured: [{ playerId: 1, name: 'Luka Dončić', status: 'Out' }],
+    };
+    window.localStorage.setItem(
+      CACHE_KEY,
+      JSON.stringify({ ...stored, games: [{ ...stored.games[0], away }] }),
+    );
+    fetchSlate.mockReturnValue(pending());
+    fetchSlateEdges.mockReturnValue(pending());
+    const { result } = renderHook(() => useHomeTonight(true, null));
+
+    expect(result.current.ticker.games[0].away).toEqual(away);
   });
 
   test('storage that throws neither blocks the reads nor the render', async () => {

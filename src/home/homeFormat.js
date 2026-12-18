@@ -10,11 +10,13 @@ export const signedPercent = (value, digits = 0) => {
 
 const SUFFIXES = new Set(['Jr.', 'Sr.', 'II', 'III', 'IV']);
 
-/* "Wendell Carter Jr." reads "Carter" in a ticker cell. */
+/* "Wendell Carter Jr." reads "Carter Jr." in a ticker cell; the suffix keeps
+   "Jones Jr." apart from a teammate "Jones". */
 export const lastName = (name) => {
   const parts = name.split(' ');
-  while (parts.length > 1 && SUFFIXES.has(parts.at(-1))) parts.pop();
-  return parts.at(-1);
+  let surname = parts.length - 1;
+  while (surname > 0 && SUFFIXES.has(parts[surname])) surname -= 1;
+  return parts.slice(surname).join(' ');
 };
 
 const ordinal = (n) => {

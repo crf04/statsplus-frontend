@@ -167,10 +167,12 @@ const openPublicHome = async (page, request) => {
 const edgeRows = (game) => game.leaders ?? game.effects;
 
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// Mirrors src/home/homeFormat.js lastName: the surname, keeping a suffix.
 const lastName = (name) => {
   const parts = name.split(' ');
-  while (parts.length > 1 && ['Jr.', 'Sr.', 'II', 'III', 'IV'].includes(parts.at(-1))) parts.pop();
-  return parts.at(-1);
+  let surname = parts.length - 1;
+  while (surname > 0 && ['Jr.', 'Sr.', 'II', 'III', 'IV'].includes(parts[surname])) surname -= 1;
+  return parts.slice(surname).join(' ');
 };
 
 test('@smoke public home ticker renders the games and team columns the page was served', async ({

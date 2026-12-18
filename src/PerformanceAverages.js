@@ -54,20 +54,11 @@ const PerformanceAverages = ({ averages, appliedFilters, sampleSize = null }) =>
       return (statNumber / minutesNumber) * 36;
     };
 
-    const getStatColor = (filtered, season, statName) => {
+    const getStatColor = (filtered, season) => {
       const filteredNumber = toFiniteNumber(filtered);
       const seasonNumber = toFiniteNumber(season);
       if (filteredNumber === null || seasonNumber === null) return 'var(--ct-gold)';
 
-      // For plus/minus, higher (more positive) is better, lower (more negative) is worse
-      if (statName === 'PLUS_MINUS') {
-        const diff = filteredNumber - seasonNumber;
-        if (diff > 1) return 'var(--ct-hit)'; // Green for better (more positive)
-        if (diff < -1) return 'var(--ct-miss)'; // Red for worse (more negative)
-        return 'var(--ct-dim)'; // Gray for similar
-      }
-
-      // For other stats, use ratio comparison
       if (seasonNumber === 0) return filteredNumber === 0 ? 'var(--ct-dim)' : 'var(--ct-hit)';
       const ratio = filteredNumber / seasonNumber;
       if (ratio > 1.05) return 'var(--ct-hit)'; // Green for better
@@ -75,20 +66,11 @@ const PerformanceAverages = ({ averages, appliedFilters, sampleSize = null }) =>
       return 'var(--ct-dim)'; // Gray for similar
     };
 
-    const getComparisonIcon = (filtered, season, statName) => {
+    const getComparisonIcon = (filtered, season) => {
       const filteredNumber = toFiniteNumber(filtered);
       const seasonNumber = toFiniteNumber(season);
       if (filteredNumber === null || seasonNumber === null) return '';
 
-      // For plus/minus, use difference comparison
-      if (statName === 'PLUS_MINUS') {
-        const diff = filteredNumber - seasonNumber;
-        if (diff > 1) return '↗';
-        if (diff < -1) return '↘';
-        return '→';
-      }
-
-      // For other stats, use ratio comparison
       if (seasonNumber === 0) return filteredNumber === 0 ? '→' : '↗';
       const ratio = filteredNumber / seasonNumber;
       if (ratio > 1.05) return '↗';
@@ -108,14 +90,14 @@ const PerformanceAverages = ({ averages, appliedFilters, sampleSize = null }) =>
           <div className="compact-stat-header">
             <span className="compact-stat-name">{statName}</span>
             <span className="compact-comparison-icon">
-              {getComparisonIcon(comparisonFiltered, comparisonSeason, statName)}
+              {getComparisonIcon(comparisonFiltered, comparisonSeason)}
             </span>
           </div>
           <div className="compact-stat-values">
             <div className="compact-versus-row">
               <span
                 className="compact-value-filtered"
-                style={{ color: getStatColor(comparisonFiltered, comparisonSeason, statName) }}
+                style={{ color: getStatColor(comparisonFiltered, comparisonSeason) }}
               >
                 {isPercentage
                   ? formatPercent(comparisonFiltered, 1)
@@ -172,11 +154,6 @@ const PerformanceAverages = ({ averages, appliedFilters, sampleSize = null }) =>
         numericOrZero(displaySeasonAvg.AST) + numericOrZero(displaySeasonAvg.REB);
     }
 
-    // Play-by-play metrics are rates and coverage, not per-36 counts; Game Logs shows them.
-    const allStats = Object.keys(displayFilteredAvg).filter(
-      (key) => key !== 'MIN' && key !== 'PF' && !key.startsWith('PBP_'),
-    );
-
     // Consolidated stat categories with subcategories
     const statCategories = {
       Shooting: {
@@ -202,38 +179,17 @@ const PerformanceAverages = ({ averages, appliedFilters, sampleSize = null }) =>
             (stat === 'AR' && hasAR),
         ),
       },
+      // Only these keys: a new averages key (tracking, play-by-play) is not a per-36 count
+      // until someone chooses to show it here.
       Misc: {
-        Other: allStats.filter(
-          (stat) =>
-            ![
-              'PTS',
-              'FGM',
-              'FGA',
-              'FG_PCT',
-              'FG2M',
-              'FG2A',
-              'FG2_PCT',
-              'FG3M',
-              'FG3A',
-              'FG3_PCT',
-              'FTM',
-              'FTA',
-              'FT_PCT',
-              'OREB',
-              'DREB',
-              'REB',
-              'AST',
-              'TOV',
-              'STL',
-              'BLK',
-              'STKS',
-              'PRA',
-              'PR',
-              'PA',
-              'RA',
-              'AR',
-            ].includes(stat),
-        ),
+        Other: [
+          'FD_PTS',
+          'REB_CHANCES',
+          'REB_CONV_PCT',
+          'POTENTIAL_AST',
+          'AST_CONV_PCT',
+          'USG_PCT',
+        ],
       },
     };
 

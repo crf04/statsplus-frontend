@@ -15,7 +15,7 @@ import {
   findTargetBase,
   isDietQualifier,
 } from './targetCatalog';
-import { STAT_GROUPS } from './statValues';
+import { QUALIFIER_STAT_GROUPS, STAT_GROUPS, averageUnit, statLabel } from './statValues';
 import { useDietBaselines } from './useTargets';
 import { useLabSeason } from './backtestSample';
 import './TargetWorkbench.css';
@@ -369,11 +369,11 @@ export default function TargetForm({
                       value={qualifier.stat}
                       onChange={(event) => patchQualifier(index, { stat: event.target.value })}
                     >
-                      {Object.entries(STAT_GROUPS).map(([group, keys]) => (
+                      {Object.entries(QUALIFIER_STAT_GROUPS).map(([group, keys]) => (
                         <optgroup key={group} label={group}>
                           {keys.map((key) => (
                             <option key={key} value={key}>
-                              {key}
+                              {statLabel(key)}
                             </option>
                           ))}
                         </optgroup>
@@ -592,9 +592,7 @@ function AverageThreshold({ qualifier, index, onChange }) {
         value={qualifier.thresholdText}
         onChange={(event) => onChange({ thresholdText: event.target.value })}
       />
-      <small className="target-slider-unit">
-        {qualifier.stat.endsWith('/36') ? 'per 36 min' : 'per game'} average
-      </small>
+      <small className="target-slider-unit">{averageUnit(qualifier.stat)} average</small>
     </div>
   );
 }

@@ -2603,8 +2603,32 @@ const RATE_STATS = {
     ),
   'PTS/FGA': (season) => ratioOrNull(seasonTotal(season, 'PTS'), seasonTotal(season, 'FGA')),
 };
+// Qualifier-only play-by-play stats (crf04/statsplus#563). The fixture holds no
+// play-by-play game, so no player has a value and none fits their Qualifier.
+const PLAY_BY_PLAY_STATS = new Set([
+  'xEFG%',
+  'UAST_FG%',
+  'AND1%',
+  '2PT_DIST',
+  '3PT_DIST',
+  'SFD',
+  '2PT_SFD',
+  '3PT_SFD',
+  'AST_PTS',
+  'PUTBACK_PTS',
+  '2ND_CH_PTS',
+  'PEN_PTS',
+  'SELF_OREB',
+  'LIVE_TOV',
+  'DEAD_TOV',
+  'BP_TOV',
+  'LB_TOV',
+  'BP_STL',
+  'LB_STL',
+  'REC_BLK',
+]);
 const targetStatAverage = (season, column) => {
-  if (season.length === 0) return null;
+  if (season.length === 0 || PLAY_BY_PLAY_STATS.has(column)) return null;
   if (RATE_STATS[column]) return RATE_STATS[column](season);
   if (column.endsWith('/36'))
     return ratioOrNull(seasonTotal(season, column.slice(0, -3)) * 36, seasonTotal(season, 'MIN'));
@@ -3209,7 +3233,7 @@ const invalidQualifier = (qualifier) => {
     );
   if (qualifier.base === 'season_average')
     return (
-      !TARGET_COLUMNS.includes(qualifier.stat) ||
+      !(TARGET_COLUMNS.includes(qualifier.stat) || PLAY_BY_PLAY_STATS.has(qualifier.stat)) ||
       !['at_or_above', 'at_or_below'].includes(qualifier.comparator) ||
       typeof qualifier.threshold !== 'number' ||
       !Number.isFinite(qualifier.threshold) ||
@@ -4136,7 +4160,9 @@ export const installApiContract = async (page, overrides = {}, { waitlisted = fa
           !Array.isArray(prefs.columns) ||
           !prefs.columns.length ||
           new Set(prefs.columns).size !== prefs.columns.length ||
-          prefs.columns.some((key) => !statCatalogue.includes(key)) ||
+          prefs.columns.some(
+            (key) => !statCatalogue.includes(key) || PLAY_BY_PLAY_STATS.has(key),
+          ) ||
           !prefs.columns.includes(prefs.graded_by)
         ) {
           await route.fulfill({

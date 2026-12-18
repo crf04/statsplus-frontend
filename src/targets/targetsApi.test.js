@@ -1856,6 +1856,50 @@ test('a resolved Target carries its stat columns and each fit its season average
   expect(entries[0].players[0].seasonAverages).toEqual({ PTS: 25.4, '3PA': null, REB: 7.1 });
 });
 
+/*
+ * crf04/statsplus#563: a play-by-play Average Qualifier is saved by the
+ * backend, so a list holding one must decode rather than fail as a whole.
+ */
+test('decodes a saved play-by-play Average Qualifier and its fit averages', () => {
+  const [target] = decodeTargets({
+    targets: [
+      {
+        ...wireTarget,
+        title: 'OKC vs SFD avg ≥ 5, xEFG% avg ≥ 55',
+        qualifiers: [
+          { ...wireAverageQualifier, stat: 'SFD', threshold: 5 },
+          { ...wireAverageQualifier, stat: 'xEFG%', threshold: 55 },
+        ],
+      },
+    ],
+  });
+  expect(target.qualifiers).toEqual([
+    { base: 'season_average', stat: 'SFD', comparator: 'at_or_above', threshold: 5 },
+    { base: 'season_average', stat: 'xEFG%', comparator: 'at_or_above', threshold: 55 },
+  ]);
+
+  const { entries } = decodeResolvedTargets(
+    resolvePayload([
+      {
+        ...wireResolvedLive,
+        stat_columns: ['PTS'],
+        players: [
+          {
+            ...wireResolvedLive.players[0],
+            season_averages: { PTS: 25.4, SFD: 5.2, 'UAST_FG%': null, REC_BLK: 0.4 },
+          },
+        ],
+      },
+    ]),
+  );
+  expect(entries[0].players[0].seasonAverages).toEqual({
+    PTS: 25.4,
+    SFD: 5.2,
+    'UAST_FG%': null,
+    REC_BLK: 0.4,
+  });
+});
+
 test('a stat column outside the catalogue is refused', () => {
   expect(() =>
     decodeResolvedTargets(resolvePayload([{ ...wireResolvedLive, stat_columns: ['PPG'] }])),

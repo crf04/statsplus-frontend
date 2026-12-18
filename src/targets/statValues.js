@@ -1,9 +1,57 @@
 import catalogue from './targetStatCatalogue.json';
+import { playByPlayColumns } from '../playByPlay';
+
+/*
+ * The play-by-play season averages an Average Qualifier can bound, by the
+ * game-log column each one averages (crf04/statsplus#563). They select players
+ * only: no Target column shows them.
+ */
+const PLAY_BY_PLAY_KEYS = {
+  'xEFG%': 'PBP_SHOT_QUALITY',
+  'UAST_FG%': 'PBP_SELF_FG_PCT',
+  'AND1%': 'PBP_AND_ONE_PCT',
+  '2PT_DIST': 'PBP_AVG_2PT_DISTANCE',
+  '3PT_DIST': 'PBP_AVG_3PT_DISTANCE',
+  SFD: 'PBP_SHOOTING_FOULS_DRAWN',
+  '2PT_SFD': 'PBP_2PT_FOULS_DRAWN',
+  '3PT_SFD': 'PBP_3PT_FOULS_DRAWN',
+  AST_PTS: 'PBP_AST_POINTS',
+  PUTBACK_PTS: 'PBP_PUTBACK_PTS',
+  '2ND_CH_PTS': 'PBP_SECOND_CHANCE_PTS',
+  PEN_PTS: 'PBP_PENALTY_PTS',
+  SELF_OREB: 'PBP_SELF_OREB',
+  LIVE_TOV: 'PBP_LIVE_TOV',
+  DEAD_TOV: 'PBP_DEAD_TOV',
+  BP_TOV: 'PBP_BAD_PASS_TOV',
+  LB_TOV: 'PBP_LOST_BALL_TOV',
+  BP_STL: 'PBP_BAD_PASS_STL',
+  LB_STL: 'PBP_LOST_BALL_STL',
+  REC_BLK: 'PBP_RECOVERED_BLK',
+};
+const playByPlayColumn = (stat) =>
+  playByPlayColumns.find((column) => column.key === PLAY_BY_PLAY_KEYS[stat]);
+
+const columnStats = catalogue.filter((key) => !PLAY_BY_PLAY_KEYS[key]);
 
 export const STAT_GROUPS = {
-  'Box score': catalogue.filter((key) => !key.includes('/') && !key.includes('%')),
-  'Per 36 minutes': catalogue.filter((key) => key.endsWith('/36')),
-  Efficiency: catalogue.filter((key) => key.includes('%') || key === 'PTS/FGA'),
+  'Box score': columnStats.filter((key) => !key.includes('/') && !key.includes('%')),
+  'Per 36 minutes': columnStats.filter((key) => key.endsWith('/36')),
+  Efficiency: columnStats.filter((key) => key.includes('%') || key === 'PTS/FGA'),
+};
+
+export const QUALIFIER_STAT_GROUPS = {
+  ...STAT_GROUPS,
+  'Play-by-play': catalogue.filter((key) => PLAY_BY_PLAY_KEYS[key]),
+};
+
+export const statLabel = (stat) => playByPlayColumn(stat)?.label ?? stat;
+
+/* The unit a season average of the stat is typed in. */
+export const averageUnit = (stat) => {
+  if (stat.endsWith('/36')) return 'per 36 min';
+  if (stat.endsWith('%')) return 'percent';
+  if (playByPlayColumn(stat)?.unit === 'ft') return 'feet';
+  return 'per game';
 };
 
 export const BOX_FIELDS = {

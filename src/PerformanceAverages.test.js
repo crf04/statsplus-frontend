@@ -24,28 +24,75 @@ describe('PerformanceAverages', () => {
     expect(within(pointsCard).getAllByText('18.0')).toHaveLength(2);
   });
 
-  test('leaves play-by-play metrics to the Game Logs view instead of Misc', async () => {
-    const playByPlay = {
+  test('Misc shows only its listed keys, not tracking or play-by-play keys', async () => {
+    // Every averages key a production game-logs response carries today, in its
+    // order, plus the tracking keys of crf04/statsplus#564.
+    const response = {
+      MIN: 30,
+      PTS: 20,
+      REB: 6,
+      AST: 4,
+      PRA: 30,
+      PA: 24,
+      PR: 26,
+      RA: 10,
+      FD_PTS: 35,
+      FGM: 7,
+      FGA: 15,
+      FG_PCT: 0.467,
+      FG2A: 10,
+      FG2M: 5,
+      FG3M: 2,
+      FG3A: 5,
+      FTM: 4,
+      FTA: 5,
+      OREB: 1,
+      DREB: 5,
+      TOV: 2,
+      STL: 1,
+      BLK: 1,
+      PF: 2,
+      STKS: 2,
+      REB_CHANCES: 10,
+      REB_CONV_PCT: 0.6,
+      POTENTIAL_AST: 8,
+      AST_CONV_PCT: 0.5,
+      USG_PCT: 25,
       PBP_SHOT_QUALITY: 0.52,
-      PBP_SELF_FG_PCT: 0.4,
       PBP_AST_POINTS: 12,
-      PBP_SHOOTING_FOULS_DRAWN: 3,
-      PBP_COVERAGE: { TOTAL: 5, PBP_SHOT_QUALITY: 5 },
+      PBP_COVERAGE: { TOTAL: 5, PBP_SHOT_QUALITY: 5, PBP_AST_POINTS: 5 },
+      TOUCHES: 60,
+      PASSES_MADE: 40,
+      PASSES_RECEIVED: 42,
+      SECONDARY_AST: 1,
+      FT_AST: 1,
+      AST_PTS_CREATED: 10,
+      CONTESTED_FGM: 3,
+      CONTESTED_FGA: 8,
+      UNCONTESTED_FGM: 4,
+      UNCONTESTED_FGA: 7,
+      RIM_DFGM: 2,
+      RIM_DFGA: 4,
+      DIST_MILES: 2.4,
+      AVG_SPEED: 4.3,
     };
-    render(
-      <PerformanceAverages
-        averages={[
-          { MIN: 20, PTS: 10, PLUS_MINUS: 4, ...playByPlay },
-          { MIN: 40, PTS: 20, PLUS_MINUS: 2, ...playByPlay },
-        ]}
-        appliedFilters={{}}
-      />,
+    const { container } = render(
+      <PerformanceAverages averages={[response, response]} appliedFilters={{}} />,
     );
 
     await userEvent.click(screen.getByText('Misc'));
 
-    expect(screen.getByText('PLUS_MINUS')).toBeVisible();
-    expect(screen.queryByText(/^PBP_/)).toBeNull();
+    const shown = [...container.querySelectorAll('.compact-stat-name')].map(
+      (name) => name.textContent,
+    );
+    expect(shown).toEqual([
+      'FD_PTS',
+      'REB_CHANCES',
+      'REB_CONV_PCT',
+      'POTENTIAL_AST',
+      'AST_CONV_PCT',
+      'USG_PCT',
+    ]);
   });
 
   const averages = [

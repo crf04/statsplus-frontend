@@ -7,7 +7,9 @@
   padding: 8px 0;
   margin-bottom: 4px;
   row-gap: 4px;
-  grid-template-columns: 132px minmax(0, 140px) minmax(0, 1fr) 18px;
+  /* The two pickers take their longest option's width ("Shooting fouls drawn"),
+     shrinking only when the row cannot hold them. */
+  grid-template-columns: minmax(0, max-content) minmax(0, max-content) minmax(0, 1fr) 18px;
   align-items: center;
   column-gap: 10px;
 }

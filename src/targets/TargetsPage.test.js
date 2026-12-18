@@ -302,7 +302,9 @@ test('lists a saved Target whose Qualifier is a play-by-play season average', as
   renderPage(false);
   const card = await screen.findByRole('article', { name: 'OKC vs SFD avg ≥ 5' });
   expect(within(card).getByText('≥ 5').tagName).toBe('B');
-  expect(card).toHaveTextContent('SFD avg ≥ 5');
+  // The card names the stat as the picker does; the saved title keeps the code.
+  expect(card).toHaveTextContent('Shooting fouls drawn avg ≥ 5');
+  expect(card).not.toHaveTextContent('SFD avg');
 });
 
 test('counts one Target as a Target rather than as Targets', async () => {

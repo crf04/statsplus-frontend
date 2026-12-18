@@ -289,6 +289,24 @@ test('shows every saved Target as a card carrying the stored title, Qualifiers, 
   expect(await screen.findByText('1 Target active today')).toBeInTheDocument();
 });
 
+test('lists a saved Target whose Qualifier is a play-by-play season average', async () => {
+  fetchTargets.mockResolvedValue([
+    {
+      ...targets[0],
+      title: 'OKC vs SFD avg ≥ 5',
+      qualifiers: [
+        { base: 'season_average', stat: 'SFD', comparator: 'at_or_above', threshold: 5 },
+      ],
+    },
+  ]);
+  renderPage(false);
+  const card = await screen.findByRole('article', { name: 'OKC vs SFD avg ≥ 5' });
+  expect(within(card).getByText('≥ 5').tagName).toBe('B');
+  // The card names the stat as the picker does; the saved title keeps the code.
+  expect(card).toHaveTextContent('Shooting fouls drawn avg ≥ 5');
+  expect(card).not.toHaveTextContent('SFD avg');
+});
+
 test('counts one Target as a Target rather than as Targets', async () => {
   fetchTargets.mockResolvedValue([targets[0]]);
   renderPage();

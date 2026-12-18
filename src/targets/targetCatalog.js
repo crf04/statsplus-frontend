@@ -1,3 +1,5 @@
+import { statLabel } from './statValues';
+
 /*
  * The vocabulary a Qualifier is written in: the four diet bases and their
  * slices, as the backend's player diet publishes them. The matchup decoder
@@ -153,7 +155,7 @@ export const formatQualifierParts = (qualifier) => {
   if (qualifier.base === POSITION_BASE) return { label: qualifier.groups.join('/'), value: '' };
   if (qualifier.base === AVERAGE_BASE)
     return {
-      label: `${qualifier.stat} avg`,
+      label: `${statLabel(qualifier.stat)} avg`,
       value: `${comparatorSymbol(qualifier.comparator)} ${qualifier.threshold}`,
     };
   return {
@@ -162,8 +164,15 @@ export const formatQualifierParts = (qualifier) => {
   };
 };
 
+/*
+ * The flat form is the title's spelling, and the backend titles a season average
+ * by its stat code ("SFD avg ≥ 5"); only the card spells a play-by-play code out.
+ */
 export const formatQualifier = (qualifier) => {
-  const { label, value } = formatQualifierParts(qualifier);
+  const { label, value } =
+    qualifier.base === AVERAGE_BASE
+      ? { ...formatQualifierParts(qualifier), label: `${qualifier.stat} avg` }
+      : formatQualifierParts(qualifier);
   return value ? `${label} ${value}` : label;
 };
 

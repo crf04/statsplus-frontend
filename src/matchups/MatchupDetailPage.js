@@ -458,7 +458,7 @@ const BASE_LABELS = {
 };
 // Each category names its measures once, in its header row.
 const BASE_COLUMNS = {
-  playTypes: ['Points', 'Turnovers forced', 'FT trips allowed'],
+  playTypes: ['Points', 'Turnovers forced'],
   shotTypes: ['Attempts', 'Makes'],
   shotZones: ['Attempts', 'Makes'],
   assistLocations: ['Allowed'],
@@ -474,10 +474,9 @@ const MEASURE_COLUMNS = {
   FG2M: 'Makes',
   FG3M: 'Makes',
   TOV: 'Turnovers forced',
-  FTT: 'FT trips allowed',
 };
 // Play-type measures a window may lack (crf04/statsplus#416), as a sentence names them.
-const OPTIONAL_PLAY_TYPE_MEASURES = { TOV: 'turnovers forced', FTT: 'FT trips allowed' };
+const OPTIONAL_PLAY_TYPE_MEASURES = { TOV: 'turnovers forced' };
 // Bases that publish no rows while unavailable still belong to these markets.
 const BASE_MARKETS = { reboundTypes: ['REB', 'PR', 'RA', 'PRA'] };
 const SHARE_LABELS = {

@@ -40,7 +40,7 @@ const isRareShotType = (row) => /^(Catch and Shoot:FG2|Less Than 10 ft:FG3)/.tes
 
 const measureWord = (base, row) => {
   const measure = rowMeasure(row);
-  if (base === 'playTypes') return { PTS: 'pts', FTT: 'FT trips' }[measure];
+  if (base === 'playTypes') return { PTS: 'pts' }[measure];
   if (base === 'shotTypes' || base === 'shotZones') return /M$/.test(measure) ? 'makes' : 'att';
   if (base === 'assistLocations') return 'assists';
   return null;

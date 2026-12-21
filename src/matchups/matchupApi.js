@@ -281,7 +281,10 @@ const decodeSheetIdentity = (base, key) => {
     // The overall shot-type rows, `<slice>:PTS` (crf04/statsplus#315) and
     // `<slice>:FGM|FGA` (crf04/statsplus#454), are validated but never shown:
     // the Matchup sheet renders the 2PT and 3PT makes and attempts only.
-    hidden: base === 'shot_types' && OVERALL_SHOT_TYPE_STATS.includes(statKey),
+    // Play-type FT trips are validated but never shown either.
+    hidden:
+      (base === 'shot_types' && OVERALL_SHOT_TYPE_STATS.includes(statKey)) ||
+      (base === 'play_types' && statKey === 'FTT'),
   };
 };
 

@@ -95,7 +95,7 @@ describe('the statsplus#416 browser fixture decodes', () => {
     expect(Object.keys(lebron.scores.TOV.last15.components)).toEqual(['traditional']);
   });
 
-  test('both teams list the shown play types’ turnover and FT trip rows, without Misc', () => {
+  test('both teams list the shown play types’ turnover rows, without Misc or FT trips', () => {
     matchup.teams.forEach((team) => {
       expect(
         team.defenseSheet.playTypes
@@ -105,9 +105,6 @@ describe('the statsplus#416 browser fixture decodes', () => {
         ['Transition:TOV', ['TOV'], null],
         ['PRBallHandler:TOV', ['TOV'], null],
         ['Isolation:TOV', ['TOV'], null],
-        ['PRBallHandler:FTT', ['FTA', 'FTM'], null],
-        ['Postup:FTT', ['FTA', 'FTM'], null],
-        ['Isolation:FTT', ['FTA', 'FTM'], null],
       ]);
     });
   });

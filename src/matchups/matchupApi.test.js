@@ -3702,14 +3702,19 @@ describe('statsplus#416 play-type turnover and free-throw trip rows', () => {
   test.each([
     ['Isolation:TOV', ['TOV']],
     ['PRBallHandler:TOV', ['TOV']],
-    ['Isolation:FTT', ['FTA', 'FTM']],
-    ['Postup:FTT', ['FTA', 'FTM']],
   ])('decodes %s with its contract markets', (key, markets) => {
     expect(lakersPlayTypes(withPlayTypeRow(key, markets))).toEqual([
       transitionPoints,
       { key, markets, season: decodedValue, last15: decodedValue },
     ]);
   });
+
+  test.each([['Isolation:FTT'], ['Postup:FTT']])(
+    'accepts %s with its contract markets but never shows it',
+    (key) => {
+      expect(lakersPlayTypes(withPlayTypeRow(key, ['FTA', 'FTM']))).toEqual([transitionPoints]);
+    },
+  );
 
   test.each([
     ['Isolation:TOV', ['TOV', 'STL']],
@@ -3731,8 +3736,6 @@ describe('statsplus#416 play-type turnover and free-throw trip rows', () => {
   test.each([
     ['Isolation:TOV', ['TOV'], 'season'],
     ['Isolation:TOV', ['TOV'], 'last_15'],
-    ['Isolation:FTT', ['FTA', 'FTM'], 'season'],
-    ['Isolation:FTT', ['FTA', 'FTM'], 'last_15'],
   ])(
     'accepts %s with a null %s cell while play types are available',
     (key, markets, nullWindow) => {

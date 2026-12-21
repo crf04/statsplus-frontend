@@ -286,7 +286,7 @@ signedInTest(
 );
 
 signedInTest(
-  'the matchup card and Defense Sheet read play-type turnovers and FT trips (statsplus#416)',
+  'the matchup card reads play-type turnovers and FT trips; the Defense Sheet shows turnovers only (statsplus#416, statsplus#570)',
   async ({ app, screen, browser, api }) => {
     await api.override({
       '/api/games/matchup': { body: playTypeTurnoverMatchupPayload },
@@ -319,11 +319,9 @@ signedInTest(
     await playTypes.scrollIntoView();
     await app.screenshot('defense-sheet-play-type-turnovers');
 
+    // Play-type FT trips are not shown on the sheet, so FTA has no Play types section.
     await pickMarket(screen, 'Free Throws Attempted');
-    await expect(playTypes).toContainText('FT trips allowed');
-    await expect(playTypes.getByRole('article', 'Post up')).toContainText('+36%');
-    await playTypes.scrollIntoView();
-    await app.screenshot('defense-sheet-play-type-ft-trips');
+    await expect(playTypes).toHaveCount(0);
 
     await pickMarket(screen, 'All');
     await expect(playTypes.getByRole('article', 'Transition')).toContainText(/\+12%.*\+19%/);

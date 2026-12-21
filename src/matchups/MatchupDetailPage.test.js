@@ -3049,7 +3049,7 @@ describe('statsplus#395: a historical row', () => {
   });
 });
 
-test('reads play-type turnovers forced and FT trips allowed under their own markets (statsplus#416)', async () => {
+test('reads play-type turnovers forced under its own market (statsplus#416)', async () => {
   const candidate = JSON.parse(JSON.stringify(matchup));
   const boston = candidate.teams.find((team) => team.tricode === 'BOS');
   const row = (sliceKey, stat, markets, season, last15) => ({
@@ -3063,13 +3063,11 @@ test('reads play-type turnovers forced and FT trips allowed under their own mark
   boston.defenseSheet.playTypes.push(
     row('Transition', 'TOV', ['TOV'], value(2.9, 21, 1.5, 28), null),
     row('Isolation', 'TOV', ['TOV'], value(1.6, -14, -1.2, 4), null),
-    row('Transition', 'FTT', ['FTA', 'FTM'], value(3.4, 17, 1.3, 26), value(3.1, 9, 0.8, 21)),
-    row('Isolation', 'FTT', ['FTA', 'FTM'], value(2.2, 30, 1.9, 30), null),
   );
   const lebron = candidate.players.find((player) => player.id === 2544);
-  lebron.postedMarkets.push('TOV', 'FTA');
-  lebron.statCategories.push('TOV', 'FTA');
-  lebron.provenance.prizepicks.push('TOV', 'FTA');
+  lebron.postedMarkets.push('TOV');
+  lebron.statCategories.push('TOV');
+  lebron.provenance.prizepicks.push('TOV');
   fetchMatchup.mockResolvedValueOnce(fetched(candidate));
   renderMatchup();
   await screen.findByRole('heading', { name: 'What BOS allows' });
@@ -3088,24 +3086,14 @@ test('reads play-type turnovers forced and FT trips allowed under their own mark
   expect(sheetRow('Transition')).toHaveTextContent(/^Transition\+21%/);
   expect(sheetRow('Isolation')).toHaveTextContent(/^Isolation−14%/);
 
-  await pickMarket('Free Throws Attempted');
-  expect(columns()).toEqual(['FT trips allowed']);
-  expect(
-    within(playTypes())
-      .getAllByRole('article')
-      .map((item) => item.textContent),
-  ).toEqual([expect.stringMatching(/^Isolation\+30%/), expect.stringMatching(/^Transition\+17%/)]);
-
   await pickMarket('All');
-  expect(columns()).toEqual(['Points', 'Turnovers forced', 'FT trips allowed']);
-  expect(sheetRow('Transition')).toHaveTextContent(/^Transition\+12%.*\+21%.*\+17%/);
+  expect(columns()).toEqual(['Points', 'Turnovers forced']);
+  expect(sheetRow('Transition')).toHaveTextContent(/^Transition\+12%.*\+21%/);
 
   await userEvent.click(screen.getByRole('button', { name: 'L15' }));
-  expect(columns()).toEqual(['Points', 'FT trips allowed']);
+  expect(columns()).toEqual(['Points']);
   expect(
-    screen.getByText(
-      'Opponent play-type turnovers forced and isolation FT trips allowed unavailable for Last 15.',
-    ),
+    screen.getByText('Opponent play-type turnovers forced unavailable for Last 15.'),
   ).toBeVisible();
 
   await pickMarket('TOV');

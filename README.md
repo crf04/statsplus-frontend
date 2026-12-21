@@ -2,7 +2,7 @@
 
 A React frontend for exploring NBA game-level data through structured filters, natural language queries, and chart-based visualizations. Built to make per-game player and team statistics easier to slice without writing SQL.
 
-**Live app:** [courtai.app](https://courtai.app) _(the home page is public; sign in for the workspace, Matchups and Targets)_
+**Live app:** [courtai.app](https://courtai.app) _(the home page is public; sign in for the workspace, Matchups, Minutes and Targets)_
 
 ## Overview
 
@@ -29,6 +29,7 @@ redirected.
 | `/help`                            | Linkable query reference                                                                          |
 | `/connect`                         | Connect CourtAI to Claude and other MCP clients                                                   |
 | `/matchups`, `/matchups/:gameId`   | Slate for a date; one game's Matchup sheet                                                        |
+| `/minutes`                         | Minutes: each game's projected lineups and minutes, signed in only                                |
 | `/targets`, `/targets/:targetId`   | Saved Targets and a Target's detail, Lab and Backtest                                             |
 | `/skills/injury-brief`             | The injury-brief skill page                                                                       |
 | `/reports/new`                     | The Report Builder: an active account writes a report, inserts CourtAI Cards, and publishes it    |
@@ -64,7 +65,9 @@ A few decisions worth calling out:
 - Natural language query box, with a guided ladder on the landing page and a linkable query reference at `/help`
 - The Log Workspace's Filtered vs Season card states its sample against the season: "12 of 71 games", or "0 of 71 games" when the filters leave nothing. Without a valid `season_game_count` from `/api/games/game_logs` (an older backend or a cached response) it reads "12 games". It shows no count while a request is loading or when the season has no games.
 - Player Profile: the player's Matchup against the opponent chosen in the Opposing Team card, with Matchup Scores per market and a market picker tied to the Line Type
-- Matchups: the day's Slate, a per-game Matchup sheet with posted lines, and a DFS odds panel and best-price rail odds when the backend supplies them; a player's pop-up shows his posted lines and the Player Profile's Matchup Score card, and a stale sportsbook quote shows its age and is never the best price
+- Matchups: the day's Slate with the chosen game's preview, and a game page listing each player's line from one source with its Over and Under; a player's card (Player and defense tabs) opens every source's odds under the line, shows his last games as bars against it and the Player Profile's Matchup Score card, and a stale sportsbook quote shows its age and is never the best price
+- Minutes: each game's lineup cards with the biggest minutes changes, the ruled-out players per team, and actual minutes once a date finishes
+- A Play-by-play view in the Game Logs: 20 PBPStats metrics in four groups, charted and filterable, with a strip under the chart for the Line Type
 - Targets: saved, backtested conditions that resolve against the day's games
 - Saved Filter Sets in the filter panel's Saved tab; the Game Logs default to the posted line when one exists, and list every provider and book posting it to pick from
 - Reports and Research: published CourtAI reports, a public Research feed with author pages, and a Report Builder that inserts CourtAI Cards
@@ -124,6 +127,7 @@ This repo is the frontend only. It expects a backend serving the following; the 
 - `POST /api/nl-query`
 - `GET  /api/games/slate/edges`, `/api/games/ladder`, `/api/games/matchup`, `/api/games/seasons`
 - `GET  /api/players/next-opponent`
+- `GET  /api/minutes/slates`, `/api/minutes/slates/:date`
 - `/api/user/targets` (plus `preview` and `backtests`), `/api/user/saved-filter-sets`
 - `POST /api/user/feedback`, `POST /api/user/attribution`
 - `/api/reports`, `/api/user/reports`, `/api/user/public-handle`, `/api/research` (plus `/authors`)

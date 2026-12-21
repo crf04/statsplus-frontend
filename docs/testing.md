@@ -145,8 +145,8 @@ unavailable for want of a point-in-time snapshot, no archived DFS markets, and c
 participants for both teams. One authenticated journey covers each; keep the historical outcome in a
 single integrated journey rather than splitting it across implementation-shaped tests. On the live
 game LeBron James carries posted `lines` (PrizePicks and Underdog disagree on his points, and only
-PrizePicks numbers his rebounds; Polymarket and Dabble post points too, `line_prices` carry Underdog, Polymarket and Dabble prices plus an unknown Fliff price the decoder skips, and `book_lines` carry five sportsbook quotes), Austin Reaves has `lines: {}` so the rail leads with his
-season average, Jayson Tatum omits the field as a pre-lines backend would, and every game-log participant
+PrizePicks numbers his rebounds; Polymarket and Dabble post points too, `line_prices` carry Underdog, Polymarket and Dabble prices plus an unknown Fliff price the decoder skips, and `book_lines` carry five sportsbook quotes), Austin Reaves has `lines: {}` so his rail row shows a dash where the
+line goes, Jayson Tatum omits the field as a pre-lines backend would, and every game-log participant
 carries `lines: {}`. LeBron carries five `last_five_games` and Austin three, both
 with `season_averages`; Jayson Tatum omits both, as a backend before crf04/statsplus#395 does.
 
@@ -199,8 +199,8 @@ Targets without saved stat preferences use these default `stat_columns`, in Qual
 duplicates removed: any play type uses `PTS`, `FGA`, `PTS/36`, `FGA/36`; a two-point shot zone uses
 `FG2A`, `FG2A/36`, `PTS`, `PTS/36`; a three-point shot zone uses `3PA`, `3PA/36`, `PTS`, `PTS/36`;
 any shot type uses `FGA`, `FGA/36`, `PTS`, `PTS/36`; and any assist location uses `AST`, `AST/36`.
-A Position Qualifier adds no column and an Average Qualifier adds its own stat where it reads per
-game; a Target left with none uses `PTS`, `PTS/36`. An unsaved Target is graded by the first column.
+A Position Qualifier adds no column and an Average Qualifier adds its own stat when it is a box-score
+market or its per-36 form (a play-by-play average adds none); a Target left with none uses `PTS`, `PTS/36`. An unsaved Target is graded by the first column.
 The `FG2A` value is two-point attempts (`FGA - 3PA`), and `/36` values use the player's total
 production divided by total minutes. Saved explicit preferences continue to control the displayed
 columns and grading column.

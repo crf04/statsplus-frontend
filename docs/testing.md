@@ -257,8 +257,8 @@ the encrypted repository secret is missing. Playwright trace and video are disab
 secret is present; screenshots remain available for failure evidence.
 
 Branch protection on `master` requires `validate`, `E2E`, `e2e flows`, `qa-evidence` and `parent-links` before merging. `E2E` and `e2e flows` are
-aggregate jobs over matrix legs (Playwright shards `1/7` to `7/7`; three e2e flows slices per
-target, `1/3` to `3/3`): each passes only when every leg passed, so the required names are
+aggregate jobs over matrix legs (Playwright shards `1/7` to `7/7`; four e2e flows slices per
+target, `1/4` to `4/4`): each passes only when every leg passed, so the required names are
 unchanged. `playwright-evidence` is the merged HTML report; `e2e-flow-evidence-<target>-<slice>` and
 `playwright-test-results-<shard>` hold per-leg evidence. The `Update auto-merge branches` workflow
 updates every non-draft auto-merge pull request after each push to `master`, using the

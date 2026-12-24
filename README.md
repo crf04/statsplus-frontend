@@ -89,7 +89,7 @@ A few decisions worth calling out:
 Requires Node `^22.22.3 || >=24.8.0` (see `engines` in `package.json` and `.nvmrc`).
 
 ```bash
-npm ci
+python3 scripts/bootstrap.py
 cp .env.example .env.local   # fill in values
 npm start
 ```

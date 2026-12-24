@@ -2,8 +2,10 @@
 
 ## Start here
 
-Use the Node version declared in `package.json` and CI. Run `npm ci` to create a
-reproducible environment.
+Use the Node version declared in `package.json` and CI. Run
+`python3 scripts/bootstrap.py` to install dependencies: it runs `npm ci` once per
+lock file and gives every other worktree a clone, which takes seconds and almost
+no disk.
 
 Read [docs/testing.md](docs/testing.md) before changing test boundaries,
 browser fixtures, or critical user journeys.

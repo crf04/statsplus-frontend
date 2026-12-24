@@ -25,7 +25,7 @@ concurrency:
 
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04-arm
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -44,7 +44,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: node_modules
-          key: node-modules-runner-${{ runner.os }}-node22.22.3-${{ hashFiles('package-lock.json', 'package.json', '.npmrc') }}
+          key: node-modules-runner-${{ runner.os }}-${{ runner.arch }}-node22.22.3-${{ hashFiles('package-lock.json', 'package.json', '.npmrc') }}
 
       - name: Install dependencies
         if: steps.node-modules.outputs.cache-hit != 'true'
@@ -64,7 +64,7 @@ jobs:
 
   e2e-shard:
     name: E2E shard ${{ matrix.shard }}/${{ strategy.job-total }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04-arm
     container:
       image: mcr.microsoft.com/playwright:v1.62.1-noble@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e
     timeout-minutes: 15
@@ -86,7 +86,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: node_modules
-          key: node-modules-playwright-container-${{ runner.os }}-node22.22.3-${{ hashFiles('package-lock.json', 'package.json', '.npmrc') }}
+          key: node-modules-playwright-container-${{ runner.os }}-${{ runner.arch }}-node22.22.3-${{ hashFiles('package-lock.json', 'package.json', '.npmrc') }}
 
       - name: Install dependencies
         if: steps.node-modules.outputs.cache-hit != 'true'
@@ -190,7 +190,7 @@ jobs:
   # the browsers already saturate.
   flows-target:
     name: e2e flows (${{ matrix.target }} ${{ matrix.shard }}/3)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04-arm
     timeout-minutes: 15
     env:
       E2E_TELEMETRY_DISABLED: '1'
@@ -209,7 +209,7 @@ jobs:
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: node_modules
-          key: node-modules-runner-${{ runner.os }}-node22.22.3-${{ hashFiles('package-lock.json', 'package.json', '.npmrc') }}
+          key: node-modules-runner-${{ runner.os }}-${{ runner.arch }}-node22.22.3-${{ hashFiles('package-lock.json', 'package.json', '.npmrc') }}
       - if: steps.node-modules.outputs.cache-hit != 'true'
         run: npm ci
       - name: Typecheck e2e config and flows

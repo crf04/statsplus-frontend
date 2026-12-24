@@ -24,7 +24,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  validate:
+  static:
+    name: Lint, format, theme and build
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -56,11 +57,65 @@ jobs:
       - name: Check formatting
         run: npm run format:check
 
-      - name: Run tests
-        run: npm run test:ci
+      - name: Run theme script tests
+        run: npm run test:theme
 
       - name: Build application
         run: npm run build
+
+  # The Jest half of `npm run test:ci`. Two workers per shard: with one per
+  # vCPU, tests near Jest's five-second limit time out.
+  jest:
+    name: Jest ${{ matrix.shard }}/${{ strategy.job-total }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.22.3
+
+      # node_modules keyed on every npm ci input: a hit skips npm ci's extract
+      # and link, which took 20 to 30 s in every job. package.json is in the key
+      # so a manifest that no longer matches the lock file misses and npm ci
+      # rejects it, as it would without the cache.
+      - name: Restore node_modules
+        id: node-modules
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: node-modules-runner-${{ runner.os }}-node22.22.3-${{ hashFiles('package-lock.json', 'package.json', '.npmrc') }}
+
+      - name: Install dependencies
+        if: steps.node-modules.outputs.cache-hit != 'true'
+        run: npm ci
+
+      - name: Run tests
+        env:
+          TZ: Asia/Tokyo
+        run: npx jest --ci --maxWorkers=2 --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+
+  # Required check "validate": passes only when both jobs above passed.
+  validate:
+    needs: [static, jest]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require static checks and every Jest shard to pass
+        env:
+          STATIC: ${{ needs.static.result }}
+          JEST: ${{ needs.jest.result }}
+        run: |
+          echo "static: $STATIC, jest: $JEST"
+          test "$STATIC" = success && test "$JEST" = success
 
   e2e-shard:
     name: E2E shard ${{ matrix.shard }}/${{ strategy.job-total }}

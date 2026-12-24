@@ -49,6 +49,11 @@ def remove(path: Path) -> None:
         shutil.rmtree(doomed)
 
 
+def npm_ci(root: Path) -> None:
+    # NODE_ENV=production would leave out the development tools this repository needs.
+    subprocess.run(["npm", "ci", "--include=dev"], cwd=root, check=True)
+
+
 def install(root: Path, cache: Path) -> str:
     """Fill root/node_modules and say how: "cloned" or "installed"."""
     entry = cache / cache_key(root)
@@ -65,8 +70,7 @@ def install(root: Path, cache: Path) -> str:
             fresh.rename(modules)
             return "cloned"
 
-    # NODE_ENV=production would leave out the development tools this repository needs.
-    subprocess.run(["npm", "ci", "--include=dev"], cwd=root, check=True)
+    npm_ci(root)
     cache.mkdir(parents=True, exist_ok=True)
     fresh = cache / f"{entry.name}.{os.getpid()}"
     try:
@@ -85,7 +89,8 @@ def install(root: Path, cache: Path) -> str:
 def main() -> int:
     root = Path(__file__).resolve().parent.parent
     if sys.platform != "darwin":
-        return subprocess.run(["npm", "ci"], cwd=root, check=False).returncode
+        npm_ci(root)
+        return 0
     started = time.monotonic()
     print(f"node_modules {install(root, CACHE)} in {time.monotonic() - started:.0f} s")
     return 0

@@ -131,6 +131,7 @@ test(
   async (t) => {
     const child = spawn(process.execPath, ['e2e/bridge/server.mjs', '0'], {
       stdio: ['ignore', 'pipe', 'pipe'],
+      env: { ...process.env, E2E_BUNDLE: '' },
     });
     const exited = once(child, 'exit');
     const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();

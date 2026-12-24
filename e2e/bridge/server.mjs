@@ -189,7 +189,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const port = Number(process.argv[2] ?? 0);
   if (!Number.isInteger(port) || port < 0 || port > 65535)
     throw new Error('Expected a port from 0 to 65535');
-  const bridge = await startBridge(port, { built: Boolean(process.env.CI) });
+  const bridge = await startBridge(port, { built: process.env.E2E_BUNDLE === '1' });
   console.log(`Fixture bridge: ${bridge.origin}`);
   let closing;
   const close = () => (closing ??= bridge.close());

@@ -45,14 +45,9 @@ export default defineConfig({
   webServer: externalBaseUrl
     ? undefined
     : {
-        // CI serves a bundle: the dev server sends every source module as its
-        // own request to every test. The bundle stays in development mode, the
-        // only one with the E2E sign-in. Keep the hermetic auth adapter
-        // cross-platform. The previous inline POSIX assignment is not
-        // understood by Windows PowerShell/cmd.
-        command: process.env.CI
-          ? `npx vite build --mode development --outDir .e2e/playwright --minify false && npx vite preview --outDir .e2e/playwright --host 127.0.0.1 --port ${localPort} --strictPort`
-          : `npm start -- --host 127.0.0.1 --port ${localPort} --strictPort`,
+        // Keep the hermetic auth adapter cross-platform. The previous inline
+        // POSIX assignment is not understood by Windows PowerShell/cmd.
+        command: `npm start -- --host 127.0.0.1 --port ${localPort} --strictPort`,
         env: { ...process.env, REACT_APP_E2E_MODE: 'true' },
         url: localBaseUrl,
         reuseExistingServer: process.env.E2E_REUSE_SERVER === 'true',

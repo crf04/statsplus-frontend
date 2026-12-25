@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 import { useFeedback } from './useFeedback';
 
 const REF_PATTERN = /\(ref ([0-9a-f]{8})\)/;
@@ -20,7 +20,8 @@ export default function ErrorMessage({ message }) {
   const reference = extractRequestReference(message);
   const registerReference = feedback?.registerReference;
 
-  useEffect(() => {
+  // Before paint, so a reference leaves with its text and never a click later.
+  useLayoutEffect(() => {
     if (!reference || !registerReference) return undefined;
     return registerReference(reference);
   }, [reference, registerReference]);

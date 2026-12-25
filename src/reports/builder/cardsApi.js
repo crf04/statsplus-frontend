@@ -31,7 +31,6 @@ const decodePreview = (data) => {
   // A server from before `publishable` sends none, and its Cards all publish.
   if (data.publishable !== undefined && typeof data.publishable !== 'boolean') throw invalid();
   const publishable = data.publishable !== false;
-  const code = isRecord(data.unpublishable) ? data.unpublishable.code : null;
   return {
     call: { tool, args: data.call.args },
     preview: {
@@ -40,12 +39,7 @@ const decodePreview = (data) => {
       structured: isRecord(data.structured) ? data.structured : {},
       meta: isRecord(data.meta) ? data.meta : null,
       publishable,
-      unpublishable: publishable
-        ? null
-        : {
-            code: typeof code === 'string' ? code : 'unavailable',
-            text: REFUSAL_TEXT.unpublishable(),
-          },
+      unpublishable: publishable ? null : { text: REFUSAL_TEXT.unpublishable() },
     },
   };
 };

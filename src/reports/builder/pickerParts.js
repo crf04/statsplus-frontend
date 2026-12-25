@@ -53,8 +53,8 @@ export const TeamSelect = ({ id, label = 'Team', value, onChange, empty = 'Choos
   </PickerField>
 );
 
-export const DateField = ({ id, label = 'Date', value, onChange }) => (
-  <PickerField id={id} label={label}>
+export const DateField = ({ id, value, onChange }) => (
+  <PickerField id={id} label="Date">
     <input id={id} type="date" required value={value} onChange={(e) => onChange(e.target.value)} />
   </PickerField>
 );

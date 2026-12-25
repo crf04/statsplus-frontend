@@ -105,6 +105,14 @@ test('FG2A per36 aggregate evidence uses total minutes for the player baseline',
   });
 });
 
+test('a game without minutes or attempts carries no weighted evidence', () => {
+  const player = { seasonTotals: line, seasonGames: 1 };
+  const evidence = (change, stat) =>
+    aggregateEvidence({ line: { ...line, ...change } }, player, stat);
+  expect(evidence({ minutes: 0 }, 'PTS/36')).toBeNull();
+  expect(evidence({ field_goals_attempted: 0 }, 'FG%')).toBeNull();
+});
+
 test('two-pointers made are made field goals less made threes, per game and per season', () => {
   expect(gameStat({ line }, 'FG2M')).toBe(6);
   expect(gameStat({ line }, 'FGM')).toBe(9);

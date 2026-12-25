@@ -1,18 +1,10 @@
-import { UNAVAILABLE_RELATIVE_LABEL, bookName } from '../matchups/displayConfig';
+import { bookName } from '../matchups/displayConfig';
 import { formatPrice } from '../matchups/linePrices';
 import { backtestGrade, formatAggregatePercent } from './backtestGrade';
-import { positionFirst, formatQualifierParts, signed } from './targetCatalog';
+import { positionFirst, formatQualifierParts } from './targetCatalog';
 import { WINDOW_REASONS } from '../windowReasons';
 import '../readings.css';
 import './TargetFits.css';
-
-/*
- * What a Target looks like once it has been resolved against a day: the
- * readings on the opponent's Defense Sheet and the opposing players who meet
- * every Qualifier. The Slate shows the fits under the game row; the Target's
- * own page shows the readings as well. Both render them the same way, so the
- * two surfaces cannot disagree about the same Target.
- */
 
 /*
  * The title is derived and stored by the backend, but a flat string cannot set
@@ -42,66 +34,6 @@ export function TargetTitle({ target }) {
         })}
       </span>
     </span>
-  );
-}
-
-/*
- * One window of one Defense Sheet row, read as the Matchup reads it: the rank
- * against the league, what the opponent allows per 48, how far that is from
- * league average, and by how many sigma. A window its Base does not publish
- * says so rather than reading zero.
- */
-function Reading({ reading, window }) {
-  if (!reading) {
-    return (
-      <span className="target-reading is-empty">
-        <span className="target-reading-window">{window}</span> n/a
-      </span>
-    );
-  }
-  const tone =
-    reading.percentVsLeagueAverage === null
-      ? 'neutral'
-      : reading.percentVsLeagueAverage < 0
-        ? 'under'
-        : 'over';
-  return (
-    <span className={`target-reading is-${tone}`}>
-      <span
-        className="rank-pill"
-        style={{ '--rank': reading.rank }}
-        title={`Opponent rank ${reading.rank}/30 — 30 allows the most`}
-      >
-        {reading.rank}
-      </span>
-      <span className="target-reading-window">{window}</span>
-      {/* The allowed figure leads, as it does on the Matchup sheet: the
-          relative readings beside it are ways of reading that number. */}
-      <b>{reading.allowedPer48.toFixed(1)}</b>
-      <strong>
-        {reading.percentVsLeagueAverage === null
-          ? UNAVAILABLE_RELATIVE_LABEL
-          : `${signed(reading.percentVsLeagueAverage)}% vs league`}
-      </strong>
-      <small>{signed(reading.sigmaDeviation)}σ</small>
-    </span>
-  );
-}
-
-export function TargetContext({ context }) {
-  if (context.metrics.length === 0) {
-    return <p className="target-empty">No Defense Sheet row publishes {context.label}.</p>;
-  }
-  return (
-    <div className="target-context">
-      {context.metrics.map((metric) => (
-        <span className="target-context-row" key={metric.key}>
-          <span className="target-context-label">{metric.label}</span>
-          <Reading reading={metric.season} window="Season" />
-          <Reading reading={metric.last15} window="L15" />
-        </span>
-      ))}
-    </div>
   );
 }
 

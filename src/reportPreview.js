@@ -23,11 +23,11 @@ export const reportPreviewFrom = (id, meta) => {
   };
 };
 
-export const reportPreviewFor = async (pathname, origin, fetchImpl = fetch) => {
+export const reportPreviewFor = async (pathname, origin) => {
   const id = reportIdFrom(pathname);
   if (!id) return null;
   try {
-    const response = await fetchImpl(new URL(`/api/reports/${id}/meta`, origin));
+    const response = await fetch(new URL(`/api/reports/${id}/meta`, origin));
     if (!response.ok) return null;
     return reportPreviewFrom(id, await response.json());
   } catch {

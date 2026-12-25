@@ -173,51 +173,36 @@ export const aggregateEvidence = (game, player, key) => {
     if (
       !Number.isFinite(actualProduction) ||
       !Number.isFinite(seasonProduction) ||
-      !Number.isFinite(gameMinutes) ||
       gameMinutes <= 0 ||
-      !Number.isFinite(seasonMinutes) ||
       seasonMinutes <= 0
     ) {
       return null;
     }
     const expectedProduction = (seasonProduction / seasonMinutes) * gameMinutes;
-    return Number.isFinite(expectedProduction)
-      ? {
-          kind: 'weighted',
-          excess: actualProduction - expectedProduction,
-          expectedProduction,
-          weight: gameMinutes,
-          multiplier: 36,
-        }
-      : null;
+    return {
+      kind: 'weighted',
+      excess: actualProduction - expectedProduction,
+      expectedProduction,
+      weight: gameMinutes,
+      multiplier: 36,
+    };
   }
 
   if (efficiencyParts[key]) {
     if (!game?.line || !player?.seasonTotals) return null;
     const actual = efficiencyParts[key](game.line);
     const season = efficiencyParts[key](player.seasonTotals);
-    if (
-      !Number.isFinite(actual.numerator) ||
-      !Number.isFinite(actual.denominator) ||
-      actual.denominator <= 0 ||
-      !Number.isFinite(season.numerator) ||
-      !Number.isFinite(season.denominator) ||
-      season.denominator <= 0
-    ) {
-      return null;
-    }
+    if (actual.denominator <= 0 || season.denominator <= 0) return null;
     const baselineRatio = season.numerator / season.denominator;
     const expectedProduction = baselineRatio * actual.denominator;
     const excess = actual.numerator - expectedProduction;
-    return Number.isFinite(expectedProduction) && Number.isFinite(excess)
-      ? {
-          kind: 'weighted',
-          excess,
-          expectedProduction,
-          weight: actual.denominator,
-          multiplier: actual.multiplier,
-        }
-      : null;
+    return {
+      kind: 'weighted',
+      excess,
+      expectedProduction,
+      weight: actual.denominator,
+      multiplier: actual.multiplier,
+    };
   }
 
   const actual = gameStat(game, key);

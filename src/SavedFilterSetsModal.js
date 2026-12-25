@@ -18,10 +18,6 @@ import ErrorMessage from './feedback/ErrorMessage';
  * query string and stops there — the effect watching the URL is what applies
  * the Filter Set, so a saved link and a pasted link travel the same path, down
  * to the error a link we can no longer honour produces.
- *
- * A row says what its Filter Set asks for rather than only what it was called.
- * The name is typed in a hurry and the prose of a Parsed Query is never stored,
- * so the parameters are the only description that can be relied on.
  */
 
 const Parameters = ({ described, hidePlayer }) => (

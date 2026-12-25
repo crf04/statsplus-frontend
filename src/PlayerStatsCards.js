@@ -68,10 +68,6 @@ const PlayerStatsCards = ({ averages, selectedPlayer, playerId = null }) => {
 
   const [filteredAvg, seasonAvg] = averages;
 
-  if (!filteredAvg || !seasonAvg) {
-    return null;
-  }
-
   return (
     <div className="player-stats-cards">
       <div className="player-identity">

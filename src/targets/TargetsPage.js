@@ -268,14 +268,7 @@ function useListBacktests(targets, enabled, userId, season) {
 function TargetsPageContent() {
   const navigate = useNavigate();
   const { currentUser } = useAuth();
-  /*
-   * A revisit keeps the previous list on screen while it reloads, rather
-   * than blanking the page for a read that will very likely say the same
-   * thing it said a moment ago.
-   */
-  const { authLoading, isAuthenticated, status, targets, error } = useTargets({
-    keepPrevious: true,
-  });
+  const { authLoading, isAuthenticated, status, targets, error } = useTargets();
   /*
    * What each Target is worth today, read for the current Slate Date. It is a
    * second read over the same list, so a day that will not resolve costs the
@@ -428,10 +421,7 @@ function TargetsPageContent() {
           <ErrorMessage message={error} />
         </p>
       )}
-      {/* A revisit keeps the previous list mounted, kept-previous targets and
-       * all, while it reloads in the background rather than blanking the
-       * page for a read that is very likely to say the same thing again. */}
-      {(status === 'ready' || targets.length > 0) &&
+      {status === 'ready' &&
         (targets.length === 0 ? (
           <>
             <div className="empty-slate">

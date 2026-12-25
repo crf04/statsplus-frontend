@@ -32,7 +32,7 @@ export const PROPERTY_ROLES = [
   [/^(-webkit-)?mask(-[a-z-]+)?$/, 'mask'],
 ];
 
-const kebab = (name) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+export const kebab = (name) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
 // A custom property has no role of its own; the checker follows it to the
 // declarations that paint it.

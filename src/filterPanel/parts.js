@@ -35,22 +35,18 @@ export const Range = ({ value, min, max, step = 1, onChange, labels, digits = 0 
 
 export const Segmented = ({ options, value, onChange, name }) => (
   <div className="fp-seg" role="radiogroup" aria-label={name}>
-    {options.map((option) => {
-      const key = typeof option === 'string' ? option : option.value;
-      const label = typeof option === 'string' ? option : option.label;
-      return (
-        <button
-          key={key}
-          type="button"
-          role="radio"
-          aria-checked={value === key}
-          className={value === key ? 'is-on' : ''}
-          onClick={() => onChange(key)}
-        >
-          {label}
-        </button>
-      );
-    })}
+    {options.map((label) => (
+      <button
+        key={label}
+        type="button"
+        role="radio"
+        aria-checked={value === label}
+        className={value === label ? 'is-on' : ''}
+        onClick={() => onChange(label)}
+      >
+        {label}
+      </button>
+    ))}
   </div>
 );
 
@@ -95,9 +91,8 @@ export const TeammateSearch = ({ panel }) => (
   </div>
 );
 
-export const StatSelect = ({ panel, id, columns = STAT_COLUMNS }) => (
+export const StatSelect = ({ panel, columns = STAT_COLUMNS }) => (
   <select
-    id={id}
     className="fp-select"
     value={panel.selectedSelfFilter}
     onFocus={panel.ensureSeason}

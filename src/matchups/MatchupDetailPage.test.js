@@ -1375,11 +1375,6 @@ test('selection request errors replace loading with an honest alert', async () =
 });
 
 /*
- * Capture is the reason a Defense Sheet row is worth reading twice: the row is
- * the evidence, and the Target is the filter that evidence implies. These tests
- * work the row action the way a reader does, so what they prove is the prefill,
- * what the reader changed about it, and the sentence a refused save leaves.
- *
  * The stored title is deliberately unlike anything this page could derive, so a
  * confirmation that quietly showed its own preview instead of the record the
  * backend answered with could not pass.

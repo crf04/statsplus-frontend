@@ -62,34 +62,12 @@ export const isSeason = (value) =>
   /^\d{4}-\d{2}$/.test(value) &&
   Number(value.slice(5)) === (Number(value.slice(0, 4)) + 1) % 100;
 
-const nextSeason = (season) => {
-  const start = Number(season.slice(0, 4)) + 1;
-  return `${start}-${String((start + 1) % 100).padStart(2, '0')}`;
-};
-
 /*
- * The published season, as the backend names it, or as an earlier backend's
- * reason implies. Null for a read whose backend does not name it, which a
- * default read never implies: the default is not the published season. A
- * roster read carries the same metadata as a Backtest.
+ * The published season, or null for a read whose backend does not name it: the
+ * default is not the published season. A roster read carries the same metadata
+ * as a Backtest.
  */
-export const publishedSeasonOf = (backtest) => {
-  if (backtest?.publishedSeason) return backtest.publishedSeason;
-  if (backtest?.seasonReason === 'published') return backtest.season;
-  if (backtest?.seasonReason === 'fallback_no_games') return nextSeason(backtest.season);
-  return null;
-};
-
-/*
- * Why the Backtest reads the season it does, when a backend deployed before
- * the default fell back from a published season with no games. The default
- * needs no note: the season alone names it.
- */
-export const describeSeasonNote = (backtest) => {
-  if (backtest?.seasonReason === 'fallback_no_games')
-    return `${nextSeason(backtest.season)} has no games yet, showing ${backtest.season}`;
-  return null;
-};
+export const publishedSeasonOf = (backtest) => backtest?.publishedSeason ?? null;
 
 // A season before the published one, read whole.
 export const isPastSeason = (season, published) =>
@@ -115,16 +93,13 @@ export const describeBacktestSeason = (backtest, published = publishedSeasonOf(b
 };
 
 /*
- * A card's Backtest heading: which season it read, once it has read one, and
- * why that season.
+ * A card's Backtest heading: which season it read, once it has read one.
  */
 export function BacktestSeasonLabel({ backtest }) {
-  const note = backtest?.seasonReason === 'fallback_no_games' && describeSeasonNote(backtest);
   return (
     <>
       Backtest
       {backtest && ` · ${describeBacktestSeason(backtest)}`}
-      {note && <span className="target-backtest-note"> · {note}</span>}
     </>
   );
 }
@@ -150,14 +125,12 @@ export const seasonUnavailableDetails = (error) => {
     failure?.code !== 'season_unavailable' ||
     !details ||
     !isSeason(details.season) ||
-    !isSeason(details.published_season) ||
-    typeof details.stream !== 'string'
+    !isSeason(details.published_season)
   )
     return null;
   return {
     season: details.season,
     publishedSeason: details.published_season,
-    stream: details.stream,
   };
 };
 

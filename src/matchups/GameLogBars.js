@@ -100,7 +100,7 @@ export default function GameLogBars({ playerName, season, stat, line }) {
   const top = Math.max(...games.map((game) => game.value), line ?? 0, 1) * 1.12;
   const height = (value) => `${(value / top) * 100}%`;
   const tone = (value) =>
-    line === null || line === undefined
+    line === null
       ? 'bar-flat'
       : value > line
         ? 'bar-over'
@@ -132,7 +132,7 @@ export default function GameLogBars({ playerName, season, stat, line }) {
                 </span>
               </div>
             ))}
-            {line !== null && line !== undefined && (
+            {line !== null && (
               <span className="bars-line" style={{ bottom: height(line) }} aria-hidden="true">
                 <i>{formatValue(line)}</i>
               </span>

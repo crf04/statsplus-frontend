@@ -3,7 +3,6 @@ import { useLadderAnswers } from './useLadderAnswers';
 import { fetchLadder } from '../ladderApi';
 
 jest.mock('../ladderApi', () => ({ fetchLadder: jest.fn() }));
-jest.mock('../gameLogsApi', () => ({ isRequestCancelled: () => false }));
 
 const answers = [
   { points: 25, games: 2, series: [20, 30] },

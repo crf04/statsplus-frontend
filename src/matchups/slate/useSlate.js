@@ -59,12 +59,6 @@ export default function useSlate() {
     state.status === 'ready'
       ? getSurfaceFreshnessPresentation(state.slate.freshness.pool, 'pool', now)
       : null;
-  const effectivePoolStatus =
-    state.status === 'ready' && state.slate.freshness.pool.status === 'fresh'
-      ? poolPresentation.status
-      : state.status === 'ready'
-        ? state.slate.freshness.pool.status
-        : null;
 
   useEffect(() => {
     if (authLoading || !isAuthenticated) {
@@ -145,8 +139,8 @@ export default function useSlate() {
       state.status !== 'ready'
         ? null
         : isPast
-          ? getStatusPresentation(effectivePoolStatus).historicalPoolMessage
-          : getStatusPresentation(effectivePoolStatus).currentPoolMessage,
+          ? getStatusPresentation(poolPresentation.status).historicalPoolMessage
+          : getStatusPresentation(poolPresentation.status).currentPoolMessage,
     note:
       state.status === 'ready'
         ? trailingNote(state.slate.trailing, state.slate.seasonContext)

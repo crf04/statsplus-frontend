@@ -11,17 +11,8 @@ import { createTarget } from './targetsApi';
 import './TargetsPage.css';
 import ErrorMessage from '../feedback/ErrorMessage';
 
-/*
- * A Defense Sheet row is already an observation about one team and one slice,
- * so capture starts the Target from it: the team whose sheet is open is the
- * opponent, the row is the Qualifier's slice, and the league average the row is
- * being read against is the threshold to argue with. `at_or_above` is the
- * comparator because a sheet row is read for what a defense gives up.
- *
- * The prefill is a starting point, not the Target. The threshold is editable
- * and more Qualifiers can be added before saving, which is why the form here is
- * the same one the Targets page uses.
- */
+// An editable draft from one Defense Sheet row. `at_or_above`, because a sheet
+// row is read for what a defense gives up.
 export const captureDraft = ({ opponent, base, sliceKey, leagueAverageShare }) => ({
   opponent,
   qualifiers: [
@@ -152,9 +143,6 @@ function TargetCaptureContent({ capture, hostSeason, onHide }) {
                   </p>
                 )}
               </div>
-              {/* A Target born from a Defense Sheet row is tuned right here,
-                  against the season the row prompted a look at, with the
-                  result beside the controls that move it. */}
               <TargetLab draft={draft} hostSeason={hostSeason} />
             </div>
           </LabSeasonProvider>

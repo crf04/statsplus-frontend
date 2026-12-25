@@ -1,3 +1,5 @@
+import { ordinal } from '../numberUtils';
+
 // A value that rounds to zero reads "0%", never "−0%".
 export const signedPercent = (value, digits = 0) => {
   const shown = Math.abs(value * 100).toFixed(digits);
@@ -14,11 +16,6 @@ export const lastName = (name) => {
   let surname = parts.length - 1;
   while (surname > 0 && SUFFIXES.has(parts[surname])) surname -= 1;
   return parts.slice(surname).join(' ');
-};
-
-const ordinal = (n) => {
-  const teen = n % 100 >= 11 && n % 100 <= 13;
-  return `${n}${teen ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'}`;
 };
 
 /* Rank 30 allows the most of a slice and rank 1 the fewest. */

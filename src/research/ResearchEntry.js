@@ -28,8 +28,7 @@ const Covers = ({ games, players }) => {
 };
 
 /* One listed report in the feed: the whole card opens it; the handle opens its author. */
-const ResearchEntry = ({ entry, featured = false, compact = false, headingLevel = 3 }) => {
-  const Heading = `h${headingLevel}`;
+const ResearchEntry = ({ entry, featured = false, compact = false }) => {
   // An image that fails to load leaves the card's own ground, not a broken icon.
   const [broken, setBroken] = useState(false);
   return (
@@ -54,9 +53,9 @@ const ResearchEntry = ({ entry, featured = false, compact = false, headingLevel 
       </div>
       <div className="research-entry-body">
         {featured && <p className="research-entry-flag">Featured</p>}
-        <Heading className="research-entry-title">
+        <h3 className="research-entry-title">
           <Link to={`/reports/${entry.id}`}>{entry.title}</Link>
-        </Heading>
+        </h3>
         <p className="research-entry-meta">
           <Link to={authorPath(entry.handle)} className="research-entry-author">
             @{entry.handle}

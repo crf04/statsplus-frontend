@@ -967,28 +967,15 @@ test('previews a draft at the documented path with the create body', async () =>
 
 /*
  * A Backtest says which season it read and why: the default, or the one the
- * request named. A backend deployed earlier says `published` or
- * `fallback_no_games`, or echoes the season alone, and those reads stay
- * readable.
+ * request named. One that echoes the season alone stays readable.
  */
 test('decodes the season a Backtest read and why, and tolerates a body without the reason', () => {
   expect(decodeBacktest({ ...wireBacktest, season_reason: 'default' })).toEqual(
     expect.objectContaining({ season: '2025-26', seasonReason: 'default' }),
   );
-  expect(decodeBacktest({ ...wireBacktest, season_reason: 'published' })).toEqual(
-    expect.objectContaining({ season: '2025-26', seasonReason: 'published' }),
-  );
   expect(
     decodePreview({ ...wirePreview, season: '2026-27', season_reason: 'requested', today: null }),
   ).toEqual(expect.objectContaining({ season: '2026-27', seasonReason: 'requested', today: null }));
-  expect(
-    decodePreview({
-      ...wirePreview,
-      season: '2025-26',
-      season_reason: 'fallback_no_games',
-      today: null,
-    }),
-  ).toEqual(expect.objectContaining({ season: '2025-26', seasonReason: 'fallback_no_games' }));
   const legacy = decodeBacktest(wireBacktest);
   expect(legacy.season).toBe('2025-26');
   expect(legacy).not.toHaveProperty('seasonReason');
@@ -1021,10 +1008,10 @@ test('refuses a season or reason it could not label honestly', () => {
     /invalid response/i,
   );
   expect(() =>
-    decodeBacktest({ ...wireBacktest, season: '2025', season_reason: 'published' }),
+    decodeBacktest({ ...wireBacktest, season: '2025', season_reason: 'default' }),
   ).toThrow(/invalid response/i);
   const { season: _season, ...seasonless } = wireBacktest;
-  expect(() => decodeBacktest({ ...seasonless, season_reason: 'fallback_no_games' })).toThrow(
+  expect(() => decodeBacktest({ ...seasonless, season_reason: 'default' })).toThrow(
     /invalid response/i,
   );
 });
@@ -1334,13 +1321,13 @@ test('the authenticated roster read preserves minutes order and refuses malforme
 test('a roster read names its season, why, and the published season, and reads a named one', async () => {
   const payload = {
     season: '2025-26',
-    season_reason: 'fallback_no_games',
+    season_reason: 'requested',
     published_season: '2026-27',
     players: [{ player_id: 27, name: 'Rudy Gobert', games_played: 60, average_minutes: 32 }],
   };
   expect(decodeSeasonMinutes(payload)).toEqual({
     season: '2025-26',
-    seasonReason: 'fallback_no_games',
+    seasonReason: 'requested',
     publishedSeason: '2026-27',
     players: [{ playerId: 27, name: 'Rudy Gobert', gamesPlayed: 60, averageMinutes: 32 }],
   });

@@ -20,6 +20,25 @@ test('rejects a response that is not a list of seasons', () => {
   expect(() => decodeSeasons({ seasons: [1], default_season: '2025-26' })).toThrow();
 });
 
+test('refuses a season whose fewest team games exceed its most', () => {
+  const withGames = (team_games) => ({
+    ...payload,
+    choices: payload.seasons.map((season, index) => ({
+      season,
+      mode: index ? 'published' : 'unpublished',
+      families: {},
+      team_games,
+    })),
+  });
+  expect(decodeSeasons(withGames({ min: 2, max: 4 })).choices[0].teamGames).toEqual({
+    min: 2,
+    max: 4,
+  });
+  expect(() => decodeSeasons(withGames({ min: 5, max: 4 }))).toThrow(
+    'The seasons endpoint returned an invalid response.',
+  );
+});
+
 test('asks once per page session and shares the answer', async () => {
   apiClient.get.mockResolvedValue({ data: payload });
   const [first, second] = await Promise.all([fetchSeasons(), fetchSeasons()]);

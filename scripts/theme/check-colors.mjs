@@ -18,6 +18,7 @@ import {
   TAIL_NAME_RE,
   buildRegistry,
   jsRoleOf,
+  kebab,
   layerRole,
   misuseOf,
   multiplierOf,
@@ -375,8 +376,6 @@ const paintedProperty = (node, ancestors) => {
   }
   return null;
 };
-
-const kebab = (name) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
 const literalText = (value) => {
   if (value?.type === 'StringLiteral') return value.value;

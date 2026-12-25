@@ -4,12 +4,6 @@ const shortCalendarDateFormatter = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
   timeZone: 'UTC',
 });
-const fullCalendarDateFormatter = new Intl.DateTimeFormat('en-US', {
-  month: 'numeric',
-  day: 'numeric',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
 
 export const isCalendarDate = (value) => {
   if (typeof value !== 'string' || !calendarDatePattern.test(value)) return false;
@@ -75,9 +69,8 @@ const serializedCalendarDate = (value) => {
 };
 
 /** Format a game-log date while preserving the backend's calendar day. */
-export const formatGameLogDate = (value, { includeYear = false } = {}) => {
+export const formatGameLogDate = (value) => {
   const calendarDate = serializedCalendarDate(value);
   if (!calendarDate) return 'N/A';
-  const formatter = includeYear ? fullCalendarDateFormatter : shortCalendarDateFormatter;
-  return formatter.format(new Date(`${calendarDate}T12:00:00Z`));
+  return shortCalendarDateFormatter.format(new Date(`${calendarDate}T12:00:00Z`));
 };

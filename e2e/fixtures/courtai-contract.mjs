@@ -1985,17 +1985,6 @@ const validTimestamp = (value) =>
 
 const mutationContract = [
   {
-    match: /^\/api\/admin\/collection\/seasons\/(\d{4}-\d{2})$/,
-    action: 'season.activate',
-    valid: (body) => hasExactKeys(body, ['reason']) && validReason(body.reason),
-    response: (jobId, [, season]) => ({
-      job_id: jobId,
-      season,
-      status: 'active',
-      activated_at: '2026-04-13T00:10:00Z',
-    }),
-  },
-  {
     match: /^\/api\/admin\/collection\/streams\/([^/]+)\/rollback$/,
     action: 'publication.rollback',
     valid: (body) =>
@@ -2067,31 +2056,6 @@ const mutationContract = [
       cycle_id: decodeURIComponent(cycleId),
       status: 'complete',
     }),
-  },
-  {
-    match: /^\/api\/admin\/collection\/cycles\/([^/]+)\/not-applicable$/,
-    action: 'cycle.not_applicable',
-    valid: (body) =>
-      hasExactKeys(body, ['stream_key', 'reason']) &&
-      validId(body.stream_key) &&
-      validReason(body.reason),
-    response: (jobId, [, cycleId]) => ({
-      job_id: jobId,
-      cycle_id: decodeURIComponent(cycleId),
-      stream_key: 'e2e-stream',
-      status: 'governed',
-    }),
-  },
-  {
-    match: /^\/api\/admin\/collection\/bootstrap$/,
-    action: 'bootstrap.start',
-    valid: (body) =>
-      hasExactKeys(body, ['season', 'catalog_type', 'cutoff', 'reason']) &&
-      validSeason(body.season) &&
-      validId(body.catalog_type) &&
-      validTimestamp(body.cutoff) &&
-      validReason(body.reason),
-    response: (jobId) => ({ job_id: jobId, request_id: 'request-e2e-1', status: 'pending' }),
   },
   {
     match: /^\/api\/admin\/collection\/collectors\/([^/]+)\/revoke$/,
@@ -3887,11 +3851,6 @@ export const installApiContract = async (page, overrides = {}, { waitlisted = fa
 
     if (url.pathname === '/api/admin/collection/diagnostics' && request.method() === 'GET') {
       await route.fulfill({ json: { ...operationsPayload, jobs: operationsJobs } });
-      return;
-    }
-
-    if (url.pathname === '/api/admin/collection/reconciliation' && request.method() === 'GET') {
-      await route.fulfill({ json: { items: operationsPayload.reconciliation } });
       return;
     }
 

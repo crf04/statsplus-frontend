@@ -3,7 +3,8 @@ import { MemoryRouter } from 'react-router-dom';
 import OperationsPage from './OperationsPage';
 import { operationsApi } from './operationsApi';
 
-jest.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ isAdmin: true }) }));
+let mockIsAdmin = true;
+jest.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ isAdmin: mockIsAdmin }) }));
 jest.mock('./operationsApi', () => ({
   getOperationsErrorMessage: (error, fallback) => error?.message || fallback,
   operationsApi: {
@@ -173,11 +174,19 @@ const renderPage = () =>
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockIsAdmin = true;
   operationsApi.getDiagnostics.mockResolvedValue(payload);
   Object.values(operationsApi).forEach((operation) => {
     if (operation !== operationsApi.getDiagnostics)
       operation.mockResolvedValue({ jobId: 'job-new' });
   });
+});
+
+test('an account that is not an admin reads nothing and sees nothing', () => {
+  mockIsAdmin = false;
+  const { container } = renderPage();
+  expect(container).toBeEmptyDOMElement();
+  expect(operationsApi.getDiagnostics).not.toHaveBeenCalled();
 });
 
 test('renders empty states for every bounded diagnostic collection', async () => {
@@ -241,6 +250,9 @@ test('requires a reason and confirmation before scheduling scoped repair', async
   fireEvent.change(screen.getByLabelText('Reason (required)'), {
     target: { value: 'Repair the governed stream' },
   });
+  fireEvent.change(screen.getByLabelText('Season'), { target: { value: ' ' } });
+  expect(screen.getByRole('button', { name: 'Confirm action' })).toBeDisabled();
+  fireEvent.change(screen.getByLabelText('Season'), { target: { value: '2025-26' } });
   fireEvent.click(screen.getByRole('button', { name: 'Confirm action' }));
   await waitFor(() =>
     expect(operationsApi.scopedRepair).toHaveBeenCalledWith(

@@ -9,7 +9,6 @@ import TeamBadge from './TeamBadge';
 import GameLogBars from './GameLogBars';
 import { quoteFor } from './quote';
 
-const WINDOW_LABELS = { season: 'Season', last15: 'Last 15' };
 const RESPONSE_WINDOWS = { season: 'season', last15: 'last_15' };
 
 const formatDelta = (value) => `${value > 0 ? '+' : ''}${value.toFixed(3)}`;
@@ -57,8 +56,8 @@ export const lineRows = (player, market) => [
     source: 'book',
     name: entry.book,
     line: entry.line,
-    over: entry.over ?? null,
-    under: entry.under ?? null,
+    over: entry.over,
+    under: entry.under,
     stale: entry.stale ? staleLabel(entry.updatedAt) : null,
   })),
 ];
@@ -167,10 +166,6 @@ function Sparkline({ values }) {
   );
 }
 
-// The strip is the stat selector, and each tab carries its market's Matchup
-// Score for the window. A completed game shows its box score; an upcoming game
-// has none yet, so it shows minutes to date and which books post each market.
-// The MIN tile is context, not a choice.
 // The strip's choices are the DFS categories, any category only sportsbooks
 // quote, and any market the Matchup scores with no line (statsplus#457). The
 // sportsbook extras feed the lines table alone: they are not DFS
@@ -201,6 +196,8 @@ function StripScore({ id, market, windowName }) {
   );
 }
 
+// The stat selector: a completed game's box score, or an upcoming one's posted
+// lines, with each market's Matchup Score. The MIN tile is not a choice.
 function StatStrip({ player, categories, reading, windowName, activeStat, onPick }) {
   const line = player.focalGameLine;
   const minutes = player.last10Minutes;
@@ -316,14 +313,14 @@ export default function SelectionCard({
   status,
   error,
   windowKey,
-  windowName = WINDOW_LABELS[windowKey],
+  windowName,
   season,
   response,
   sheetMarket,
   historical,
   renderLead,
   onClose,
-  view = 'player',
+  view,
   onView,
   defense,
 }) {

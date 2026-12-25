@@ -1,5 +1,6 @@
 import { apiClient, getApiUrl } from './config';
 import { isRecord } from './decoding';
+import { servingSeasonDecoders } from './servingSeason';
 
 const SEASON_PATTERN = /^\d{4}-\d{2}$/;
 const CHOICE_MODES = ['published', 'retained', 'unpublished'];
@@ -12,8 +13,8 @@ const FAMILY_REASONS = [
 ];
 
 const invalidSeasons = () => new Error('The seasons endpoint returned an invalid response.');
+const { decodeTeamGames } = servingSeasonDecoders(invalidSeasons);
 const isSeason = (value) => typeof value === 'string' && SEASON_PATTERN.test(value);
-const isGameCount = (value) => Number.isInteger(value) && value >= 0;
 
 // A family serves no season exactly when it is unavailable.
 const decodeFamily = (family) => {
@@ -32,19 +33,6 @@ const decodeFamily = (family) => {
     state: family.state,
     reason: family.reason ?? null,
   };
-};
-
-const decodeTeamGames = (teamGames) => {
-  if (teamGames === undefined) return null;
-  if (
-    !isRecord(teamGames) ||
-    !isGameCount(teamGames.min) ||
-    !isGameCount(teamGames.max) ||
-    teamGames.min > teamGames.max
-  ) {
-    throw invalidSeasons();
-  }
-  return { min: teamGames.min, max: teamGames.max };
 };
 
 /*
@@ -71,7 +59,7 @@ const decodeChoices = (choices) => {
       families: Object.fromEntries(
         Object.entries(choice.families).map(([family, value]) => [family, decodeFamily(value)]),
       ),
-      teamGames: decodeTeamGames(choice.team_games),
+      teamGames: choice.team_games === undefined ? null : decodeTeamGames(choice.team_games),
     };
   });
   if (new Set(decoded.map((choice) => choice.season)).size !== decoded.length) {

@@ -53,6 +53,18 @@ const step = async (name, cmd, args, env) => {
   );
   return code === 0;
 };
+// Resolves to a release function once this machine's gate slot is free. The
+// helper also frees the slot when this process dies, because its stdin closes.
+const takeSlot = () =>
+  new Promise((resolve) => {
+    const helper = spawn('python3', ['scripts/gate-slot.py'], {
+      stdio: ['pipe', 'pipe', 'inherit'],
+    });
+    // Without python3, or when the helper fails, run without the slot.
+    helper.once('error', () => resolve(() => {}));
+    helper.once('exit', () => resolve(() => {}));
+    helper.stdout.once('data', () => resolve(() => helper.stdin.end()));
+  });
 const skip = (name, why) => summary.push(`skipped ${name}: ${why}`);
 
 console.log(`merge base ${base.slice(0, 7)}, ${changed.length} changed file(s)`);
@@ -69,6 +81,8 @@ for (const [name, command, args] of [
   await step(name, command, args);
   if (failed) break;
 }
+
+const releaseSlot = failed ? () => {} : await takeSlot();
 
 if (!failed) {
   // Jest's changedSince follows imports only. Tests also read files such as
@@ -100,6 +114,7 @@ if (!failed) {
   if (critical)
     await step('playwright @critical', 'npx', ['playwright', 'test', '--grep', '@critical']);
   else skip('playwright @critical', 'only docs, CI or individual test files changed');
+  releaseSlot(); // the flows below run two workers, so they can overlap another gate
   if (changed.some((f) => f.startsWith('scripts/theme/')))
     await step('theme tooling tests', 'npm', ['run', '--silent', 'test:theme']);
   else skip('theme tooling tests', 'no scripts/theme changes');

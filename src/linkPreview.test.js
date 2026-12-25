@@ -85,10 +85,11 @@ describe('applyLinkPreview', () => {
   test.each(['Dončić over $10.5 points', '$1 $2 $& $$', "before $` after $'"])(
     'writes %s as plain text and changes nothing else',
     (text) => {
-      const written = applyLinkPreview(indexHtml, { title: text, description: text });
-      const head = new DOMParser().parseFromString(written, 'text/html');
+      const parse = (page) => new DOMParser().parseFromString(page, 'text/html');
+      const written = parse(applyLinkPreview(indexHtml, { title: text, description: text }));
+      const original = parse(indexHtml);
 
-      expect(head.title).toBe(text);
+      expect(written.title).toBe(text);
       for (const selector of [
         'meta[name="description"]',
         'meta[property="og:title"]',
@@ -96,10 +97,11 @@ describe('applyLinkPreview', () => {
         'meta[name="twitter:title"]',
         'meta[name="twitter:description"]',
       ]) {
-        expect(head.querySelector(selector).content).toBe(text);
+        expect(written.querySelector(selector).content).toBe(text);
+        original.querySelector(selector).content = text;
       }
-      const untouched = new DOMParser().parseFromString(indexHtml, 'text/html');
-      expect(head.querySelectorAll('*')).toHaveLength(untouched.querySelectorAll('*').length);
+      original.title = text;
+      expect(written.documentElement.outerHTML).toBe(original.documentElement.outerHTML);
     },
   );
 

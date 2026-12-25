@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import LegalPage, { SupportEmail } from './LegalPage';
 
 const TermsPage = () => (
-  <LegalPage title="Terms of Service">
+  <LegalPage title="Terms of Service" effective="October 19, 2026">
     <p>
       These terms cover your use of courtai.app and the CourtAI connector at mcp.courtai.app
       (together, &ldquo;CourtAI&rdquo;), run by CourtAI (&ldquo;we&rdquo;). By using CourtAI you

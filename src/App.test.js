@@ -119,11 +119,12 @@ test.each([
   // A client-side route change moves no focus on its own; the page takes it,
   // in an effect that can run after the heading is found.
   await waitFor(() => expect(heading).toHaveFocus());
-  expect(screen.getByText('Effective October 19, 2026')).toBeInTheDocument();
+  const effective = path.startsWith('/privacy') ? 'December 25, 2026' : 'October 19, 2026';
+  expect(screen.getByText(`Effective ${effective}`)).toBeInTheDocument();
   if (path === '/privacy') {
     expect(
       screen.getByText(
-        /lets AI apps such as Claude and ChatGPT read your CourtAI data and, when you ask, save Targets and Saved Filter Sets to your account\./,
+        /lets AI apps such as Claude and ChatGPT read your CourtAI data and, when you ask, save, edit and delete your Targets and save Saved Filter Sets\./,
       ),
     ).toBeVisible();
   }

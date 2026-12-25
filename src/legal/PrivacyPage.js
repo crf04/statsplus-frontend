@@ -6,12 +6,13 @@ import LegalPage, { SupportEmail } from './LegalPage';
  * keep it in step when a table, log, processor or browser key changes.
  */
 const PrivacyPage = () => (
-  <LegalPage title="Privacy Policy">
+  <LegalPage title="Privacy Policy" effective="December 25, 2026">
     <p>
       CourtAI (&ldquo;we&rdquo;) runs courtai.app, an NBA stats research tool, and the CourtAI
       connector at mcp.courtai.app that lets AI apps such as Claude and ChatGPT read your CourtAI
-      data and, when you ask, save Targets and Saved Filter Sets to your account. This policy
-      explains what we collect, why, and the choices you have. Questions go to <SupportEmail />.
+      data and, when you ask, save, edit and delete your Targets and save Saved Filter Sets. This
+      policy explains what we collect, why, and the choices you have. Questions go to{' '}
+      <SupportEmail />.
     </p>
 
     <h2>What we collect</h2>
@@ -38,9 +39,11 @@ const PrivacyPage = () => (
       </li>
       <li>
         <strong>Connected AI apps.</strong> When you connect an AI app to CourtAI, we store an
-        encrypted credential that lets it read your CourtAI data on your behalf, plus the
-        app&rsquo;s registration details. Each request it makes is logged with a pseudonymous
-        account ID (not your email), the tool and the inputs it used, timing and the outcome.
+        encrypted credential that lets it read your CourtAI data on your behalf and, when you ask,
+        save, edit or delete your Targets. It can save Saved Filter Sets but never edits or deletes
+        them. We also store the app&rsquo;s registration details. Each request it makes is logged
+        with a pseudonymous account ID (not your email), the tool and the inputs it used, timing and
+        the outcome.
       </li>
       <li>
         <strong>Technical data.</strong> Your IP address, used to rate-limit visitors who are not

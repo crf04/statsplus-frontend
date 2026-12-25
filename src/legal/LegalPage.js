@@ -3,10 +3,9 @@ import useDocumentTitle from '../useDocumentTitle';
 import './LegalPage.css';
 
 export const SUPPORT_EMAIL = 'support@courtai.app';
-export const LEGAL_EFFECTIVE_DATE = 'October 19, 2026';
 
 /** The shared sheet the Privacy Policy and Terms of Service are printed on. */
-const LegalPage = ({ title, children }) => {
+const LegalPage = ({ title, effective, children }) => {
   const headingRef = useRef(null);
   useDocumentTitle(`${title} | CourtAI`);
 
@@ -20,7 +19,7 @@ const LegalPage = ({ title, children }) => {
       <h1 className="legal-page-title" tabIndex={-1} ref={headingRef}>
         {title}
       </h1>
-      <p className="legal-page-effective">Effective {LEGAL_EFFECTIVE_DATE}</p>
+      <p className="legal-page-effective">Effective {effective}</p>
       {children}
     </main>
   );

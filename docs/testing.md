@@ -14,8 +14,7 @@ Real Google authentication and backend data are intentionally outside the per-PR
 authentication, credentials, and changing live data make a poor deterministic gate. The deployed
 smoke does verify that an unauthenticated Matchup request traverses the production proxy and receives
 the backend's stable `401 authentication_required` response. (The Slate, its Edges, the ladder and
-game logs are anonymous reads, so they no longer prove that the backend enforces authentication.) Authenticated flows can be exercised
-during exploratory QA or added later as a secret-backed scheduled suite.
+game logs are anonymous reads, so they no longer prove that the backend enforces authentication.)
 
 The production smoke intentionally fails when the backend is unavailable because a frontend release
 is not usable when its same-origin API dependency cannot enforce authentication.
@@ -252,9 +251,7 @@ the prior build. That public production path uses no bypass secret. Explicit `wo
 runs for production must provide exactly that public alias; Protected Preview runs should provide the
 protected deployment URL. Both manual paths check out `github.workflow_sha`, the immutable revision
 of the reviewed workflow selected for that dispatch; they never check out the moving deployed commit
-or an older default-branch harness. Protected Preview smoke validates its URL and fails closed when
-the encrypted repository secret is missing. Playwright trace and video are disabled whenever the
-secret is present; screenshots remain available for failure evidence.
+or an older default-branch harness.
 
 Branch protection on `master` requires `validate`, `E2E`, `e2e flows`, `qa-evidence` and `parent-links` before merging. `E2E` and `e2e flows` are
 aggregate jobs over matrix legs (Playwright shards `1/7` to `7/7`; three e2e flows slices per
@@ -274,10 +271,10 @@ runtime file differs between its Frontend revision and the head, so commit befor
 after a later runtime commit, including one merged in from master.
 Drafts are skipped. The rules live in `.github/scripts/check_qa_evidence.py`.
 
-## Codex exploratory QA
+## Exploratory QA
 
-After automated checks pass, ask Codex to open the local app or preview in its collaborative browser
-and test the acceptance criteria. A useful exploratory pass includes:
+After automated checks pass, test the acceptance criteria in the running app with the coordination
+repository's verify-statsplus skill. A useful exploratory pass includes:
 
 - desktop and narrow mobile viewports;
 - keyboard-only navigation through the changed flow;
@@ -287,6 +284,8 @@ and test the acceptance criteria. A useful exploratory pass includes:
 
 Exploratory findings should become a focused automated regression test when they represent stable,
 repeatable behavior.
+
+## Targets and Log Workspace coverage
 
 Targets use the same league-scaled Qualifier slider in the composer, capture
 modal and workbench. The authenticated `/api/diet/baselines` fixture includes

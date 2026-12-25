@@ -301,11 +301,11 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  # Three slices per target: one leg's flows take longer than the Playwright
-  # shards, and more workers only share the four cores the Vite dev server and
-  # the browsers already saturate.
+  # Five slices per target: more workers only share the four cores the Vite dev
+  # server and the browsers already saturate. A file's flows run in order on one
+  # worker, so a file much longer than the rest sets its leg's time: split it.
   flows-target:
-    name: e2e flows (${{ matrix.target }} ${{ matrix.shard }}/3)
+    name: e2e flows (${{ matrix.target }} ${{ matrix.shard }}/5)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -314,7 +314,7 @@ jobs:
       fail-fast: false
       matrix:
         target: [desktop, phone, desktop-west]
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -336,7 +336,7 @@ jobs:
       - name: Install e2e engine Chromium
         run: npx e2e-web install chromium
       - name: Run ${{ matrix.target }} flows without model credentials
-        run: npm run test:flows -- --target ${{ matrix.target }} --shard ${{ matrix.shard }}/3
+        run: npm run test:flows -- --target ${{ matrix.target }} --shard ${{ matrix.shard }}/5
       - name: Upload e2e report and failure evidence
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

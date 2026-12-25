@@ -53,10 +53,6 @@ Runs keep their reports and screenshots under `<output>/results/`; use a unique
 `--output` directory to retain a proof before starting another run. CI uploads
 `.e2e/results/`. The bundled upstream skill matches the installed 0.20 package.
 
-The two Doctor screenshots in `screenshots/e2e-adoption/doctor-*.png` are
-hermetic signed-out desktop/phone evidence. Historical `production-*.png` files
-remain separately labelled production evidence; they are not current proofs.
-
 ## Flow map
 
 Routes are from `src/App.js`; the six research areas also match the coordination

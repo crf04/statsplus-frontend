@@ -310,9 +310,7 @@ mark.oc-part {
   .oc-answer {
     padding: 18px 16px;
   }
-}
 
-@media (max-width: 560px) {
   .oc-tabs {
     display: grid;
     grid-template-columns: 1fr 1fr;

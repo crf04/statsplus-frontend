@@ -168,7 +168,7 @@ const SIDE_KINDS = { fg: 'ladder-fg', bg: 'ladder-bg', fill: 'fill' };
 // Name → kind for the hand-named tokens in src/theme.css. Generated names
 // carry their kind in their shape (see kindOf).
 const NAMED_KINDS = [
-  [/^--ct-(gold|gold-hover|gold-press|hit|miss|slate)$/, 'accent-fg'],
+  [/^--ct-(gold|gold-hover|hit|miss|slate)$/, 'accent-fg'],
   [/-fill(-hover|-press)?$/, 'fill'],
   [/^--ct-on-gold$/, 'on-accent'],
   [/^--ct-mask$/, 'mask'],

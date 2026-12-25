@@ -14,12 +14,6 @@
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
-.team-badge--xs {
-  min-width: 26px;
-  height: 14px;
-  padding: 0 3px;
-  font-size: 8.5px;
-}
 .team-badge--sm {
   min-width: 32px;
   height: 18px;

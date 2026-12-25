@@ -244,10 +244,6 @@
   min-width: 0;
   width: 100%;
 }
-/* With no window the head is a bare card heading, so the label gets the row. */
-.target-condition-head.is-heading {
-  grid-template-columns: minmax(0, 1fr);
-}
 /* The floor takes the Qualifier's own control, so the two read as one family:
    the mark, the track, the figure it carries, and the unit it counts in. */
 .target-minutes-row {

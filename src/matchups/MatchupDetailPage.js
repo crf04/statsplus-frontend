@@ -369,7 +369,7 @@ function PlayerRail({
     <aside className="player-rail" aria-label={historical ? 'Players in game' : 'Players'}>
       <div className="rail-heading">
         {/* Focus lands here when a closed card's own row is not on screen. */}
-        <h2 ref={headingRef} tabIndex={-1} className="selection-visually-hidden">
+        <h2 ref={headingRef} tabIndex={-1} className="visually-hidden">
           {categoryLabel(stat)}
         </h2>
         <div className="seg-control" role="group" aria-label="Players shown">

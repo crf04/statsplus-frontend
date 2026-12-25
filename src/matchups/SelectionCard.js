@@ -92,7 +92,7 @@ function OddsTable({ id, market, rows, best, asOf, closing }) {
     return (
       <td className={isBest ? 'odds-best' : undefined}>
         {formatPrice(row[side])}
-        {isBest && <span className="selection-visually-hidden"> best {side}</span>}
+        {isBest && <span className="visually-hidden"> best {side}</span>}
       </td>
     );
   };
@@ -132,7 +132,7 @@ function OddsTable({ id, market, rows, best, asOf, closing }) {
                         title="A different line: its prices are not compared"
                       >
                         {row.line}
-                        <span className="selection-visually-hidden"> (different line)</span>
+                        <span className="visually-hidden"> (different line)</span>
                       </span>
                     )}
                   </td>
@@ -189,14 +189,14 @@ function StripScore({ id, market, windowName }) {
     return (
       <small className="selection-strip-score" id={id}>
         <span aria-hidden="true">—</span>
-        <span className="selection-visually-hidden">No {windowName} Matchup Score</span>
+        <span className="visually-hidden">No {windowName} Matchup Score</span>
       </small>
     );
   }
   return (
     <small className={`selection-strip-score ${tone(market.score)}`} id={id}>
       {scoreText(market.score)}
-      <span className="selection-visually-hidden"> {windowName} Matchup Score</span>
+      <span className="visually-hidden"> {windowName} Matchup Score</span>
     </small>
   );
 }

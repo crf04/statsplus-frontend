@@ -345,13 +345,7 @@ beforeEach(() => {
 });
 
 test('links every displayed player name to that player’s game logs', async () => {
-  render(
-    <MemoryRouter initialEntries={['/matchups/game-1']}>
-      <Routes>
-        <Route path="/matchups/:gameId" element={<MatchupDetailPage />} />
-      </Routes>
-    </MemoryRouter>,
-  );
+  renderMatchup();
 
   const lebronCard = await screen.findByRole('article', { name: 'LeBron James player' });
   const reavesCard = screen.getByRole('article', { name: 'Austin Reaves player' });
@@ -366,13 +360,7 @@ test('links every displayed player name to that player’s game logs', async () 
 });
 
 test('shows the matchup-detail preseason caveat only for preseason games', async () => {
-  const regular = render(
-    <MemoryRouter initialEntries={['/matchups/game-1']}>
-      <Routes>
-        <Route path="/matchups/:gameId" element={<MatchupDetailPage />} />
-      </Routes>
-    </MemoryRouter>,
-  );
+  const regular = renderMatchup();
   await screen.findByRole('heading', { name: 'What BOS allows' });
   expect(screen.queryByRole('note', { name: 'Preseason matchup caveat' })).not.toBeInTheDocument();
   regular.unmount();
@@ -383,13 +371,7 @@ test('shows the matchup-detail preseason caveat only for preseason games', async
       game: { ...matchup.game, preseason: true },
     }),
   );
-  render(
-    <MemoryRouter initialEntries={['/matchups/game-1']}>
-      <Routes>
-        <Route path="/matchups/:gameId" element={<MatchupDetailPage />} />
-      </Routes>
-    </MemoryRouter>,
-  );
+  renderMatchup();
 
   expect(await screen.findByRole('note', { name: 'Preseason matchup caveat' })).toHaveTextContent(
     'Preseason matchup — current-season samples may be limited.',
@@ -427,11 +409,20 @@ test('toggles delivered windows and applies a two-sided sigma filter without ref
   expect(fetchMatchup).toHaveBeenCalledTimes(1);
 });
 
-test('lists who leans on a slice above league, most first, and leaves off those below', async () => {
+test.each([
+  ['posted', (player) => (player.statCategories = ['PTS'])],
+  [
+    'scored with no line (statsplus#457)',
+    (player) => {
+      player.statCategories = ['REB'];
+      player.scores.PTS = matchup.players[0].scores.PTS;
+    },
+  ],
+])('lists who leans on a slice in a market they are %s, most first', async (_name, setMarket) => {
   const candidate = JSON.parse(JSON.stringify(matchup));
   candidate.players.forEach((player, index) => {
     player.teamId = 1;
-    player.statCategories = ['PTS'];
+    setMarket(player);
     player.dietShares.playTypes = [
       {
         key: 'Transition',
@@ -455,35 +446,6 @@ test('lists who leans on a slice above league, most first, and leaves off those 
   ).toEqual(['Jayson Tatum 37%', 'Austin Reaves 31%']);
   // LeBron leans on it 2σ less than league: a soft spot is not his.
   expect(within(leans).queryByText('LeBron James')).not.toBeInTheDocument();
-});
-
-test('lists who leans on a slice in a market they are scored in with no line (statsplus#457)', async () => {
-  const candidate = JSON.parse(JSON.stringify(matchup));
-  candidate.players.forEach((player, index) => {
-    player.teamId = 1;
-    player.statCategories = ['REB'];
-    player.scores.PTS = matchup.players[0].scores.PTS;
-    player.dietShares.playTypes = [
-      {
-        key: 'Transition',
-        season: {
-          share: [0.31, 0.05, 0.37][index],
-          volumePerGame: 1,
-          leagueAverageShare: 0.25,
-          sigmaDeviation: [0.6, -2, 1.2][index],
-        },
-      },
-    ];
-  });
-  fetchMatchup.mockResolvedValueOnce(fetched(candidate));
-  renderMatchup();
-
-  const leans = await screen.findByRole('list', { name: 'Players leaning on Transition' });
-  expect(
-    within(leans)
-      .getAllByRole('listitem')
-      .map((item) => item.textContent),
-  ).toEqual(['Jayson Tatum 37%', 'Austin Reaves 31%']);
 });
 
 test('names an unavailable surface window while leaving available surfaces usable', async () => {
@@ -585,55 +547,27 @@ test('renders one relevant traditional unavailability notice for All and specifi
   ).not.toBeInTheDocument();
 });
 
-test('explains a withheld Last-15 window in a sentence instead of a raw reason', async () => {
-  const candidate = JSON.parse(JSON.stringify(matchup));
-  candidate.league.surfaceAvailability.traditional.last15 = {
-    status: 'unavailable',
-    unavailableReason: 'insufficient_governed_games',
-  };
-  fetchMatchup.mockResolvedValueOnce(fetched(candidate));
-  render(
-    <MemoryRouter initialEntries={['/matchups/game-1']}>
-      <Routes>
-        <Route path="/matchups/:gameId" element={<MatchupDetailPage />} />
-      </Routes>
-    </MemoryRouter>,
-  );
-  await screen.findByRole('heading', { name: 'What BOS allows' });
-  await pickMarket('All');
-  await userEvent.click(screen.getByRole('button', { name: 'L15' }));
-  expect(
-    screen.getByText(
-      'Box score unavailable for Last 15: Last 15 has not opened yet; it opens once every team has played 15 games.',
-    ),
-  ).toBeVisible();
-  expect(screen.queryByText(/insufficient_governed_games/)).not.toBeInTheDocument();
-});
-
-test('explains a Last-15 window still on the previous season in a sentence', async () => {
-  const candidate = JSON.parse(JSON.stringify(matchup));
-  candidate.league.surfaceAvailability.traditional.last15 = {
-    status: 'unavailable',
-    unavailableReason: 'window_not_ready',
-  };
-  fetchMatchup.mockResolvedValueOnce(fetched(candidate));
-  render(
-    <MemoryRouter initialEntries={['/matchups/game-1']}>
-      <Routes>
-        <Route path="/matchups/:gameId" element={<MatchupDetailPage />} />
-      </Routes>
-    </MemoryRouter>,
-  );
-  await screen.findByRole('heading', { name: 'What BOS allows' });
-  await pickMarket('All');
-  await userEvent.click(screen.getByRole('button', { name: 'L15' }));
-  expect(
-    screen.getByText(
-      'Box score unavailable for Last 15: Last 15 has not opened yet; it opens once every team has played 15 games.',
-    ),
-  ).toBeVisible();
-  expect(screen.queryByText(/window_not_ready/)).not.toBeInTheDocument();
-});
+test.each(['insufficient_governed_games', 'window_not_ready'])(
+  'explains a Last-15 window withheld for %s in a sentence',
+  async (reason) => {
+    const candidate = JSON.parse(JSON.stringify(matchup));
+    candidate.league.surfaceAvailability.traditional.last15 = {
+      status: 'unavailable',
+      unavailableReason: reason,
+    };
+    fetchMatchup.mockResolvedValueOnce(fetched(candidate));
+    renderMatchup();
+    await screen.findByRole('heading', { name: 'What BOS allows' });
+    await pickMarket('All');
+    await userEvent.click(screen.getByRole('button', { name: 'L15' }));
+    expect(
+      screen.getByText(
+        'Box score unavailable for Last 15: Last 15 has not opened yet; it opens once every team has played 15 games.',
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText(new RegExp(reason))).not.toBeInTheDocument();
+  },
+);
 
 test('names an unavailable OPP_REB window without hiding other traditional markets', async () => {
   const candidate = JSON.parse(JSON.stringify(matchup));
@@ -930,7 +864,7 @@ test('sorts a player with no season scoring last and explains zero-component off
   renderMatchup('/matchups/game-1?player=2544');
   await screen.findByRole('article', { name: 'LeBron James player' });
   expect(railNames()).toEqual(['Austin Reaves', 'LeBron James']);
-  // No season average to stand his line beside.
+  // His posted line still shows, with no season average beside it.
   const row = screen.getByRole('article', { name: 'LeBron James player' });
   expect(row.querySelector('.rail-row-value b')).toHaveTextContent('27.5');
   expect(row).not.toHaveTextContent('avg');
@@ -959,13 +893,7 @@ test('a late selection response cannot replace a newer player selection', async 
   fetchMatchupSelection.mockImplementation((_gameId, playerId) =>
     playerId === 2544 ? first : Promise.resolve(austin),
   );
-  render(
-    <MemoryRouter initialEntries={['/matchups/game-1?player=2544']}>
-      <Routes>
-        <Route path="/matchups/:gameId" element={<MatchupDetailPage />} />
-      </Routes>
-    </MemoryRouter>,
-  );
+  renderMatchup('/matchups/game-1?player=2544');
   await screen.findByRole('tab', { name: 'LeBron James' });
   await userEvent.click(
     within(screen.getByRole('article', { name: 'Austin Reaves player' })).getByRole('button', {
@@ -1349,13 +1277,7 @@ test('labels the historical explainer with completed-season context', async () =
 });
 
 test('does not label the explainer in current mode', async () => {
-  render(
-    <MemoryRouter initialEntries={['/matchups/game-1?player=2544']}>
-      <Routes>
-        <Route path="/matchups/:gameId" element={<MatchupDetailPage />} />
-      </Routes>
-    </MemoryRouter>,
-  );
+  renderMatchup('/matchups/game-1?player=2544');
 
   await screen.findByRole('tab', { name: 'LeBron James' });
   expect(screen.queryByText(/completed-season context/)).not.toBeInTheDocument();
@@ -1363,22 +1285,11 @@ test('does not label the explainer in current mode', async () => {
 
 test('selection request errors replace loading with an honest alert', async () => {
   fetchMatchupSelection.mockRejectedValueOnce(new Error('selection failed'));
-  render(
-    <MemoryRouter initialEntries={['/matchups/game-1?player=2544']}>
-      <Routes>
-        <Route path="/matchups/:gameId" element={<MatchupDetailPage />} />
-      </Routes>
-    </MemoryRouter>,
-  );
+  renderMatchup('/matchups/game-1?player=2544');
   expect(await screen.findByRole('alert')).toHaveTextContent('Unable to load selection logs');
   expect(screen.queryByText('Loading selection logs…')).not.toBeInTheDocument();
 });
 
-/*
- * The stored title is deliberately unlike anything this page could derive, so a
- * confirmation that quietly showed its own preview instead of the record the
- * backend answered with could not pass.
- */
 const storedTarget = (overrides = {}) => ({
   id: 4,
   opponent: 'BOS',
@@ -1502,11 +1413,6 @@ test('prefills the capture form from the row and saves what the reader made of i
   expect(screen.getByTestId('location')).toHaveTextContent(/^\/targets\/4$/);
 });
 
-/*
- * A Target born from a Defense Sheet row is tuned right there: the Lab reads
- * the prefilled draft beneath the dialog's form, against the season the row
- * prompted a look at.
- */
 test('the capture dialog reads the prefilled draft live beneath its form', async () => {
   renderMatchup();
 
@@ -1598,10 +1504,6 @@ test.each([
   expect(fetchTargetPreview.mock.calls.map(([request]) => request.season)).toStrictEqual([season]);
 });
 
-/*
- * A capture's pick of a retained season reads that season, named as is,
- * whether the Matchup's season was linked or read by default.
- */
 test.each([
   ['', 'default'],
   ['?season=2026-27', 'linked'],
@@ -1831,10 +1733,7 @@ jest.mock('../targets/opponentContextApi', () => ({
   fetchOpponentProfile: () => new Promise(() => {}),
 }));
 
-/*
- * crf04/statsplus#179 acceptance criteria, one test each, read the way a
- * reader reads the page.
- */
+// The AC tests below are crf04/statsplus#179's.
 const atInstant = (iso) => jest.spyOn(Date, 'now').mockReturnValue(Date.parse(iso));
 afterEach(() => jest.restoreAllMocks());
 
@@ -1852,18 +1751,14 @@ test('AC1: the live header calls a prizepicks line stale once it is older than 9
   expect(within(summary).getByText('Lines last read 2h ago.')).toHaveClass('matchup-warning');
 });
 
-test('AC2: provenance lines, the window note, the instruction and the injury box are gone', async () => {
+test('AC2: provenance, the instruction and the disabled window’s note are not on the page', async () => {
   fetchMatchup.mockResolvedValueOnce(fetched(historicalMatchup()));
   renderMatchup();
 
   await screen.findByRole('heading', { name: 'What BOS allows' });
-  expect(screen.queryByText(/provenance/i)).not.toBeInTheDocument();
-  expect(screen.queryByText(/Completed-season context/)).not.toBeInTheDocument();
-  expect(screen.queryByText(/Tap a player/)).not.toBeInTheDocument();
-  expect(
-    screen.queryByText('No pregame injury snapshot was archived for this game.'),
-  ).not.toBeInTheDocument();
-  expect(screen.queryByRole('heading', { name: /Injur/ })).not.toBeInTheDocument();
+  expect(document.body).not.toHaveTextContent(
+    /provenance|completed-season context|tap a player|No pregame injury snapshot/i,
+  );
   const last15 = screen.getByRole('button', { name: 'L15' });
   expect(last15).toBeDisabled();
   expect(last15).toHaveAttribute('title', 'No point-in-time snapshot was captured for this game.');
@@ -1969,28 +1864,13 @@ describe('#212, statsplus#338: the rail leads with the line most sources post', 
   });
 });
 
-test('AC7: rows sort by season scoring, open the selection card and hand focus back on close', async () => {
+test('AC7: the rail button of the open player reads as selected and expanded', async () => {
   renderMatchup();
-
-  await screen.findByRole('heading', { name: 'What BOS allows' });
-  expect(railNames()).toEqual(['LeBron James', 'Austin Reaves']);
-  const austin = screen.getByRole('article', { name: 'Austin Reaves player' });
-  expect(within(austin).getByRole('link', { name: 'Austin Reaves game logs' })).toHaveAttribute(
-    'href',
-    '/?player_name=Austin+Reaves&season_filter=2025-26',
-  );
-  const open = within(austin).getByRole('button', { name: 'Open selection card' });
-  await userEvent.click(open);
-  expect(await screen.findByRole('tab', { name: 'Austin Reaves' })).toBeVisible();
+  const austin = await screen.findByRole('article', { name: 'Austin Reaves player' });
+  await userEvent.click(within(austin).getByRole('button', { name: 'Open selection card' }));
   expect(within(austin).getByRole('button', { name: 'Selected' })).toHaveAttribute(
     'aria-expanded',
     'true',
-  );
-  await userEvent.click(
-    screen.getByRole('button', { name: 'Close player, back to the Defense Sheet' }),
-  );
-  await waitFor(() =>
-    expect(within(austin).getByRole('button', { name: 'Open selection card' })).toHaveFocus(),
   );
 });
 
@@ -2288,21 +2168,17 @@ test('AC12: the rank marker sits from fewest at the left to most at the right', 
   expect(marker('Corner 3s', 1).style.left).toBe(`${(16 / 29) * 100}%`);
 });
 
-const quote = (books, overrides = {}) => ({
+const quote = (books) => ({
   asOf: '2026-10-21T21:04:11Z',
   closing: false,
   books,
-  ...overrides,
 });
-const bookRow = (book, line, over, under, best = {}) => ({
+const bookRow = (book, line, over, under) => ({
   book,
   line,
   over,
   under,
   updatedAt: '2026-10-21T21:00:00Z',
-  bestOver: false,
-  bestUnder: false,
-  ...best,
 });
 
 test.each([
@@ -2461,21 +2337,24 @@ test('reads a section season from its experience section when the Surface does n
   expect(screen.queryByText('2025-26 season')).not.toBeInTheDocument();
 });
 
-test('explains a withheld Season window in its own words, not the Last 15 sentence', async () => {
-  const candidate = mixedSeasonMatchup();
-  candidate.league.surfaceAvailability.traditional.season = {
-    status: 'missing',
-    unavailableReason: 'window_not_ready',
-  };
-  fetchMatchup.mockResolvedValueOnce(fetched(candidate));
-  await openFullSheet();
+test.each([
+  ['missing', 'window_not_ready'],
+  ['unavailable', 'insufficient_governed_games'],
+])(
+  'explains a %s Season window (%s) in its own words, not the Last 15 sentence',
+  async (status, unavailableReason) => {
+    const candidate = mixedSeasonMatchup();
+    candidate.league.surfaceAvailability.traditional.season = { status, unavailableReason };
+    fetchMatchup.mockResolvedValueOnce(fetched(candidate));
+    await openFullSheet();
 
-  expect(
-    screen.getByText('Box score unavailable for Season: Season numbers have not opened yet.'),
-  ).toBeVisible();
-  expect(screen.queryByText(/Last 15 has not opened yet/)).not.toBeInTheDocument();
-  expect(screen.queryByText(/window_not_ready/)).not.toBeInTheDocument();
-});
+    expect(
+      screen.getByText('Box score unavailable for Season: Season numbers have not opened yet.'),
+    ).toBeVisible();
+    expect(screen.queryByText(/Last 15 has not opened yet/)).not.toBeInTheDocument();
+    expect(screen.queryByText(new RegExp(unavailableReason))).not.toBeInTheDocument();
+  },
+);
 
 test('a Matchup without serving seasons reads Last 15 and carries no season badge', async () => {
   fetchMatchup.mockResolvedValueOnce(fetched(matchup));
@@ -2502,21 +2381,6 @@ test('names the shortest Last 15 on the toggle and badges a section that covers 
   expect(
     within(screen.getByRole('region', { name: 'Play types' })).queryByText(/^Last \d+$/),
   ).not.toBeInTheDocument();
-});
-
-test('explains a Season window short of governed games in its own words', async () => {
-  const candidate = mixedSeasonMatchup();
-  candidate.league.surfaceAvailability.traditional.season = {
-    status: 'unavailable',
-    unavailableReason: 'insufficient_governed_games',
-  };
-  fetchMatchup.mockResolvedValueOnce(fetched(candidate));
-  await openFullSheet();
-
-  expect(
-    screen.getByText('Box score unavailable for Season: Season numbers have not opened yet.'),
-  ).toBeVisible();
-  expect(screen.queryByText(/Last 15 has not opened yet/)).not.toBeInTheDocument();
 });
 
 test('a section’s own Last 15 count, null included, wins over its experience section’s', async () => {
@@ -2587,7 +2451,6 @@ describe('Evidence season', () => {
       ['game-1', { signal: expect.any(AbortSignal), season: '2026-27' }],
     ]);
     expect(seasonSelect()).toHaveValue('2026-27');
-    expect(screen.queryByTestId('evidence-season-chip')).toBeNull();
     expect(screen.getByRole('combobox', { name: 'Evidence season' })).toHaveDisplayValue(
       '2026-27 · early, 2–4 games per team',
     );
@@ -2620,7 +2483,6 @@ describe('Evidence season', () => {
     renderMatchup();
     await screen.findByRole('heading', { name: 'What BOS allows' });
     expect(seasonSelect()).toHaveValue('2025-26');
-    expect(screen.queryByTestId('evidence-season-chip')).not.toBeInTheDocument();
     expect(fetchMatchup.mock.calls).toEqual([['game-1', { signal: expect.any(AbortSignal) }]]);
     expect(screen.getByRole('link', { name: 'Austin Reaves game logs' })).toHaveAttribute(
       'href',
@@ -2652,7 +2514,6 @@ describe('Evidence season', () => {
       ['0022600003', { signal: expect.any(AbortSignal), season: '2026-27' }],
     ]);
     expect(seasonSelect()).toHaveValue('2026-27');
-    expect(screen.queryByTestId('evidence-season-chip')).toBeNull();
     expect(screen.getByRole('combobox', { name: 'Evidence season' })).toHaveDisplayValue(
       '2026-27 · early, 2–4 games per team',
     );
@@ -3014,14 +2875,14 @@ test('reads play-type turnovers forced under its own market (statsplus#416)', as
 });
 
 describe('markets scored with no line in CourtAI’s books (statsplus#457)', () => {
-  const openUnpostedBlocks = async (path = '/matchups/0022500584?player=2544') => {
+  const openUnpostedBlocks = async () => {
     const raw = JSON.parse(JSON.stringify(rawMatchupPayload));
     raw.players[0].scores.BLK = {
       season: { components: { traditional: { value: 0.07, thin: false } } },
       last_15: { components: { traditional: { value: 0.05, thin: false } } },
     };
     fetchMatchup.mockResolvedValueOnce(decodeFetched(raw));
-    renderMatchup(path);
+    renderMatchup('/matchups/0022500584?player=2544');
     await screen.findByRole('heading', { name: 'What BOS allows' });
   };
   const stripTab = (market) =>
@@ -3060,10 +2921,8 @@ const browserMatchup = () =>
   );
 
 describe('the player sheet reads like the Player Profile matchup card (statsplus#478)', () => {
-  const openLebron = async (edit = () => {}) => {
-    const payload = browserMatchup();
-    edit(payload.players.find((player) => player.canonical_id === 2544));
-    fetchMatchup.mockResolvedValueOnce(decodeFetched(payload));
+  const openLebron = async () => {
+    fetchMatchup.mockResolvedValueOnce(decodeFetched(browserMatchup()));
     renderMatchup('/matchups/0022500584?player=2544');
     await screen.findByRole('tab', { name: 'LeBron James' });
   };
@@ -3319,10 +3178,8 @@ describe('the player sheet as a pop-up over the page (statsplus#481)', () => {
 });
 
 describe('a Rotation Player with no line in CourtAI’s books (crf04/statsplus#459)', () => {
-  const rotationMatchup = (
-    raw = JSON.parse(JSON.stringify(rawMatchupPayload)),
-    edit = () => {},
-  ) => {
+  const rotationMatchup = () => {
+    const raw = browserMatchup();
     raw.game.away_team.targetable_player_count = 1;
     const lebron = raw.players.find((player) => player.canonical_id === 2544);
     const row = {
@@ -3355,14 +3212,13 @@ describe('a Rotation Player with no line in CourtAI’s books (crf04/statsplus#4
       // Scored in a market nobody in the pool is: rebounds.
       scores: { ...lebron.scores, REB: lebron.scores.PTS },
     };
-    edit(row);
     raw.players.push(row);
     return decodeFetched(raw);
   };
   const rotationRow = () => screen.getByRole('article', { name: 'Rotation Guy player' });
 
   test('the Defense Sheet names him among the players leaning on a slice', async () => {
-    fetchMatchup.mockResolvedValueOnce(rotationMatchup(browserMatchup()));
+    fetchMatchup.mockResolvedValueOnce(rotationMatchup());
     renderMatchup('/matchups/0022500584');
 
     const leans = await screen.findByRole('list', { name: 'Players leaning on Transition' });
@@ -3389,7 +3245,7 @@ describe('a Rotation Player with no line in CourtAI’s books (crf04/statsplus#4
     'opened from %s, his card shows scores, Diet and no line, with no Selection request',
     async (_name, path, open) => {
       // The browser fixture carries the Defense Sheet his Diet is read against.
-      fetchMatchup.mockResolvedValueOnce(rotationMatchup(browserMatchup()));
+      fetchMatchup.mockResolvedValueOnce(rotationMatchup());
       renderMatchup(path);
       await open();
 

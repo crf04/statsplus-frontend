@@ -1,9 +1,11 @@
 import { setTargetThreshold } from '../fixtures/targetControls';
 import {
   expect,
+  fitsWidth,
   HISTORICAL_GAME_ID,
   installApiContract,
   matchupPayload,
+  recordPageErrors,
   test,
 } from '../fixtures/courtai';
 
@@ -27,14 +29,7 @@ test('@critical a completed-season matchup reads as one sentence, a readable she
 }, testInfo) => {
   await page.clock.setFixedTime(new Date('2026-04-02T12:00:00Z'));
   const matchupRequests = [];
-  const consoleErrors = [];
-  const failedResponses = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') consoleErrors.push(message.text());
-  });
-  page.on('response', (response) => {
-    if (response.status() >= 400) failedResponses.push(`${response.status()} ${response.url()}`);
-  });
+  const { consoleErrors, failedResponses } = recordPageErrors(page);
   page.on('request', (request) => {
     if (new URL(request.url()).pathname === '/api/games/matchup')
       matchupRequests.push(request.url());
@@ -167,9 +162,7 @@ test('@critical a completed-season matchup reads as one sentence, a readable she
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByRole('heading', { name: 'What MIL allows' })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
-    true,
-  );
+  expect(await fitsWidth(page)).toBe(true);
   await page.screenshot({
     path: testInfo.outputPath('historical-matchup-narrow.png'),
     fullPage: true,
@@ -221,14 +214,7 @@ test('@critical user opens a Defense Sheet and changes local spotting controls',
 }, testInfo) => {
   await page.clock.setFixedTime(new Date('2026-01-15T12:00:00Z'));
   const matchupRequests = [];
-  const consoleErrors = [];
-  const failedResponses = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') consoleErrors.push(message.text());
-  });
-  page.on('response', (response) => {
-    if (response.status() >= 400) failedResponses.push(`${response.status()} ${response.url()}`);
-  });
+  const { consoleErrors, failedResponses } = recordPageErrors(page);
   page.on('request', (request) => {
     if (new URL(request.url()).pathname === '/api/games/matchup')
       matchupRequests.push(request.url());
@@ -401,19 +387,13 @@ test('@critical user opens a Defense Sheet and changes local spotting controls',
   expect(failedResponses).toEqual([]);
 });
 
-test('preseason matchups show a clear limited-sample caveat', async ({ page }, testInfo) => {
+test('preseason matchups show a clear limited-sample caveat', async ({
+  authenticatedPage: page,
+}, testInfo) => {
   await page.clock.setFixedTime(new Date('2026-01-15T12:00:00Z'));
-  await page.addInitScript(() => localStorage.setItem('courtai:e2e-authenticated', 'true'));
   const candidate = JSON.parse(JSON.stringify(matchupPayload));
   candidate.game.preseason = true;
-  const consoleErrors = [];
-  const failedResponses = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') consoleErrors.push(message.text());
-  });
-  page.on('response', (response) => {
-    if (response.status() >= 400) failedResponses.push(`${response.status()} ${response.url()}`);
-  });
+  const { consoleErrors, failedResponses } = recordPageErrors(page);
   await installApiContract(page, { '/api/games/matchup': candidate });
 
   await page.goto('/matchups/0022500584');
@@ -432,10 +412,9 @@ test('preseason matchups show a clear limited-sample caveat', async ({ page }, t
 });
 
 test('null relative percentages stay neutral when the matching league average is zero', async ({
-  page,
+  authenticatedPage: page,
 }, testInfo) => {
   await page.clock.setFixedTime(new Date('2026-01-15T12:00:00Z'));
-  await page.addInitScript(() => localStorage.setItem('courtai:e2e-authenticated', 'true'));
   const candidate = JSON.parse(JSON.stringify(matchupPayload));
   candidate.league.defense_sheet.play_types[0].season.average_allowed_per_48 = 0;
   candidate.teams.find((team) => team.tricode === 'BOS').defense_sheet.play_types[0].season = {
@@ -444,14 +423,7 @@ test('null relative percentages stay neutral when the matching league average is
     sigma_deviation: 1.4,
     rank: 1,
   };
-  const consoleErrors = [];
-  const failedResponses = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') consoleErrors.push(message.text());
-  });
-  page.on('response', (response) => {
-    if (response.status() >= 400) failedResponses.push(`${response.status()} ${response.url()}`);
-  });
+  const { consoleErrors, failedResponses } = recordPageErrors(page);
   await installApiContract(page, { '/api/games/matchup': candidate });
 
   await page.goto('/matchups/0022500584');
@@ -472,18 +444,10 @@ test('null relative percentages stay neutral when the matching league average is
 });
 
 test('matchup renders disabled injuries and unavailable surfaces without inventing data', async ({
-  page,
+  authenticatedPage: page,
 }, testInfo) => {
   await page.clock.setFixedTime(new Date('2026-01-15T12:00:00Z'));
-  await page.addInitScript(() => localStorage.setItem('courtai:e2e-authenticated', 'true'));
-  const consoleErrors = [];
-  const failedResponses = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') consoleErrors.push(message.text());
-  });
-  page.on('response', (response) => {
-    if (response.status() >= 400) failedResponses.push(`${response.status()} ${response.url()}`);
-  });
+  const { consoleErrors, failedResponses } = recordPageErrors(page);
   await installApiContract(page, {
     '/api/games/matchup': {
       ...matchupPayload,
@@ -519,9 +483,10 @@ test('matchup renders disabled injuries and unavailable surfaces without inventi
   });
 });
 
-test('traditional unavailability has one market-relevant owner', async ({ page }, testInfo) => {
+test('traditional unavailability has one market-relevant owner', async ({
+  authenticatedPage: page,
+}, testInfo) => {
   await page.clock.setFixedTime(new Date('2026-01-15T12:00:00Z'));
-  await page.addInitScript(() => localStorage.setItem('courtai:e2e-authenticated', 'true'));
   const candidate = JSON.parse(JSON.stringify(matchupPayload));
   candidate.league.surface_availability.traditional.last_15 = {
     status: 'unavailable',
@@ -542,14 +507,7 @@ test('traditional unavailability has one market-relevant owner', async ({ page }
     });
   });
   await installApiContract(page, { '/api/games/matchup': candidate });
-  const consoleErrors = [];
-  const failedResponses = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') consoleErrors.push(message.text());
-  });
-  page.on('response', (response) => {
-    if (response.status() >= 400) failedResponses.push(`${response.status()} ${response.url()}`);
-  });
+  const { consoleErrors, failedResponses } = recordPageErrors(page);
 
   await page.goto('/matchups/0022500584');
   await pickMarket(page, 'All');
@@ -566,10 +524,9 @@ test('traditional unavailability has one market-relevant owner', async ({ page }
 });
 
 test('explains a withheld Last-15 window in a sentence instead of a raw reason', async ({
-  page,
+  authenticatedPage: page,
 }, testInfo) => {
   await page.clock.setFixedTime(new Date('2026-01-15T12:00:00Z'));
-  await page.addInitScript(() => localStorage.setItem('courtai:e2e-authenticated', 'true'));
   const candidate = JSON.parse(JSON.stringify(matchupPayload));
   candidate.league.surface_availability.traditional.last_15 = {
     status: 'unavailable',
@@ -614,9 +571,10 @@ test('explains a withheld Last-15 window in a sentence instead of a raw reason',
   expect(consoleErrors).toEqual([]);
 });
 
-test('matchup keeps stale unmatched injury entries visible', async ({ page }, testInfo) => {
+test('matchup keeps stale unmatched injury entries visible', async ({
+  authenticatedPage: page,
+}, testInfo) => {
   await page.clock.setFixedTime(new Date('2026-01-15T12:30:00Z'));
-  await page.addInitScript(() => localStorage.setItem('courtai:e2e-authenticated', 'true'));
   const staleRetrievedAt = '2026-01-15T11:55:00Z';
   await installApiContract(page, {
     '/api/games/matchup': {
@@ -632,14 +590,7 @@ test('matchup keeps stale unmatched injury entries visible', async ({ page }, te
       },
     },
   });
-  const consoleErrors = [];
-  const failedResponses = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') consoleErrors.push(message.text());
-  });
-  page.on('response', (response) => {
-    if (response.status() >= 400) failedResponses.push(`${response.status()} ${response.url()}`);
-  });
+  const { consoleErrors, failedResponses } = recordPageErrors(page);
 
   await page.goto('/matchups/0022500584');
   await page.getByRole('button', { name: /^Injuries · / }).click();
@@ -658,14 +609,7 @@ test('matchup detail is usable at a narrow viewport with keyboard-only controls'
   authenticatedPage: page,
 }, testInfo) => {
   await page.clock.setFixedTime(new Date('2026-01-15T12:00:00Z'));
-  const consoleErrors = [];
-  const failedResponses = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') consoleErrors.push(message.text());
-  });
-  page.on('response', (response) => {
-    if (response.status() >= 400) failedResponses.push(`${response.status()} ${response.url()}`);
-  });
+  const { consoleErrors, failedResponses } = recordPageErrors(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/matchups/0022500584');
   await expect(page.getByRole('heading', { name: 'What BOS allows' })).toBeVisible();
@@ -682,18 +626,15 @@ test('matchup detail is usable at a narrow viewport with keyboard-only controls'
   for (const button of await market.getByRole('button').all()) {
     expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(44);
   }
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
-    true,
-  );
+  expect(await fitsWidth(page)).toBe(true);
   expect(consoleErrors).toEqual([]);
   expect(failedResponses).toEqual([]);
   await page.screenshot({ path: testInfo.outputPath('matchup-detail-narrow.png'), fullPage: true });
 });
 
 test('matchup exposes a truthful loading state before the fixture resolves', async ({
-  page,
+  authenticatedPage: page,
 }, testInfo) => {
-  await page.addInitScript(() => localStorage.setItem('courtai:e2e-authenticated', 'true'));
   await installApiContract(page, {
     '/api/games/matchup': async () => {
       await new Promise((resolve) => setTimeout(resolve, 2000));
@@ -709,9 +650,10 @@ test('matchup exposes a truthful loading state before the fixture resolves', asy
   await expect(page.getByRole('heading', { name: 'What BOS allows' })).toBeVisible();
 });
 
-test('matchup freshness ages cross named bars without refetching', async ({ page }) => {
+test('matchup freshness ages cross named bars without refetching', async ({
+  authenticatedPage: page,
+}) => {
   await page.clock.install({ time: new Date('2026-01-15T12:00:00Z') });
-  await page.addInitScript(() => localStorage.setItem('courtai:e2e-authenticated', 'true'));
   await installApiContract(page, {
     '/api/games/matchup': {
       ...matchupPayload,
@@ -752,12 +694,10 @@ test('matchup freshness ages cross named bars without refetching', async ({ page
 });
 
 test('a matchup pool only PrizePicks has read holds its 90 minute bar without refetching', async ({
-  page,
+  authenticatedPage: page,
 }) => {
   await page.clock.install({ time: new Date('2026-01-15T12:00:00Z') });
-  await page.addInitScript(() => localStorage.setItem('courtai:e2e-authenticated', 'true'));
   // The fixture's pool names PrizePicks alone, read at 11:50.
-  await installApiContract(page);
   let matchupRequests = 0;
   page.on('request', (request) => {
     if (new URL(request.url()).pathname === '/api/games/matchup') matchupRequests += 1;
@@ -781,14 +721,7 @@ test('@critical selection card supports selection, deep links, and tab flips wit
 }, testInfo) => {
   await page.clock.setFixedTime(new Date('2026-01-15T12:00:00Z'));
   let selectionRequests = 0;
-  const consoleErrors = [];
-  const failedResponses = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') consoleErrors.push(message.text());
-  });
-  page.on('response', (response) => {
-    if (response.status() >= 400) failedResponses.push(`${response.status()} ${response.url()}`);
-  });
+  const { consoleErrors, failedResponses } = recordPageErrors(page);
   page.on('request', (request) => {
     if (new URL(request.url()).pathname === '/api/games/matchup/selection') selectionRequests += 1;
   });
@@ -873,9 +806,7 @@ test('@critical selection card supports selection, deep links, and tab flips wit
   await expect(card).toBeVisible();
   const cardBox = await card.boundingBox();
   expect(cardBox.y + cardBox.height).toBeCloseTo(844, 0);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
-    true,
-  );
+  expect(await fitsWidth(page)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath('selection-card-narrow.png') });
   await card.getByRole('button', { name: 'Close player, back to the Defense Sheet' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -932,9 +863,7 @@ test('the card’s line opens every source’s odds, the best marked only on the
   expect(await table.evaluate((node) => node.scrollWidth <= node.parentElement.clientWidth)).toBe(
     true,
   );
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
-    true,
-  );
+  expect(await fitsWidth(page)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath('odds-phone.png') });
 
   // No app or book numbers Austin Reaves: his line is a dash with nothing to open.
@@ -1038,8 +967,9 @@ test('Back from Game Logs returns to the Matchup settings, and Back again reopen
   await pressed('Market', 'REB');
 });
 
-test('selection request failure renders an honest handled error', async ({ page }, testInfo) => {
-  await page.addInitScript(() => localStorage.setItem('courtai:e2e-authenticated', 'true'));
+test('selection request failure renders an honest handled error', async ({
+  authenticatedPage: page,
+}, testInfo) => {
   await installApiContract(page, {
     '/api/games/matchup/selection': {
       status: 500,
@@ -1075,7 +1005,6 @@ test('@critical a Defense Sheet row becomes a Target the Targets page then holds
     if (new URL(request.url()).pathname === '/api/user/targets' && request.method() === 'POST')
       created.push(request.postDataJSON());
   });
-  await installApiContract(page);
   await page.goto('/matchups/0022500584');
   await expect(page.getByRole('heading', { name: 'What BOS allows' })).toBeVisible();
 
@@ -1189,15 +1118,12 @@ test('capture stays reachable and the sheet stays unscrolled at a phone width', 
   authenticatedPage: page,
 }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await installApiContract(page);
   await page.goto('/matchups/0022500584');
   await expect(page.getByRole('heading', { name: 'What BOS allows' })).toBeVisible();
 
   await pickMarket(page, 'All');
   const save = page.getByRole('button', { name: 'Save Restricted area as a Target' });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
-    true,
-  );
+  expect(await fitsWidth(page)).toBe(true);
 
   await save.click();
   const dialog = page.getByRole('dialog');
@@ -1207,16 +1133,13 @@ test('capture stays reachable and the sheet stays unscrolled at a phone width', 
     path: testInfo.outputPath('matchup-capture-narrow.png'),
     animations: 'disabled',
   });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
-    true,
-  );
+  expect(await fitsWidth(page)).toBe(true);
 });
 
 test('on a phone the card is modal: capture rises above it, Escape closes the top layer, Tab stays inside', async ({
   authenticatedPage: page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await installApiContract(page);
   await page.goto('/matchups/0022500584');
   const row = page
     .getByRole('article', { name: 'LeBron James player' })
@@ -1267,7 +1190,6 @@ test('on a phone the open sheet hides the page behind it from assistive technolo
   authenticatedPage: page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await installApiContract(page);
   await page.goto('/matchups/0022500584');
   const row = page
     .getByRole('article', { name: 'LeBron James player' })
@@ -1299,7 +1221,6 @@ test('on a phone the open sheet hides the page behind it from assistive technolo
 test('on a desktop the card is a side panel and Tab moves on past it', async ({
   authenticatedPage: page,
 }) => {
-  await installApiContract(page);
   await page.goto('/matchups/0022500584?player=2544');
   const card = page.getByRole('dialog', { name: 'LeBron James' });
   await expect(card.getByRole('tab', { name: 'LeBron James' })).toBeFocused();
@@ -1334,10 +1255,9 @@ const withMakesBesideAttempts = () => {
 };
 
 test('the sheet shows both measures at full strength, draws no category boxes and reads at the larger type', async ({
-  page,
+  authenticatedPage: page,
 }) => {
   await page.clock.setFixedTime(new Date('2026-01-15T12:00:00Z'));
-  await page.addInitScript(() => localStorage.setItem('courtai:e2e-authenticated', 'true'));
   await installApiContract(page, { '/api/games/matchup': withMakesBesideAttempts() });
   await page.goto('/matchups/0022500584');
 
@@ -1377,10 +1297,9 @@ test.describe('on a touch screen', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
   test('the save icon shows without hover and the page does not scroll sideways', async ({
-    page,
+    authenticatedPage: page,
   }) => {
     await page.clock.setFixedTime(new Date('2026-01-15T12:00:00Z'));
-    await page.addInitScript(() => localStorage.setItem('courtai:e2e-authenticated', 'true'));
     await installApiContract(page, { '/api/games/matchup': withMakesBesideAttempts() });
     await page.goto('/matchups/0022500584');
 
@@ -1401,10 +1320,10 @@ test.describe('on a touch screen', () => {
   });
 });
 
-test('a rank marker sits along its fewest-to-most track by rank', async ({ page }) => {
+test('a rank marker sits along its fewest-to-most track by rank', async ({
+  authenticatedPage: page,
+}) => {
   await page.clock.setFixedTime(new Date('2026-01-15T12:00:00Z'));
-  await page.addInitScript(() => localStorage.setItem('courtai:e2e-authenticated', 'true'));
-  await installApiContract(page);
   await page.goto('/matchups/0022500584');
   await pickMarket(page, 'All');
 
@@ -1428,10 +1347,9 @@ test('a rank marker sits along its fewest-to-most track by rank', async ({ page 
 // A Rotation Player (crf04/statsplus#459): listed for his recent minutes with
 // no line in CourtAI's books, so his card loads no Matchup Selection.
 test('a Rotation Player is listed with no line and opens without a Selection request', async ({
-  page,
+  authenticatedPage: page,
 }, testInfo) => {
   await page.clock.setFixedTime(new Date('2026-01-15T12:00:00Z'));
-  await page.addInitScript(() => localStorage.setItem('courtai:e2e-authenticated', 'true'));
   const candidate = JSON.parse(JSON.stringify(matchupPayload));
   const lebron = candidate.players.find((player) => player.canonical_id === 2544);
   candidate.players.push({
@@ -1464,14 +1382,7 @@ test('a Rotation Player is listed with no line and opens without a Selection req
     scores: lebron.scores,
   });
   let selectionRequests = 0;
-  const consoleErrors = [];
-  const failedResponses = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') consoleErrors.push(message.text());
-  });
-  page.on('response', (response) => {
-    if (response.status() >= 400) failedResponses.push(`${response.status()} ${response.url()}`);
-  });
+  const { consoleErrors, failedResponses } = recordPageErrors(page);
   page.on('request', (request) => {
     if (new URL(request.url()).pathname === '/api/games/matchup/selection') selectionRequests += 1;
   });

@@ -4,21 +4,9 @@ import { decodeReport } from '../reportsApi';
 import { themeStore } from '../theme/useTheme';
 import { fitScale } from './ReportCard';
 import { cardLabel } from './reportText';
+import { mockAuth } from '../contexts/signedOutAuthFixture';
 
-const mockAuth = {
-  currentUser: null,
-  loading: false,
-  error: null,
-  signInWithGoogle: jest.fn(),
-  logout: jest.fn(),
-  getToken: jest.fn(),
-  isAuthenticated: false,
-  isAdmin: false,
-};
-jest.mock('../contexts/AuthContext', () => ({
-  AuthProvider: ({ children }) => children,
-  useAuth: () => mockAuth,
-}));
+jest.mock('../contexts/AuthContext', () => jest.requireActual('../contexts/signedOutAuthFixture'));
 
 const mockGet = jest.fn();
 const mockDelete = jest.fn();
@@ -218,14 +206,7 @@ test('a card gets the stored tool result over the host messages', async () => {
   fireEvent.click(screen.getByRole('tab', { name: /^Spots/ }));
   fireEvent.click(screen.getByText('Desmond Bane o18.5 PTS'));
   const frame = await screen.findByTitle('Bane PTS w/o Banchero');
-  const posted = jest.spyOn(frame.contentWindow, 'postMessage');
-  window.dispatchEvent(
-    new MessageEvent('message', {
-      source: frame.contentWindow,
-      data: { jsonrpc: '2.0', method: 'ui/notifications/initialized' },
-    }),
-  );
-  expect(posted).toHaveBeenCalledWith(
+  expect(initialize(frame)).toHaveBeenCalledWith(
     {
       jsonrpc: '2.0',
       method: 'ui/notifications/tool-result',

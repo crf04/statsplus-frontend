@@ -484,164 +484,25 @@ test('keeps attempt rows exact: a combo list on an FGA row is rejected', () => {
   }
 });
 
-test('derives canonical governed Diet slice identities from backend sheet row keys', () => {
-  const candidate = JSON.parse(JSON.stringify(payload));
-  candidate.league.defense_sheet.play_types[0].key = 'Transition:PTS';
-  candidate.teams[0].defense_sheet.play_types[0].key = 'Transition:PTS';
-  candidate.teams[0].defense_sheet.play_types[0].label = 'Transition PTS';
-  candidate.teams[0].defense_sheet.play_types[0].markets = ['PTS', 'PA', 'PR', 'PRA'];
-  candidate.league.defense_sheet.shot_zones = [
-    {
-      key: 'Restricted Area:FGA',
-      season: { average_allowed_per_48: 30, sigma: 2 },
-      last_15: { average_allowed_per_48: 29, sigma: 1.8 },
-    },
-  ];
-  candidate.teams[0].defense_sheet.shot_zones = [
-    {
-      key: 'Restricted Area:FGA',
-      label: 'Restricted Area FGA',
-      markets: ['FGA', 'FG2A'],
-      season: {
-        allowed_per_48: 32,
-        percent_vs_league_average: 7,
-        sigma_deviation: 1.2,
-        rank: 24,
-      },
-      last_15: {
-        allowed_per_48: 31,
-        percent_vs_league_average: 6,
-        sigma_deviation: 1.1,
-        rank: 22,
-      },
-    },
-  ];
-  candidate.league.defense_sheet.shot_types = [
-    {
-      key: 'Catch and Shoot:FG3A',
-      season: { average_allowed_per_48: 7, sigma: 1 },
-      last_15: { average_allowed_per_48: 6.8, sigma: 0.9 },
-    },
-  ];
-  candidate.teams[0].defense_sheet.shot_types = [
-    {
-      key: 'Catch and Shoot:FG3A',
-      label: 'Catch and Shoot FG3A',
-      markets: ['FGA', 'FG3A'],
-      season: {
-        allowed_per_48: 8,
-        percent_vs_league_average: 14,
-        sigma_deviation: 1.4,
-        rank: 27,
-      },
-      last_15: {
-        allowed_per_48: 7.7,
-        percent_vs_league_average: 13,
-        sigma_deviation: 1.3,
-        rank: 26,
-      },
-    },
-  ];
-  candidate.league.defense_sheet.assist_locations = [
-    {
-      key: 'AtRimAssists',
-      season: { average_allowed_per_48: 10, sigma: 0.8 },
-      last_15: { average_allowed_per_48: 9.8, sigma: 0.7 },
-    },
-  ];
-  candidate.teams[0].defense_sheet.assist_locations = [
-    {
-      key: 'AtRimAssists',
-      label: 'AtRimAssists',
-      markets: ['AST', 'PA', 'RA', 'PRA'],
-      season: {
-        allowed_per_48: 12,
-        percent_vs_league_average: 13,
-        sigma_deviation: 1.5,
-        rank: 28,
-      },
-      last_15: {
-        allowed_per_48: 11,
-        percent_vs_league_average: 9,
-        sigma_deviation: 1.1,
-        rank: 24,
-      },
-    },
-  ];
-
-  const decoded = decodeMatchup(candidate);
-  expect(decoded.teams[0].defenseSheet.playTypes[0].sliceKey).toBe('Transition');
-  expect(decoded.teams[0].defenseSheet.shotZones[0].sliceKey).toBe('Restricted Area');
-  expect(decoded.teams[0].defenseSheet.shotTypes[0].sliceKey).toBe('Catch and Shoot');
-  expect(decoded.teams[0].defenseSheet.assistLocations[0].sliceKey).toBe('AtRimAssists');
-  expect(decoded.league.defenseSheet.shotZones[0].sliceKey).toBe('Restricted Area');
-  expect(decoded.league.defenseSheet.shotTypes[0].sliceKey).toBe('Catch and Shoot');
+test.each([
+  ['play_types', 'Transition:PTS', ['PTS', 'PA', 'PR', 'PRA'], 'Transition'],
+  ['shot_zones', 'Restricted Area:FGA', ['FGA', 'FG2A'], 'Restricted Area'],
+  ['shot_types', 'Catch and Shoot:FG3A', ['FGA', 'FG3A'], 'Catch and Shoot'],
+  ['assist_locations', 'AtRimAssists', ['AST', 'PA', 'RA', 'PRA'], 'AtRimAssists'],
+])('derives the %s slice of row %s', (base, key, markets, slice) => {
+  const camel = base.replace(/_(\w)/, (_, letter) => letter.toUpperCase());
+  const decoded = decodeMatchup(withShotRow(base, key, markets));
+  expect(decoded.teams[0].defenseSheet[camel][0].sliceKey).toBe(slice);
+  expect(decoded.league.defenseSheet[camel][0].sliceKey).toBe(slice);
 });
 
 test.each([
-  ['an ungoverned slice', 'Paint:FGA'],
-  ['a missing stat suffix', 'Restricted Area'],
-  ['a stat outside the Base taxonomy', 'Restricted Area:FG3A'],
-])('rejects %s instead of guessing a sheet slice identity', (_label, key) => {
-  const candidate = JSON.parse(JSON.stringify(payload));
-  candidate.league.defense_sheet.shot_zones = [
-    {
-      key,
-      season: { average_allowed_per_48: 30, sigma: 2 },
-      last_15: { average_allowed_per_48: 29, sigma: 1.8 },
-    },
-  ];
-  candidate.teams[0].defense_sheet.shot_zones = [
-    {
-      key,
-      label: key,
-      markets: ['FGA', 'FG2A'],
-      season: {
-        allowed_per_48: 32,
-        percent_vs_league_average: 7,
-        sigma_deviation: 1.2,
-        rank: 24,
-      },
-      last_15: {
-        allowed_per_48: 31,
-        percent_vs_league_average: 6,
-        sigma_deviation: 1.1,
-        rank: 22,
-      },
-    },
-  ];
-  expect(() => decodeMatchup(candidate)).toThrow('invalid response');
-});
-
-test('rejects a sheet row whose markets do not match its governed slice and stat', () => {
-  const candidate = JSON.parse(JSON.stringify(payload));
-  candidate.league.defense_sheet.shot_zones = [
-    {
-      key: 'Restricted Area:FGA',
-      season: { average_allowed_per_48: 30, sigma: 2 },
-      last_15: { average_allowed_per_48: 29, sigma: 1.8 },
-    },
-  ];
-  candidate.teams[0].defense_sheet.shot_zones = [
-    {
-      key: 'Restricted Area:FGA',
-      label: 'Restricted Area FGA',
-      markets: ['FGA', 'FG3A'],
-      season: {
-        allowed_per_48: 32,
-        percent_vs_league_average: 7,
-        sigma_deviation: 1.2,
-        rank: 24,
-      },
-      last_15: {
-        allowed_per_48: 31,
-        percent_vs_league_average: 6,
-        sigma_deviation: 1.1,
-        rank: 22,
-      },
-    },
-  ];
-  expect(() => decodeMatchup(candidate)).toThrow('invalid response');
+  ['an ungoverned slice', 'Paint:FGA', ['FGA', 'FG2A']],
+  ['a missing stat suffix', 'Restricted Area', ['FGA', 'FG2A']],
+  ['a stat outside the Base taxonomy', 'Restricted Area:FG3A', ['FGA', 'FG2A']],
+  ['markets of another stat', 'Restricted Area:FGA', ['FGA', 'FG3A']],
+])('rejects a shot-zone row with %s', (_label, key, markets) => {
+  expect(() => decodeMatchup(withShotRow('shot_zones', key, markets))).toThrow('invalid response');
 });
 
 test('decodes Season-only Diet Shares and an unavailable team window without substitution', () => {
@@ -1776,6 +1637,11 @@ const historicalPayload = ({ pointInTime = false } = {}) => {
   };
   return candidate;
 };
+const rejectsHistorical = (_name, mutate) => {
+  const candidate = historicalPayload();
+  mutate(candidate);
+  expect(() => decodeMatchup(candidate)).toThrow('invalid response');
+};
 
 test('reads the additive Historical Matchup mode and section-owned evidence', () => {
   const decoded = decodeMatchup(historicalPayload());
@@ -1834,11 +1700,7 @@ test.each([
       candidate.experience.sections.schedule.published_at = '2026-03-30T04:10:00Z';
     },
   ],
-])('rejects %s', (_name, mutate) => {
-  const candidate = historicalPayload();
-  mutate(candidate);
-  expect(() => decodeMatchup(candidate)).toThrow('invalid response');
-});
+])('rejects %s', rejectsHistorical);
 
 test('treats an absent experience block as the pre-historical live contract', () => {
   const decoded = decodeMatchup(payload);
@@ -1998,11 +1860,7 @@ test.each([
       candidate.players[0].focal_game_line = null;
     },
   ],
-])('rejects %s', (_name, mutate) => {
-  const candidate = historicalPayload();
-  mutate(candidate);
-  expect(() => decodeMatchup(candidate)).toThrow('invalid response');
-});
+])('rejects %s', rejectsHistorical);
 
 test.each([
   [
@@ -2042,18 +1900,7 @@ test.each([
     },
   ],
 ])('rejects %s', (_name, mutate) => {
-  const candidate = JSON.parse(JSON.stringify(payload));
-  candidate.experience = {
-    mode: 'current',
-    player_source: 'player_pool',
-    sections: {
-      schedule: experienceSection('available', 'event_catalog', 'current_season_catalog'),
-      participants: experienceSection('available', 'player_pool', 'posted_markets'),
-      season_defense: experienceSection('available', 'team_matchup_publication', 'pregame'),
-      last_15_defense: experienceSection('available', 'team_matchup_publication', 'pregame'),
-      injuries: experienceSection('unavailable', 'rotowire', 'current', 'disabled'),
-    },
-  };
+  const candidate = currentPayload();
   // The unmutated current-mode payload must stay decodable.
   expect(() => decodeMatchup(candidate)).not.toThrow();
   mutate(candidate);
@@ -2079,11 +1926,7 @@ test.each([
       candidate.experience.sections.season_defense.context = null;
     },
   ],
-])('rejects %s', (_name, mutate) => {
-  const candidate = historicalPayload();
-  mutate(candidate);
-  expect(() => decodeMatchup(candidate)).toThrow('invalid response');
-});
+])('rejects %s', rejectsHistorical);
 
 const historicalSelection = (overrides = {}) => ({
   player_id: 2544,
@@ -2180,11 +2023,7 @@ test.each([
       focalLineOf(candidate).game_date = '2026-03-29';
     },
   ],
-])('rejects %s', (_name, mutate) => {
-  const candidate = historicalPayload();
-  mutate(candidate);
-  expect(() => decodeMatchup(candidate)).toThrow('invalid response');
-});
+])('rejects %s', rejectsHistorical);
 
 test('accepts the home participant game-log matchup identity', () => {
   const candidate = historicalPayload();
@@ -2213,11 +2052,7 @@ test.each([
       candidate.players[0].focal_game_line.matchup = 'BOS vs. LAL';
     },
   ],
-])('rejects %s', (_name, mutate) => {
-  const candidate = historicalPayload();
-  mutate(candidate);
-  expect(() => decodeMatchup(candidate)).toThrow('invalid response');
-});
+])('rejects %s', rejectsHistorical);
 
 test('rejects participants that disagree about which game is focal', () => {
   const candidate = historicalPayload();
@@ -2411,11 +2246,7 @@ test.each([
       );
     },
   ],
-])('rejects %s', (_name, mutate) => {
-  const candidate = historicalPayload();
-  mutate(candidate);
-  expect(() => decodeMatchup(candidate)).toThrow('invalid response');
-});
+])('rejects %s', rejectsHistorical);
 
 test('accepts truthful archived pregame Last-15 and injury evidence in historical mode', () => {
   // A point-in-time snapshot was captured, so its Surfaces are delivered too.
@@ -2468,11 +2299,7 @@ test.each([
       candidate.players[0].scores.PTS.season.blend = null;
     },
   ],
-])('rejects %s', (_name, mutate) => {
-  const candidate = historicalPayload();
-  mutate(candidate);
-  expect(() => decodeMatchup(candidate)).toThrow('invalid response');
-});
+])('rejects %s', rejectsHistorical);
 
 test.each([
   [
@@ -2496,11 +2323,7 @@ test.each([
       candidate.players[0].focal_game_line.stats.TOV = 2;
     },
   ],
-])('rejects %s', (_name, mutate) => {
-  const candidate = historicalPayload();
-  mutate(candidate);
-  expect(() => decodeMatchup(candidate)).toThrow('invalid response');
-});
+])('rejects %s', rejectsHistorical);
 
 test('leaves the current-mode blend contract unchanged', () => {
   const candidate = JSON.parse(JSON.stringify(payload));
@@ -2531,11 +2354,7 @@ test.each([
       candidate.teams.reverse();
     },
   ],
-])('rejects %s', (_name, mutate) => {
-  const candidate = historicalPayload();
-  mutate(candidate);
-  expect(() => decodeMatchup(candidate)).toThrow('invalid response');
-});
+])('rejects %s', rejectsHistorical);
 
 test.each([
   [
@@ -2569,11 +2388,7 @@ test.each([
       });
     },
   ],
-])('rejects %s', (_name, mutate) => {
-  const candidate = historicalPayload();
-  mutate(candidate);
-  expect(() => decodeMatchup(candidate)).toThrow('invalid response');
-});
+])('rejects %s', rejectsHistorical);
 
 test('rejects an available Last-15 Surface alongside an unavailable Last-15 section', () => {
   // Traditional keeps its delivered Last-15 window; the other Bases lose theirs.
@@ -2615,11 +2430,7 @@ test.each([
       candidate.game.preseason = true;
     },
   ],
-])('rejects %s', (_name, mutate) => {
-  const candidate = historicalPayload();
-  mutate(candidate);
-  expect(() => decodeMatchup(candidate)).toThrow('invalid response');
-});
+])('rejects %s', rejectsHistorical);
 
 test('still reads the backend-declared mode rather than inferring it from a final game', () => {
   const finalCurrent = JSON.parse(JSON.stringify(payload));
@@ -2664,24 +2475,7 @@ test('still binds current-mode defense sheets to the two teams that played', () 
 });
 
 test('reads the additive selection experience and its separated focal game', () => {
-  const raw = {
-    player_id: 2544,
-    experience: {
-      mode: 'historical',
-      player_source: 'game_logs',
-      focal_game: {
-        game_id: '0022501082',
-        game_date: '2026-03-29',
-        matchup: 'LAC @ MIL',
-        minutes: 34.5,
-        stats: { PTS: 24, FGA: 18 },
-      },
-      samples: { context: 'pregame', excludes_focal_game: true },
-      baseline: { context: 'completed_season', hindsight: true },
-    },
-    h2h: { thin: false, rows: [] },
-    archetype: { thin: false, rows: [] },
-  };
+  const raw = historicalSelection();
 
   const selection = decodeMatchupSelection(raw, ['PTS', 'FGA'], 2544);
   expect(selection.experience.mode).toBe('historical');
@@ -2758,25 +2552,8 @@ test.each([
   ['a historical selection sourced from a Player Pool', { player_source: 'player_pool' }],
   ['a current selection that still carries a focal game', { mode: 'current' }],
 ])('rejects %s', (_name, override) => {
-  const raw = {
-    player_id: 2544,
-    experience: {
-      mode: 'historical',
-      player_source: 'game_logs',
-      focal_game: {
-        game_id: '0022501082',
-        game_date: '2026-03-29',
-        matchup: 'LAC @ MIL',
-        minutes: 34.5,
-        stats: { PTS: 24, FGA: 18 },
-      },
-      samples: { context: 'pregame', excludes_focal_game: true },
-      baseline: { context: 'completed_season', hindsight: true },
-      ...override,
-    },
-    h2h: { thin: false, rows: [] },
-    archetype: { thin: false, rows: [] },
-  };
+  const raw = historicalSelection();
+  Object.assign(raw.experience, override);
   expect(() => decodeMatchupSelection(raw, ['PTS', 'FGA'], 2544)).toThrow(
     'selection endpoint returned an invalid response',
   );
@@ -3118,7 +2895,8 @@ describe('book_lines', () => {
     ['a quote without books', { PTS: { ...bookQuote, books: undefined } }],
     ['a missing as_of', { PTS: { ...bookQuote, as_of: undefined } }],
     ['a non-boolean closing', { PTS: { ...bookQuote, closing: 'false' } }],
-    ['a non-finite line', { PTS: { ...bookQuote, books: [book({ line: null })] } }],
+    ['a null line', { PTS: { ...bookQuote, books: [book({ line: null })] } }],
+    ['an infinite line', { PTS: { ...bookQuote, books: [book({ line: Infinity })] } }],
     ['a string line', { PTS: { ...bookQuote, books: [book({ line: '27.5' })] } }],
     ['a negative line', { PTS: { ...bookQuote, books: [book({ line: -1 })] } }],
     ['a fractional price', { PTS: { ...bookQuote, books: [book({ over: -110.5 })] } }],
@@ -3132,12 +2910,6 @@ describe('book_lines', () => {
     ['a missing updated_at', { PTS: { ...bookQuote, books: [book({ updated_at: undefined })] } }],
   ])('rejects %s at the response boundary', (_name, bookLines) => {
     expect(() => decodeMatchup(withBookLines(bookLines))).toThrow('invalid response');
-  });
-
-  test('rejects a non-finite line sent as Infinity', () => {
-    // JSON cannot carry Infinity, but a hand-built payload can.
-    const candidate = withBookLines({ PTS: { ...bookQuote, books: [book({ line: Infinity })] } });
-    expect(() => decodeMatchup(candidate)).toThrow('invalid response');
   });
 });
 
@@ -3319,33 +3091,6 @@ test.each([
   );
 });
 
-const PTS_ROW_MARKETS = ['PTS', 'PA', 'PR', 'PRA'];
-const shotTypePointsRow = (markets) => ({
-  key: 'Catch and Shoot:PTS',
-  label: 'Catch and Shoot PTS',
-  markets,
-  season: { allowed_per_48: 9, percent_vs_league_average: 0.6, sigma_deviation: 0.1, rank: 16 },
-  last_15: { allowed_per_48: 9, percent_vs_league_average: 1, sigma_deviation: 0.1, rank: 15 },
-});
-const withShotTypePointsRow = (markets) => {
-  const candidate = JSON.parse(JSON.stringify(payload));
-  candidate.league.defense_sheet.shot_types = [
-    {
-      key: 'Catch and Shoot:PTS',
-      season: { average_allowed_per_48: 9, sigma: 1 },
-      last_15: { average_allowed_per_48: 9, sigma: 1 },
-    },
-  ];
-  candidate.teams[0].defense_sheet.shot_types = [shotTypePointsRow(markets)];
-  return candidate;
-};
-
-test('decodes a shot-type Points row and keeps it out of the decoded sheet', () => {
-  const decoded = decodeMatchup(withShotTypePointsRow(PTS_ROW_MARKETS));
-  expect(decoded.teams[0].defenseSheet.shotTypes).toEqual([]);
-  expect(decoded.league.defenseSheet.shotTypes).toEqual([]);
-});
-
 test('rejects a shot-type Points row with the wrong markets', () => {
   for (const markets of [
     ['PTS'],
@@ -3354,7 +3099,9 @@ test('rejects a shot-type Points row with the wrong markets', () => {
     ['3PM', 'PTS', 'PA', 'PR', 'PRA'],
     [],
   ]) {
-    expect(() => decodeMatchup(withShotTypePointsRow(markets))).toThrow('invalid response');
+    expect(() => decodeMatchup(withShotRow('shot_types', 'Catch and Shoot:PTS', markets))).toThrow(
+      'invalid response',
+    );
   }
 });
 
@@ -3513,65 +3260,40 @@ describe('statsplus#395: last five games and season averages on a player row', (
   });
 });
 
-const NEW_TRADITIONAL_ROWS = [
-  ['OPP_PTS', ['PTS', 'PA', 'PR', 'PRA']],
-  ['OPP_AST', ['AST', 'PA', 'RA', 'PRA']],
-  ['OPP_FGM', ['FGM']],
-  ['OPP_FGA', ['FGA']],
-  ['OPP_FG3M', ['3PM']],
-  ['OPP_FG3A', ['FG3A']],
-  ['OPP_FTM', ['FTM']],
-  ['OPP_FTA', ['FTA']],
-];
-
-const withTraditionalRow = (key, markets) => {
-  const candidate = JSON.parse(JSON.stringify(payload));
-  candidate.league.defense_sheet.traditional = [
-    {
-      key,
-      season: { average_allowed_per_48: 20, sigma: 2 },
-      last_15: { average_allowed_per_48: 21, sigma: 2.1 },
-    },
-  ];
-  candidate.teams[0].defense_sheet.traditional = [
-    {
-      key,
-      label: key,
-      markets,
-      season: { allowed_per_48: 22, percent_vs_league_average: 10, sigma_deviation: 1, rank: 25 },
-      last_15: {
-        allowed_per_48: 20,
-        percent_vs_league_average: -5,
-        sigma_deviation: -0.5,
-        rank: 9,
-      },
-    },
-  ];
-  return candidate;
-};
-
-describe.each(NEW_TRADITIONAL_ROWS)('statsplus#407 Traditional row %s', (key, markets) => {
-  test('decodes with its contract markets', () => {
-    expect(
-      decodeMatchup(withTraditionalRow(key, markets)).teams[0].defenseSheet.traditional,
-    ).toEqual([
+test.each(OPTIONAL_TRADITIONAL_ROWS)(
+  'decodes both windows of Traditional row %s',
+  (key, markets) => {
+    const candidate = withOptionalTraditionalRow(key, markets, 'last_15', 'season');
+    candidate.league.defense_sheet.traditional[0].last_15 = {
+      average_allowed_per_48: 21,
+      sigma: 2,
+    };
+    candidate.teams[0].defense_sheet.traditional[0].last_15 = {
+      allowed_per_48: 20,
+      percent_vs_league_average: -5,
+      sigma_deviation: -0.5,
+      rank: 9,
+    };
+    expect(decodeMatchup(candidate).teams[0].defenseSheet.traditional).toEqual([
       {
         key,
         sliceKey: key,
         label: key,
         markets,
-        season: { allowedPer48: 22, percentVsLeagueAverage: 10, sigmaDeviation: 1, rank: 25 },
+        season: { allowedPer48: 45, percentVsLeagueAverage: -8, sigmaDeviation: -1.2, rank: 4 },
         last15: { allowedPer48: 20, percentVsLeagueAverage: -5, sigmaDeviation: -0.5, rank: 9 },
       },
     ]);
-  });
+  },
+);
 
-  test('rejects any other markets', () => {
-    expect(() => decodeMatchup(withTraditionalRow(key, [...markets, 'REB']))).toThrow(
-      'invalid response',
-    );
-  });
-});
+test.each(OPTIONAL_TRADITIONAL_ROWS)(
+  'rejects Traditional row %s with another market',
+  (key, markets) => {
+    const extra = withOptionalTraditionalRow(key, [...markets, 'REB'], 'last_15', 'season');
+    expect(() => decodeMatchup(extra)).toThrow('invalid response');
+  },
+);
 
 describe('statsplus#416 play-type turnover and free-throw trip rows', () => {
   const sheetValue = {

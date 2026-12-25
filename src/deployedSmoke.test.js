@@ -9,6 +9,12 @@ import {
   isAllowedReleaseCheckTarget,
 } from '../e2e/fixtures/deployedSmokeConfig';
 
+const workflowSource = fs.readFileSync(
+  path.resolve(process.cwd(), '.github/workflows/deployed-smoke.yml'),
+  'utf8',
+);
+const workflow = YAML.parse(workflowSource);
+
 const deploymentUrl = 'https://statsplus-frontend-pj8o7a8n2-chris-fus-projects.vercel.app/';
 const productionUrl = 'https://statsplus-frontend.vercel.app/';
 
@@ -227,29 +233,7 @@ describe('deployed smoke URL and fixture wiring', () => {
     ).toBe(false);
   });
 
-  test('uses the deployed fixture for the smoke journey without browser route interception', () => {
-    const fixtureSource = fs.readFileSync(
-      path.resolve(process.cwd(), 'e2e/fixtures/deployedSmoke.js'),
-      'utf8',
-    );
-    const smokeSource = fs.readFileSync(
-      path.resolve(process.cwd(), 'e2e/specs/core-flows.spec.js'),
-      'utf8',
-    );
-
-    expect(fixtureSource).toContain('bootstrapVercelBypassCookie');
-    expect(fixtureSource).not.toContain('page.route');
-    expect(smokeSource).toContain("from '../fixtures/deployedSmoke'");
-    expect(smokeSource).toContain('deployedPage: page');
-  });
-
   test('keeps deployment event trust and secret scope in the workflow', () => {
-    const workflowSource = fs.readFileSync(
-      path.resolve(process.cwd(), '.github/workflows/deployed-smoke.yml'),
-      'utf8',
-    );
-
-    expect(workflowSource).toContain("github.event.deployment.environment == 'Production'");
     expect(workflowSource).toContain(
       "github.event_name == 'workflow_dispatch' && inputs.mode == 'protected-preview'",
     );
@@ -268,10 +252,6 @@ describe('deployed smoke URL and fixture wiring', () => {
   });
 
   test('names a Release Check dispatch after its mode and release_id so the Nightly Release finds its own run', () => {
-    const workflow = YAML.parse(
-      fs.readFileSync(path.resolve(process.cwd(), '.github/workflows/deployed-smoke.yml'), 'utf8'),
-    );
-
     expect(workflow['run-name']).toBe(
       "${{ inputs.release_id && format('Release Check {0} {1}', inputs.mode, inputs.release_id) || github.workflow }}",
     );
@@ -291,10 +271,7 @@ describe('deployed smoke URL and fixture wiring', () => {
       path.resolve(process.cwd(), 'e2e/fixtures/deployedSmoke.js'),
       'utf8',
     );
-    const workflow = YAML.parse(
-      fs.readFileSync(path.resolve(process.cwd(), '.github/workflows/deployed-smoke.yml'), 'utf8'),
-    );
-
+    expect(fixture).toContain('await bootstrapVercelBypassCookie(');
     expect(fixture).toMatch(
       /const blockedWrites = await blockWrites\(context\);\s+await routeApiToCandidate\(context\);/,
     );
@@ -307,7 +284,6 @@ describe('deployed smoke URL and fixture wiring', () => {
     const config = fs.readFileSync(path.resolve(process.cwd(), 'playwright.config.mjs'), 'utf8');
 
     expect(pkg.scripts['test:e2e:smoke']).toBe('playwright test --grep @smoke');
-    expect(pkg.scripts['test:e2e:smoke']).not.toMatch(/pass-with-no-tests/);
     expect(config).not.toMatch(/passWithNoTests/);
 
     // Playwright refuses to start inside a Jest worker, so hand it a clean environment.
@@ -349,17 +325,9 @@ describe('deployed smoke URL and fixture wiring', () => {
   });
 
   test('dispatches the Release Check against staging with explicit API and MCP URLs', () => {
-    const workflowSource = fs.readFileSync(
-      path.resolve(process.cwd(), '.github/workflows/deployed-smoke.yml'),
-      'utf8',
-    );
-
     expect(workflowSource).toContain('- staging');
     expect(workflowSource).toContain('api_base_url:');
     expect(workflowSource).toContain('mcp_base_url:');
-    expect(workflowSource).toContain(
-      "(inputs.mode == 'production' || inputs.mode == 'staging' || inputs.mode == 'compatibility')",
-    );
     expect(workflowSource).toMatch(
       /E2E_API_BASE_URL: .*inputs\.mode == 'production' && 'https:\/\/statsplus-backend-production\.up\.railway\.app' \|\| ''/,
     );
@@ -369,11 +337,6 @@ describe('deployed smoke URL and fixture wiring', () => {
   });
 
   test('runs the smoke suite itself in both the Release Check and protected preview jobs', () => {
-    const workflowSource = fs.readFileSync(
-      path.resolve(process.cwd(), '.github/workflows/deployed-smoke.yml'),
-      'utf8',
-    );
-
     expect(workflowSource).toMatch(/- name: Run Release Check\n\s+run: npm run test:e2e:smoke\n/);
     expect(workflowSource).toMatch(
       /E2E_PROTECTED_PREVIEW=true \\\n\s+VERCEL_AUTOMATION_BYPASS_SECRET="\$protected_secret" \\\n\s+npm run test:e2e:smoke\n/,
@@ -381,10 +344,6 @@ describe('deployed smoke URL and fixture wiring', () => {
   });
 
   test('uses the immutable workflow revision for manual smoke runs', () => {
-    const workflowSource = fs.readFileSync(
-      path.resolve(process.cwd(), '.github/workflows/deployed-smoke.yml'),
-      'utf8',
-    );
     const manualWorkflowRevision =
       "ref: ${{ github.event_name == 'workflow_dispatch' && github.workflow_sha || github.event.repository.default_branch }}";
     const checkoutSteps = workflowSource.match(

@@ -1,8 +1,7 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, useLocation } from 'react-router-dom';
-import GameLogFilter from './GameLogFilter';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { apiClient } from './config';
 import { fetchGameLogsData } from './gameLogsApi';
+import { renderAt, url } from './gameLogFilterHarness';
 import { fetchSeasons } from './seasonsApi';
 
 jest.mock('./config', () => ({
@@ -38,27 +37,6 @@ jest.mock('./OpposingTeamProfile', () => ({ __esModule: true, default: () => nul
 jest.mock('./ChartComponent', () => ({ __esModule: true, default: () => null }));
 jest.mock('./GameLogsTable', () => ({ __esModule: true, default: () => null }));
 jest.mock('./PlayerStatsCards', () => ({ __esModule: true, default: () => null }));
-
-global.ResizeObserver = class {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-};
-window.matchMedia = () => ({ matches: false });
-
-const LocationProbe = () => {
-  const location = useLocation();
-  return <output data-testid="location">{location.pathname + location.search}</output>;
-};
-
-const renderAt = (entry) =>
-  render(
-    <MemoryRouter initialEntries={[entry]}>
-      <GameLogFilter />
-      <LocationProbe />
-    </MemoryRouter>,
-  );
-const url = () => screen.getByTestId('location').textContent;
 
 beforeEach(() => {
   mockParsed = { season_filter: '2026-27' };

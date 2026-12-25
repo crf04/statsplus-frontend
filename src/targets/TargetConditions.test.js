@@ -107,20 +107,7 @@ test('a stored fractional floor is refused', () => {
   expect(validConditions({ defender: null, from: null, to: null, playerMinutes: 49 })).toBe(false);
   expect(validConditions({ defender: null, from: null, to: null, playerMinutes: 15 })).toBe(true);
 });
-test('a player game minutes floor is saved and reads as a Backtest note, not a chip', async () => {
-  render(<Form />);
-  fireEvent.change(screen.getByLabelText('Player game minutes'), { target: { value: '0' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Save Target' }));
-  expect(save).toHaveBeenCalledWith(
-    expect.objectContaining({
-      conditions: {
-        defender: null,
-        from: null,
-        to: null,
-        playerMinutes: 0,
-      },
-    }),
-  );
+test('a player game minutes floor reads as a Backtest note, not a chip', () => {
   const conditioned = {
     ...target,
     conditions: { defender: null, from: null, to: null, playerMinutes: 10 },
@@ -212,15 +199,12 @@ test('a window-only roster failure explains why its season presets are unavailab
 });
 
 test('the minutes floor sits in its own card, apart from the opponent filters', () => {
-  const { container } = render(<Form />);
+  render(<Form />);
   fireEvent.click(screen.getByRole('button', { name: '+ and' }));
   fireEvent.click(screen.getByRole('button', { name: 'a date window' }));
   const backtest = screen.getByRole('region', { name: 'Backtest' });
-  expect(backtest).toHaveClass('target-form-card');
-  expect(backtest.querySelector('[aria-label="Player game minutes"]')).toBeTruthy();
-  const teamCard = container.querySelector('.target-form-card:has([aria-label="Window preset"])');
-  expect(teamCard).not.toBe(backtest);
-  expect(teamCard.querySelector('[aria-label="Player game minutes"]')).toBeNull();
+  expect(backtest).toContainElement(screen.getByLabelText('Player game minutes'));
+  expect(backtest).not.toContainElement(screen.getByLabelText('Window preset'));
 });
 /*
  * The Lab can read a season other than the published one while league

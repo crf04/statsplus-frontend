@@ -1,10 +1,11 @@
 import { clearRevisitCaches } from './revisitCache';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import GameLogFilter from './GameLogFilter';
 import { apiClient } from './config';
 import { useAuth } from './contexts/AuthContext';
 import { fetchGameLogsData } from './gameLogsApi';
+import { LocationProbe, renderAt } from './gameLogFilterHarness';
 import { createSavedFilterSet, fetchSavedFilterSets } from './savedFilterSetsApi';
 
 // The Workspace waits for /seasons before reading; only the Published Season is offered.
@@ -106,43 +107,11 @@ jest.mock('./ChartComponent', () => ({
 }));
 jest.mock('./GameLogsTable', () => ({ __esModule: true, default: () => null }));
 
-// The real filter panel measures itself.
-global.ResizeObserver = class {
-  observe() {}
-  disconnect() {}
-};
-window.matchMedia = () => ({ matches: false });
-
 let mockAuthState;
 let mockFilterPatch;
 let mockParsedFilters;
 let mockRealOpposingProfile;
 let mockRealFilterOptions;
-
-const LocationProbe = () => {
-  const location = useLocation();
-  const navigate = useNavigate();
-
-  return (
-    <>
-      <output data-testid="location">
-        {location.pathname}
-        {location.search}
-      </output>
-      <button type="button" onClick={() => navigate(-1)}>
-        Browser back
-      </button>
-    </>
-  );
-};
-
-const renderGameLogFilter = (initialEntries, initialIndex) =>
-  render(
-    <MemoryRouter initialEntries={initialEntries} initialIndex={initialIndex}>
-      <GameLogFilter />
-      <LocationProbe />
-    </MemoryRouter>,
-  );
 
 const TEAMS = ['Atlanta Hawks', 'Boston Celtics', 'Charlotte Hornets', 'Denver Nuggets'];
 // The schedule names opponents by their short name, as production does.
@@ -193,7 +162,7 @@ afterEach(() => {
 });
 
 test('pushes an applied filter so browser Back returns to the previous filter URL', async () => {
-  renderGameLogFilter(['/?player_name=LeBron+James']);
+  renderAt(['/?player_name=LeBron+James']);
 
   await waitFor(() => expect(fetchGameLogsData).toHaveBeenCalled());
   fireEvent.click(screen.getByRole('button', { name: 'Apply test filters' }));
@@ -211,7 +180,7 @@ test('pushes an applied filter so browser Back returns to the previous filter UR
 });
 
 test('choosing a different player clears the filters and keeps the season', async () => {
-  renderGameLogFilter([
+  renderAt([
     '/?player_name=LeBron+James&season_filter=2024-25&game_filter=5&location_filter=Home&self_filters%5BPTS%5D=20%2C60',
   ]);
 
@@ -232,7 +201,7 @@ test('choosing a different player clears the filters and keeps the season', asyn
 });
 
 test('choosing a player for a link with filters but no player applies those filters', async () => {
-  renderGameLogFilter(['/?game_filter=5']);
+  renderAt(['/?game_filter=5']);
 
   fireEvent.click(await screen.findByRole('button', { name: 'Choose Stephen Curry' }));
 
@@ -244,7 +213,7 @@ test('choosing a player for a link with filters but no player applies those filt
 });
 
 test('replaces the URL with a parsed query Filter Set', async () => {
-  renderGameLogFilter(['/?player_name=LeBron+James&game_filter=5']);
+  renderAt(['/?player_name=LeBron+James&game_filter=5']);
 
   await waitFor(() => expect(fetchGameLogsData).toHaveBeenCalled());
   fireEvent.click(screen.getByRole('button', { name: 'Apply parsed query' }));
@@ -257,7 +226,7 @@ test('replaces the URL with a parsed query Filter Set', async () => {
 });
 
 test('a missing player reports an error without navigating', async () => {
-  renderGameLogFilter(['/?game_filter=10']);
+  renderAt(['/?game_filter=10']);
 
   fireEvent.click(screen.getByRole('button', { name: 'Apply test filters' }));
 
@@ -269,7 +238,7 @@ test('a missing player reports an error without navigating', async () => {
 });
 
 test('strips only the browse sentinel from a refused raw query', async () => {
-  renderGameLogFilter(['/?browse=1&game_filter=0&utm_source=twitter']);
+  renderAt(['/?browse=1&game_filter=0&utm_source=twitter']);
 
   await waitFor(() =>
     expect(screen.getByTestId('location')).toHaveTextContent('/?game_filter=0&utm_source=twitter'),
@@ -281,7 +250,7 @@ test('strips only the browse sentinel from a refused raw query', async () => {
 
 test('does not push when applying leaves the raw query string unchanged', async () => {
   mockFilterPatch = { game_filter: 10 };
-  const rendered = renderGameLogFilter(['/', '/?player_name=LeBron+James&game_filter=10'], 1);
+  const rendered = renderAt(['/', '/?player_name=LeBron+James&game_filter=10'], 1);
 
   await waitFor(() => expect(fetchGameLogsData).toHaveBeenCalled());
   fireEvent.click(screen.getByRole('button', { name: 'Apply test filters' }));
@@ -293,7 +262,7 @@ test('does not push when applying leaves the raw query string unchanged', async 
 
 test('uses the raw query string when deciding whether an apply changed anything', async () => {
   mockFilterPatch = { game_filter: 10 };
-  renderGameLogFilter(['/', '/?game_filter=10&player_name=LeBron+James'], 1);
+  renderAt(['/', '/?game_filter=10&player_name=LeBron+James'], 1);
 
   await waitFor(() => expect(fetchGameLogsData).toHaveBeenCalled());
   fireEvent.click(screen.getByRole('button', { name: 'Apply test filters' }));
@@ -307,7 +276,7 @@ test('uses the raw query string when deciding whether an apply changed anything'
 
 test('keeps a URL-driven request held until authentication settles', async () => {
   mockAuthState.loading = true;
-  const rendered = renderGameLogFilter(['/?player_name=LeBron+James&game_filter=10']);
+  const rendered = renderAt(['/?player_name=LeBron+James&game_filter=10']);
 
   await act(async () => {});
   expect(screen.getByTestId('location')).toHaveTextContent(
@@ -330,7 +299,7 @@ test('keeps a URL-driven request held until authentication settles', async () =>
 });
 
 test('keeps a refused link unchanged, refuses a panel apply, and accepts a parsed query', async () => {
-  renderGameLogFilter(['/?player_name=LeBron+James&game_filter=0']);
+  renderAt(['/?player_name=LeBron+James&game_filter=0']);
 
   expect(await screen.findByRole('alert')).toHaveTextContent('game_filter');
   expect(screen.getByTestId('location')).toHaveTextContent(
@@ -348,7 +317,7 @@ test('keeps a refused link unchanged, refuses a panel apply, and accepts a parse
 });
 
 test('a date range in the URL reaches the game-log request and shows both badges', async () => {
-  renderGameLogFilter(['/?player_name=LeBron+James&date_filter=2026-01-01&date_to=2026-01-31']);
+  renderAt(['/?player_name=LeBron+James&date_filter=2026-01-01&date_to=2026-01-31']);
 
   await waitFor(() => expect(fetchGameLogsData).toHaveBeenCalled());
   expect(fetchGameLogsData.mock.calls[0][0]).toEqual({
@@ -360,7 +329,7 @@ test('a date range in the URL reaches the game-log request and shows both badges
 });
 
 test('an end date before the start date is refused naming date_to', async () => {
-  renderGameLogFilter(['/?player_name=LeBron+James&date_filter=2026-02-01&date_to=2026-01-31']);
+  renderAt(['/?player_name=LeBron+James&date_filter=2026-02-01&date_to=2026-01-31']);
 
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'This link could not be opened: date_to is not a value we can apply. No filters were applied.',
@@ -385,7 +354,7 @@ describe('Share', () => {
         },
       },
     });
-    renderGameLogFilter(['/?player_name=LeBron+James&game_filter=10']);
+    renderAt(['/?player_name=LeBron+James&game_filter=10']);
 
     await waitFor(() => expect(fetchGameLogsData).toHaveBeenCalled());
     await act(async () => {
@@ -416,7 +385,7 @@ describe('Share', () => {
         },
       },
     });
-    renderGameLogFilter(['/?player_name=LeBron+James&game_filter=10']);
+    renderAt(['/?player_name=LeBron+James&game_filter=10']);
 
     await waitFor(() => expect(fetchGameLogsData).toHaveBeenCalled());
     await act(async () => {
@@ -440,7 +409,7 @@ describe('Share', () => {
     });
     const writeText = jest.fn(() => Promise.resolve());
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
-    renderGameLogFilter(['/?player_name=LeBron+James&game_filter=10']);
+    renderAt(['/?player_name=LeBron+James&game_filter=10']);
 
     await waitFor(() => expect(fetchGameLogsData).toHaveBeenCalled());
     await act(async () => {
@@ -456,27 +425,27 @@ describe('Share', () => {
   });
 
   test('offers nothing to share until the URL carries a Filter Set', async () => {
-    renderGameLogFilter(['/?browse=1']);
+    renderAt(['/?browse=1']);
 
     expect(await screen.findByRole('button', { name: 'Back to search' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Share' })).not.toBeInTheDocument();
   });
 
   test('offers nothing to share for a refused link or a signed-out reader', async () => {
-    const refused = renderGameLogFilter(['/?player_name=LeBron+James&game_filter=abc']);
+    const refused = renderAt(['/?player_name=LeBron+James&game_filter=abc']);
     expect(await screen.findByRole('button', { name: 'Saved Filter Sets' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Share' })).not.toBeInTheDocument();
     refused.unmount();
 
     mockAuthState.isAuthenticated = false;
-    renderGameLogFilter(['/?player_name=LeBron+James&game_filter=10']);
+    renderAt(['/?player_name=LeBron+James&game_filter=10']);
     await waitFor(() => expect(screen.getByText(/You're viewing a shared link/)).toBeVisible());
     expect(screen.queryByRole('button', { name: 'Share' })).not.toBeInTheDocument();
   });
 });
 
 test('reaches the saved list from the Query Prompt; the Workspace keeps it in the panel', async () => {
-  const promptRender = renderGameLogFilter(['/']);
+  const promptRender = renderAt(['/']);
 
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Saved Filter Sets' }));
@@ -487,7 +456,7 @@ test('reaches the saved list from the Query Prompt; the Workspace keeps it in th
 
   // Saving and the saved list are the filter panel's Saved tab now, so the
   // Workspace toolbar carries neither.
-  renderGameLogFilter(['/?player_name=LeBron+James&game_filter=10']);
+  renderAt(['/?player_name=LeBron+James&game_filter=10']);
   await waitFor(() => expect(fetchGameLogsData).toHaveBeenCalled());
   expect(screen.queryByRole('button', { name: 'Saved Filter Sets' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Save Filter Set' })).not.toBeInTheDocument();
@@ -495,7 +464,7 @@ test('reaches the saved list from the Query Prompt; the Workspace keeps it in th
 
 test('offers no saved list while signed out', async () => {
   mockAuthState.isAuthenticated = false;
-  renderGameLogFilter(['/?player_name=LeBron+James&game_filter=10']);
+  renderAt(['/?player_name=LeBron+James&game_filter=10']);
 
   await waitFor(() => expect(screen.getByText(/You're viewing a shared link/)).toBeVisible());
   expect(screen.queryByRole('button', { name: 'Save Filter Set' })).not.toBeInTheDocument();
@@ -507,7 +476,7 @@ test('a saved link we can no longer honour opens with the existing URL-entry ref
   fetchSavedFilterSets.mockResolvedValue([
     { id: 1, name: 'Saved before the rules changed', queryString: 'game_filter=0' },
   ]);
-  renderGameLogFilter(['/']);
+  renderAt(['/']);
 
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Saved Filter Sets' }));
@@ -537,7 +506,7 @@ test('replays a saved Filter Set with its opponent still fixed', async () => {
       queryString: 'player_name=LeBron+James&opponent_tricode=OKC',
     },
   ]);
-  renderGameLogFilter(['/']);
+  renderAt(['/']);
 
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Saved Filter Sets' }));
@@ -558,7 +527,7 @@ test('replays a saved Filter Set with its opponent still fixed', async () => {
 });
 
 test('a refused link, which has no panel, keeps the way out to the saved list', async () => {
-  renderGameLogFilter(['/?player_name=LeBron+James&game_filter=0']);
+  renderAt(['/?player_name=LeBron+James&game_filter=0']);
 
   expect(await screen.findByRole('alert')).toHaveTextContent('game_filter');
   expect(screen.queryByRole('button', { name: 'Save Filter Set' })).not.toBeInTheDocument();
@@ -569,7 +538,7 @@ test('a refused link, which has no panel, keeps the way out to the saved list', 
 });
 
 test('names the tab after the player the URL shows, and hands the default back', async () => {
-  const { unmount } = renderGameLogFilter(['/?player_name=LeBron+James&game_filter=10']);
+  const { unmount } = renderAt(['/?player_name=LeBron+James&game_filter=10']);
 
   await waitFor(() => expect(document.title).toBe('LeBron James Game Logs | CourtAI'));
 
@@ -581,7 +550,7 @@ test('names the tab after the player the URL shows, and hands the default back',
 });
 
 test('does not name a tab after a link it refuses', async () => {
-  renderGameLogFilter(['/?player_name=LeBron+James&game_filter=0']);
+  renderAt(['/?player_name=LeBron+James&game_filter=0']);
 
   expect(await screen.findByRole('alert')).toHaveTextContent('game_filter');
   expect(document.title).toBe('CourtAI | NBA Game Log Analytics');
@@ -591,7 +560,7 @@ test('returning to a full Filter Set reuses results and reapplying it refreshes'
   clearRevisitCaches();
   mockAuthState.currentUser = { uid: 'alice' };
   fetchGameLogsData.mockResolvedValue({ gameLogs: [], averages: [], nextGame: null });
-  renderGameLogFilter(['/gamelogs?player_name=Stephen+Curry&game_filter=10']);
+  renderAt(['/gamelogs?player_name=Stephen+Curry&game_filter=10']);
   const countFiltered = () =>
     fetchGameLogsData.mock.calls.filter(([params]) => params.game_filter).length;
   await waitFor(() => expect(countFiltered()).toBe(1));
@@ -610,7 +579,7 @@ test('unchanged Apply waits for settled authentication', async () => {
   fetchGameLogsData.mockRejectedValue(new Error('unauthenticated'));
 
   mockFilterPatch = { game_filter: 10 };
-  renderGameLogFilter(['/?player_name=Stephen+Curry&game_filter=10']);
+  renderAt(['/?player_name=Stephen+Curry&game_filter=10']);
   await act(async () =>
     fireEvent.click(screen.getByRole('button', { name: 'Apply test filters' })),
   );
@@ -622,7 +591,7 @@ test('unchanged Apply refreshes logs while preserving the comparison opponent', 
   mockFilterPatch = { game_filter: 10 };
   mockReads();
   fetchGameLogsData.mockResolvedValue({ gameLogs: [], averages: [], nextGame: null });
-  renderGameLogFilter(['/?player_name=Stephen+Curry&game_filter=10']);
+  renderAt(['/?player_name=Stephen+Curry&game_filter=10']);
   await waitFor(() =>
     expect(screen.getByTestId('comparison-opponent')).toHaveTextContent('Boston Celtics'),
   );
@@ -639,7 +608,7 @@ test('unchanged Apply recovers from an initial failure with a default comparison
   mockFilterPatch = { game_filter: 10 };
   mockReads();
   fetchGameLogsData.mockRejectedValue(new Error('initial failure'));
-  renderGameLogFilter(['/?player_name=Stephen+Curry&game_filter=10']);
+  renderAt(['/?player_name=Stephen+Curry&game_filter=10']);
   await screen.findByText('request failed');
   expect(screen.getByTestId('comparison-opponent')).toBeEmptyDOMElement();
   fetchGameLogsData.mockResolvedValue({ gameLogs: [], averages: [], nextGame: null });
@@ -661,7 +630,7 @@ describe('the Opposing Team Profile opens on the next opponent', () => {
 
   test('the team select and the team-stats request name the next opponent, not the first team', async () => {
     mockReads({ nextOpponent: nextGameAgainst('CHA') });
-    renderGameLogFilter(['/?player_name=Stephen+Curry']);
+    renderAt(['/?player_name=Stephen+Curry']);
 
     await waitFor(() =>
       expect(screen.getAllByRole('combobox')[0]).toHaveValue('Charlotte Hornets'),
@@ -686,7 +655,7 @@ describe('the Opposing Team Profile opens on the next opponent', () => {
     ['fails', new Error('boom')],
   ])('falls back to the first team when the read %s', async (_label, nextOpponent) => {
     mockReads({ nextOpponent });
-    renderGameLogFilter(['/?player_name=Stephen+Curry']);
+    renderAt(['/?player_name=Stephen+Curry']);
 
     // An empty select already shows its first option, so wait for the request
     // that proves the fallback was chosen rather than for the displayed value.
@@ -704,7 +673,7 @@ describe('the Opposing Team Profile opens on the next opponent', () => {
   test('sends one next-opponent request per player load, with the real filter panel mounted', async () => {
     mockRealFilterOptions = true;
     mockReads({ nextOpponent: nextGameAgainst('CHA') });
-    renderGameLogFilter(['/?player_name=Stephen+Curry']);
+    renderAt(['/?player_name=Stephen+Curry']);
 
     await waitFor(() =>
       expect(screen.getAllByRole('combobox')[0]).toHaveValue('Charlotte Hornets'),
@@ -717,7 +686,7 @@ describe('the Opposing Team Profile opens on the next opponent', () => {
   test('a team picked by hand survives an unchanged Apply', async () => {
     mockFilterPatch = { game_filter: 10 };
     mockReads({ nextOpponent: nextGameAgainst('CHA') });
-    renderGameLogFilter(['/?player_name=Stephen+Curry&game_filter=10']);
+    renderAt(['/?player_name=Stephen+Curry&game_filter=10']);
     await waitFor(() =>
       expect(screen.getAllByRole('combobox')[0]).toHaveValue('Charlotte Hornets'),
     );
@@ -733,7 +702,7 @@ describe('the Opposing Team Profile opens on the next opponent', () => {
   test('a team picked by hand survives a filter change for the same player', async () => {
     mockFilterPatch = { game_filter: 5 };
     mockReads({ nextOpponent: nextGameAgainst('CHA') });
-    renderGameLogFilter(['/?player_name=Stephen+Curry&game_filter=10']);
+    renderAt(['/?player_name=Stephen+Curry&game_filter=10']);
     await waitFor(() =>
       expect(screen.getAllByRole('combobox')[0]).toHaveValue('Charlotte Hornets'),
     );
@@ -750,7 +719,7 @@ describe('the Opposing Team Profile opens on the next opponent', () => {
 
   test('a team picked by hand survives browser Back to the same player', async () => {
     mockReads({ nextOpponent: nextGameAgainst('CHA') });
-    renderGameLogFilter(
+    renderAt(
       ['/?player_name=Stephen+Curry&game_filter=10', '/?player_name=Stephen+Curry&game_filter=5'],
       1,
     );
@@ -772,7 +741,7 @@ describe('the Opposing Team Profile opens on the next opponent', () => {
     mockReads({
       nextOpponent: (player) => nextGameAgainst(player === 'Stephen Curry' ? 'CHA' : 'BOS'),
     });
-    renderGameLogFilter(['/?player_name=Stephen+Curry']);
+    renderAt(['/?player_name=Stephen+Curry']);
     await waitFor(() =>
       expect(screen.getAllByRole('combobox')[0]).toHaveValue('Charlotte Hornets'),
     );
@@ -800,7 +769,7 @@ describe('the Opposing Team Profile opens on the next opponent', () => {
           })
         : reads(url, options),
     );
-    renderGameLogFilter(['/?player_name=Stephen+Curry']);
+    renderAt(['/?player_name=Stephen+Curry']);
 
     // The logs and every other read have answered; the default opponent waits
     // on the next-opponent read alone.
@@ -825,7 +794,7 @@ describe('the Opposing Team Profile opens on the next opponent', () => {
     async (_label, nextOpponent) => {
       mockRealFilterOptions = true;
       mockReads({ nextOpponent, teamStats: {} });
-      renderGameLogFilter(['/?player_name=Stephen+Curry']);
+      renderAt(['/?player_name=Stephen+Curry']);
 
       await waitFor(() => expect(screen.queryByText('Loading game logs…')).not.toBeInTheDocument());
       expect(screen.getAllByRole('combobox')[0]).not.toHaveValue('');
@@ -854,7 +823,7 @@ describe('the Opposing Team Profile opens on the next opponent', () => {
           })
         : Promise.resolve({ gameLogs: [], averages: [], nextGame: null }),
     );
-    renderGameLogFilter(['/?player_name=Stephen+Curry&game_filter=10']);
+    renderAt(['/?player_name=Stephen+Curry&game_filter=10']);
 
     // The next-opponent read has answered first and the logs finish last.
     await act(async () => {});
@@ -871,7 +840,7 @@ describe('the Opposing Team Profile opens on the next opponent', () => {
     mockFilterPatch = { game_filter: 10 };
     mockReads({ teamStats: {} });
     fetchGameLogsData.mockRejectedValue(new Error('initial failure'));
-    renderGameLogFilter(['/?player_name=Stephen+Curry&game_filter=10']);
+    renderAt(['/?player_name=Stephen+Curry&game_filter=10']);
     await screen.findByText('request failed');
     await waitFor(() => expect(screen.queryByText('Loading game logs…')).not.toBeInTheDocument());
 
@@ -905,7 +874,7 @@ test('a rate_limited game-logs read shows the backend message, once', async () =
       },
     }),
   );
-  renderGameLogFilter(['/?player_name=Stephen+Curry&game_filter=10']);
+  renderAt(['/?player_name=Stephen+Curry&game_filter=10']);
   await screen.findByText('Too many requests. Try again in 3 seconds.');
   await act(async () => {
     jest.advanceTimersByTime(10000);
@@ -925,7 +894,7 @@ test('hides the sample size while the next request is in flight', async () => {
     seasonGameCount: 60,
     nextGame: null,
   });
-  renderGameLogFilter(['/?player_name=Nikola+Jokic']);
+  renderAt(['/?player_name=Nikola+Jokic']);
   expect(await screen.findByText('3 of 60 games')).toBeVisible();
 
   let resolveNext;
@@ -958,7 +927,7 @@ test('shows the headshot for the player each response names, and not a stale one
     playerId,
   });
   fetchGameLogsData.mockResolvedValueOnce(response(203999));
-  renderGameLogFilter(['/?player_name=Nikola+Jokic']);
+  renderAt(['/?player_name=Nikola+Jokic']);
   expect(await screen.findByRole('img', { name: 'Nikola Jokic' })).toHaveAttribute(
     'src',
     'https://cdn.nba.com/headshots/nba/latest/260x190/203999.png',
@@ -1006,7 +975,7 @@ test('the next request drops the posted line of the one before until it answers'
       },
     },
   });
-  renderGameLogFilter(['/?player_name=Nikola+Jokic']);
+  renderAt(['/?player_name=Nikola+Jokic']);
   await waitFor(() =>
     expect(screen.getByTestId('chart-posted-line')).toHaveTextContent('prizepicks'),
   );

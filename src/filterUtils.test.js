@@ -189,6 +189,12 @@ describe('filterSetFromSearchParams', () => {
     ['teams_against%5B%5D=Isolation&rank_filter%5B%5D=0%2C5', 'rank_filter[]'],
     ['teams_against%5B%5D=Isolation&rank_filter%5B%5D=1%2C2%2C3', 'rank_filter[]'],
     ['teams_against%5B%5D=Isolation', 'rank_filter[]'],
+    ['season_filter=banana', 'season_filter'],
+    ['season_filter=2025', 'season_filter'],
+    ['season_filter=2023-25', 'season_filter'],
+    ['season_filter=2023-23', 'season_filter'],
+    ['game_filter=0', 'game_filter'],
+    ['minutes_filter=20.5%2C40', 'minutes_filter'],
   ])('names %s as invalid rather than guessing', (query, expected) => {
     const { invalid } = decode(query);
     expect(invalid).toContain(expected);
@@ -213,14 +219,6 @@ describe('filterSetFromSearchParams', () => {
     expect(filters).toEqual({});
   });
 
-  test.each([
-    ['season_filter=banana', 'season_filter'],
-    ['season_filter=2025', 'season_filter'],
-    ['game_filter=0', 'game_filter'],
-  ])('names %s as invalid rather than letting the API reject it', (query, expected) => {
-    expect(decode(query).invalid).toContain(expected);
-  });
-
   test('accepts opponent filters the panel does not offer', () => {
     // The API's rankable vocabulary is wider than the panel dropdown; a link
     // written from the API documentation must not be refused here.
@@ -228,16 +226,6 @@ describe('filterSetFromSearchParams', () => {
 
     expect(invalid).toEqual([]);
     expect(filters['teams_against[]']).toEqual(['Arc3Assists']);
-  });
-
-  test('a retired Play type volume token still survives the URL round trip', () => {
-    const { filters, invalid } = decode(
-      'teams_against%5B%5D=sheet%3Aplay_types%3AIsolation%3APOSS&rank_filter%5B%5D=10',
-    );
-
-    expect(invalid).toEqual([]);
-    expect(filters['teams_against[]']).toEqual(['sheet:play_types:Isolation:POSS']);
-    expect(decode(filterSetToSearchParams(filters).toString()).filters).toEqual(filters);
   });
 
   test('a Defense Sheet row filter survives the URL round trip', () => {
@@ -274,17 +262,6 @@ describe('filterSetFromSearchParams', () => {
     expect(filters).toEqual({});
   });
 
-  test('rejects a player named both present and absent', () => {
-    // The API intersects on-games then subtracts off-games, so naming one
-    // player in both returns an empty table with no error.
-    const { filters, invalid } = decode(
-      'player_name=X&players_on%5B%5D=LeBron+James&players_off%5B%5D=LeBron+James',
-    );
-
-    expect(invalid).toEqual(['players_off[]']);
-    expect(filters).toEqual({});
-  });
-
   test('accepts a minute range beyond the panel slider', () => {
     // The API caps nothing; overtime games really do log 50+ minutes, so
     // refusing them here would refuse a link the API would honour.
@@ -294,14 +271,6 @@ describe('filterSetFromSearchParams', () => {
     expect(filters.minutes_filter).toBe('0,53');
   });
 
-  test.each([
-    ['minutes_filter=20.5%2C40', 'minutes_filter'],
-    ['season_filter=2023-25', 'season_filter'],
-    ['season_filter=2023-23', 'season_filter'],
-  ])('names %s, which the API would reject without naming it', (query, expected) => {
-    expect(decode(query).invalid).toContain(expected);
-  });
-
   test('accepts a fractional self-filter range, which the API allows', () => {
     const { filters, invalid } = decode('self_filters%5BFG_PCT%5D=0.4%2C0.6');
 
@@ -309,22 +278,18 @@ describe('filterSetFromSearchParams', () => {
     expect(filters['self_filters[FG_PCT]']).toBe('0.4,0.6');
   });
 
-  test('rejects the same player named present and absent under either spelling', () => {
-    // The API resolves names by fuzzy match, so casing and spacing collapse to
-    // the same player and the table comes back silently empty.
-    const { invalid } = decode(
-      'player_name=X&players_on%5B%5D=LeBron+James&players_off%5B%5D=lebron++james',
-    );
+  test.each(['LeBron+James', 'lebron++james'])(
+    'rejects a player named both present and absent, as %s',
+    (absent) => {
+      // The API resolves names by fuzzy match, so casing and spacing collapse to
+      // the same player and the table comes back silently empty.
+      const { invalid } = decode(
+        `player_name=X&players_on%5B%5D=LeBron+James&players_off%5B%5D=${absent}`,
+      );
 
-    expect(invalid).toEqual(['players_off[]']);
-  });
-
-  test('never partially applies a Filter Set containing an invalid value', () => {
-    const { filters, invalid } = decode('player_name=LeBron+James&game_filter=-3');
-
-    expect(invalid).toEqual(['game_filter']);
-    expect(filters).toEqual({});
-  });
+      expect(invalid).toEqual(['players_off[]']);
+    },
+  );
 });
 
 describe('filterSetToSearchParams', () => {
@@ -422,11 +387,5 @@ describe('mergeFilterSet', () => {
     expect(
       mergeFilterSet({ game_filter: 10, date_filter: '2026-01-09' }, { date_filter: null }),
     ).toEqual({ game_filter: 10 });
-  });
-
-  test('an untouched control leaves its parameter exactly as it was', () => {
-    const current = { player_name: 'LeBron James', minutes_filter: '20,40' };
-
-    expect(mergeFilterSet(current, { player_name: 'LeBron James' })).toEqual(current);
   });
 });

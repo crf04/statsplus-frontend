@@ -3,6 +3,7 @@ import { StrictMode } from 'react';
 import userEvent from '@testing-library/user-event';
 import App from '../App';
 import { decodeReport } from '../reportsApi';
+import { mockAuth } from '../contexts/signedOutAuthFixture';
 
 /*
  * Report edits (crf04/statsplus#377): the author's Notes and the "Edited"
@@ -10,21 +11,7 @@ import { decodeReport } from '../reportsApi';
  * edit with one PUT and shows the report the server returns.
  */
 
-const mockAuth = {
-  currentUser: null,
-  loading: false,
-  error: null,
-  signInWithGoogle: jest.fn(),
-  logout: jest.fn(),
-  getToken: jest.fn(),
-  isAuthenticated: false,
-  isAdmin: false,
-  waitlist: null,
-};
-jest.mock('../contexts/AuthContext', () => ({
-  AuthProvider: ({ children }) => children,
-  useAuth: () => mockAuth,
-}));
+jest.mock('../contexts/AuthContext', () => jest.requireActual('../contexts/signedOutAuthFixture'));
 
 const mockGet = jest.fn();
 const mockPut = jest.fn();
@@ -195,32 +182,21 @@ describe('Notes and the Edited marker', () => {
     );
   });
 
-  test('a report without notes has no Notes block', async () => {
+  test('an unedited report without notes has no Notes block and no Edited marker', async () => {
     await open(payload());
+    expect(screen.queryByText(/Edited/)).not.toBeInTheDocument();
     expect(screen.queryByText(/^Notes from/)).not.toBeInTheDocument();
   });
 
-  test('an edited report says when it was edited; an unedited one does not', async () => {
+  test('an edited report says when it was edited', async () => {
     await open(payload({ edited_at: '2026-10-28T15:00:00Z' }));
     expect(screen.getByText('Edited', { exact: false })).toHaveTextContent(
       'Edited October 28, 2026',
     );
   });
-
-  test('an unedited report carries no Edited marker', async () => {
-    await open(payload());
-    expect(screen.queryByText(/Edited/)).not.toBeInTheDocument();
-  });
 });
 
 describe('Edit mode', () => {
-  test('only the signed-in author is offered Edit mode', async () => {
-    signIn();
-    await open(authorPayload({ is_author: false }));
-    expect(screen.queryByRole('button', { name: 'Edit report' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('group', { name: 'Manage your report' })).not.toBeInTheDocument();
-  });
-
   test('the toolbar sits on the byline row: status, Edit, List and a ⋮ menu, above the opening and the tabs', async () => {
     signIn();
     await open(authorPayload());

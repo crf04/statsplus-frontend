@@ -5,22 +5,9 @@ import App from './App';
 import config from './config';
 import apiClient from './utils/axiosConfig';
 import { homeGet } from './home/publicHomeFixtures';
+import { mockAuth } from './contexts/signedOutAuthFixture';
 
-const mockAuth = {
-  currentUser: null,
-  loading: false,
-  error: null,
-  signInWithGoogle: jest.fn(),
-  logout: jest.fn(),
-  getToken: jest.fn(),
-  isAuthenticated: false,
-  waitlist: null,
-};
-
-jest.mock('./contexts/AuthContext', () => ({
-  AuthProvider: ({ children }) => children,
-  useAuth: () => mockAuth,
-}));
+jest.mock('./contexts/AuthContext', () => jest.requireActual('./contexts/signedOutAuthFixture'));
 
 jest.mock('./utils/axiosConfig', () => ({
   __esModule: true,
@@ -134,38 +121,20 @@ describe('sending', () => {
     expect(screen.getByRole('status')).toHaveTextContent(SENT);
   });
 
-  test('the build commit is the app version when the build has one', async () => {
-    config.APP_COMMIT = 'c703b57';
+  test.each([
+    ['the build commit', 'c703b57', undefined, 'c703b57'],
+    ['the Sentry release without a commit', '', { id: 'courtai@9.9.9' }, 'courtai@9.9.9'],
+    ['the commit before the release', 'c703b57', { id: 'courtai@9.9.9' }, 'c703b57'],
+  ])('the app version is %s', async (_name, commit, release, version) => {
+    config.APP_COMMIT = commit;
+    globalThis.SENTRY_RELEASE = release;
     signIn();
     render(<App />);
     await openFromHeader();
     await userEvent.type(messageBox(), 'Hello');
     await userEvent.click(sendButton());
     await waitFor(() => expect(apiClient.post).toHaveBeenCalled());
-    expect(postedBody().app_version).toBe('c703b57');
-  });
-
-  test('the injected Sentry release is the version when the build has no commit', async () => {
-    globalThis.SENTRY_RELEASE = { id: 'courtai@9.9.9' };
-    signIn();
-    render(<App />);
-    await openFromHeader();
-    await userEvent.type(messageBox(), 'Hello');
-    await userEvent.click(sendButton());
-    await waitFor(() => expect(apiClient.post).toHaveBeenCalled());
-    expect(postedBody().app_version).toBe('courtai@9.9.9');
-  });
-
-  test('the commit comes before the Sentry release', async () => {
-    globalThis.SENTRY_RELEASE = { id: 'courtai@9.9.9' };
-    config.APP_COMMIT = 'c703b57';
-    signIn();
-    render(<App />);
-    await openFromHeader();
-    await userEvent.type(messageBox(), 'Hello');
-    await userEvent.click(sendButton());
-    await waitFor(() => expect(apiClient.post).toHaveBeenCalled());
-    expect(postedBody().app_version).toBe('c703b57');
+    expect(postedBody().app_version).toBe(version);
   });
 
   test('unticking the email box sends reply_ok false', async () => {
@@ -238,23 +207,30 @@ describe('focus after closing', () => {
     [
       'the close button',
       () => userEvent.click(screen.getByRole('button', { name: 'Close feedback' })),
+      0,
     ],
-    ['Escape', () => userEvent.keyboard('{Escape}')],
-    ['a click outside', () => userEvent.click(screen.getByRole('navigation', { name: 'Primary' }))],
+    ['Escape', () => userEvent.keyboard('{Escape}'), 0],
+    [
+      'a click outside',
+      () => userEvent.click(screen.getByRole('navigation', { name: 'Primary' })),
+      0,
+    ],
     [
       'a successful send',
       async () => {
         await userEvent.type(messageBox(), 'Hello');
         await userEvent.click(sendButton());
       },
+      1,
     ],
-  ])('returns to the header button after %s', async (_name, close) => {
+  ])('returns to the header button after %s', async (_name, close, sent) => {
     signIn();
     render(<App />);
     await openFromHeader();
     await close();
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await waitFor(() => expect(screen.getByRole('button', { name: 'Feedback' })).toHaveFocus());
+    expect(apiClient.post).toHaveBeenCalledTimes(sent);
   });
 
   test('returns to the Report this link that opened it', async () => {
@@ -279,23 +255,6 @@ describe('focus after closing', () => {
 });
 
 describe('closing', () => {
-  test.each([
-    [
-      'the close button',
-      () => userEvent.click(screen.getByRole('button', { name: 'Close feedback' })),
-    ],
-    ['Escape', () => userEvent.keyboard('{Escape}')],
-    ['a click outside', () => userEvent.click(screen.getByRole('heading', { level: 1 }))],
-  ])('%s closes the popover', async (_name, close) => {
-    signIn();
-    render(<App />);
-    await openFromHeader();
-    expect(popover()).toBeVisible();
-    await close();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(apiClient.post).not.toHaveBeenCalled();
-  });
-
   test('the header button toggles it', async () => {
     signIn();
     render(<App />);
@@ -374,72 +333,38 @@ describe('the X handle', () => {
 });
 
 describe('a failed send', () => {
-  test('a 503 keeps the draft and says to try again', async () => {
-    apiClient.post.mockRejectedValue({
-      response: {
-        status: 503,
-        data: { error: { code: 'feedback_unavailable', message: 'Delivery is not configured.' } },
-      },
-    });
+  const answered = (status, code, message) => ({
+    response: { status, data: { error: { code, message } } },
+  });
+  test.each([
+    [
+      'a 503',
+      answered(503, 'feedback_unavailable', 'Delivery is not configured.'),
+      'Couldn’t send. Try again.',
+    ],
+    [
+      'a 429',
+      answered(429, 'rate_limited', 'Too many messages. Try again later.'),
+      'Too many messages. Try again later.',
+    ],
+    ['a 400', answered(400, 'invalid', 'x_handle is invalid.'), 'x_handle is invalid.'],
+    [
+      'a request that never reached the server',
+      new Error('Network Error'),
+      'Couldn’t send. Try again.',
+    ],
+  ])('%s keeps the draft and says why', async (_name, failure, message) => {
+    apiClient.post.mockRejectedValue(failure);
     signIn();
     render(<App />);
     await openFromHeader();
     await userEvent.type(messageBox(), 'My draft');
     await userEvent.click(sendButton());
 
-    expect(await within(popover()).findByRole('alert')).toHaveTextContent(
-      'Couldn’t send. Try again.',
-    );
+    expect(await within(popover()).findByRole('alert')).toHaveTextContent(message);
     expect(messageBox()).toHaveValue('My draft');
     expect(sendButton()).toBeEnabled();
     expect(screen.queryByText(SENT)).not.toBeInTheDocument();
-  });
-
-  test('a 429 shows the server’s message and keeps the draft', async () => {
-    apiClient.post.mockRejectedValue({
-      response: {
-        status: 429,
-        data: { error: { code: 'rate_limited', message: 'Too many messages. Try again later.' } },
-      },
-    });
-    signIn();
-    render(<App />);
-    await openFromHeader();
-    await userEvent.type(messageBox(), 'My draft');
-    await userEvent.click(sendButton());
-
-    expect(await within(popover()).findByRole('alert')).toHaveTextContent(
-      'Too many messages. Try again later.',
-    );
-    expect(messageBox()).toHaveValue('My draft');
-  });
-
-  test('a 400 shows the server’s message', async () => {
-    apiClient.post.mockRejectedValue({
-      response: {
-        status: 400,
-        data: { error: { code: 'invalid', message: 'x_handle is invalid.' } },
-      },
-    });
-    signIn();
-    render(<App />);
-    await openFromHeader();
-    await userEvent.type(messageBox(), 'My draft');
-    await userEvent.click(sendButton());
-    expect(await within(popover()).findByRole('alert')).toHaveTextContent('x_handle is invalid.');
-    expect(messageBox()).toHaveValue('My draft');
-  });
-
-  test('a request that never reached the server says to try again', async () => {
-    apiClient.post.mockRejectedValue(new Error('Network Error'));
-    signIn();
-    render(<App />);
-    await openFromHeader();
-    await userEvent.type(messageBox(), 'My draft');
-    await userEvent.click(sendButton());
-    expect(await within(popover()).findByRole('alert')).toHaveTextContent(
-      'Couldn’t send. Try again.',
-    );
   });
 });
 

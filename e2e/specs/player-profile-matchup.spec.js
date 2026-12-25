@@ -1,4 +1,4 @@
-import { expect, test } from '../fixtures/courtai';
+import { expect, offerUnpublishedSeason, test } from '../fixtures/courtai';
 
 // The fixture's Unscheduled Matchup is Toumani Camara vs DEN as production served it on
 // 2026-11-06, answered under the asked player's name against the page's opponent.
@@ -221,31 +221,6 @@ for (const viewport of [DESKTOP, PHONE]) {
     await expect(row).toBeVisible();
   });
 }
-
-// A backend serving 2026-27 before its cutover offers it (crf04/statsplus#330), so the
-// Workspace's Season select names it.
-const offerUnpublishedSeason = (page) =>
-  page.route('**/api/games/seasons', (route) =>
-    route.fulfill({
-      json: {
-        seasons: ['2025-26'],
-        default_season: '2025-26',
-        choices: [
-          {
-            season: '2026-27',
-            mode: 'unpublished',
-            families: { game_logs: { served_season: '2026-27', state: 'serving' } },
-            team_games: { min: 2, max: 4 },
-          },
-          {
-            season: '2025-26',
-            mode: 'published',
-            families: { game_logs: { served_season: '2025-26', state: 'serving' } },
-          },
-        ],
-      },
-    }),
-  );
 
 test('the card reads the Workspace Evidence season, and reads again when it changes', async ({
   authenticatedPage: page,

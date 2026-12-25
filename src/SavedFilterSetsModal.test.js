@@ -118,23 +118,28 @@ test('describes a defensive rank range by the ranks it covers', async () => {
   );
 });
 
-test('a saved Defense Sheet row filter reads as its label and reopens the same filter', async () => {
-  const queryString =
-    'player_name=Jarace+Walker&teams_against%5B%5D=sheet%3Ashot_zones%3ACorner+3%3AFGA' +
-    '&rank_filter%5B%5D=10';
-  fetchSavedFilterSets.mockResolvedValue([{ id: 11, name: 'corner threes', queryString }]);
-  renderModal();
+test.each([
+  ['corner threes', 'shot_zones%3ACorner+3%3AFGA', 'Corner 3 Attempts'],
+  // The panel no longer offers play-type volume; a saved one still opens.
+  ['iso volume', 'play_types%3AIsolation%3APOSS', 'Isolation Possessions'],
+])(
+  'a saved Defense Sheet row filter (%s) reads as its label and reopens unchanged',
+  async (name, row, label) => {
+    const queryString = `player_name=Jarace+Walker&teams_against%5B%5D=sheet%3A${row}&rank_filter%5B%5D=10`;
+    fetchSavedFilterSets.mockResolvedValue([{ id: 11, name, queryString }]);
+    renderModal();
 
-  const row = await screen.findByRole('button', { name: 'Open saved Filter Set corner threes' });
-  expect(row).toHaveTextContent(
-    ['corner threes', 'Jarace Walker', 'vs top 10 Corner 3 Attempts D'].join(''),
-  );
-  expect(row).not.toHaveTextContent('sheet:');
+    const saved = await screen.findByRole('button', { name: `Open saved Filter Set ${name}` });
+    expect(saved).toHaveTextContent(`${name}Jarace Walkervs top 10 ${label} D`);
+    expect(saved).not.toHaveTextContent('sheet:');
 
-  fireEvent.click(row);
+    fireEvent.click(saved);
 
-  await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(`/?${queryString}`));
-});
+    await waitFor(() =>
+      expect(screen.getByTestId('location')).toHaveTextContent(`/?${queryString}`),
+    );
+  },
+);
 
 test('says a Filter Set with no parameters covers every logged game', async () => {
   fetchSavedFilterSets.mockResolvedValue([
@@ -298,22 +303,4 @@ test('reports a failed load and says when nothing is saved yet', async () => {
   );
 
   expect(await screen.findByText(/have not saved any Filter Sets yet/i)).toBeVisible();
-});
-
-test('a saved retired Play type volume filter reads as its label and reopens unchanged', async () => {
-  const queryString =
-    'player_name=Jarace+Walker&teams_against%5B%5D=sheet%3Aplay_types%3AIsolation%3APOSS' +
-    '&rank_filter%5B%5D=10';
-  fetchSavedFilterSets.mockResolvedValue([{ id: 12, name: 'iso volume', queryString }]);
-  renderModal();
-
-  const row = await screen.findByRole('button', { name: 'Open saved Filter Set iso volume' });
-  expect(row).toHaveTextContent(
-    ['iso volume', 'Jarace Walker', 'vs top 10 Isolation Possessions D'].join(''),
-  );
-  expect(row).not.toHaveTextContent('sheet:');
-
-  fireEvent.click(row);
-
-  await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(`/?${queryString}`));
 });

@@ -12,6 +12,7 @@ import {
   servingSeasonMatchupPayload,
   slateGame,
   slatePayload,
+  unpublishedSeasons,
   SYNERGY_TRAILING,
 } from '../fixtures/courtai.js';
 import { overflowsHorizontally, signedInTest } from './support/courtai.ts';
@@ -374,28 +375,7 @@ signedInTest(
 // A backend serving 2026-27 before its cutover (crf04/statsplus#330) offers it
 // as an Evidence season. QA cannot seed a 2026-27 candidate, so these states
 // are fixtures.
-const evidenceSeasons = {
-  seasons: ['2025-26', '2024-25'],
-  default_season: '2025-26',
-  choices: [
-    {
-      season: '2026-27',
-      mode: 'unpublished',
-      families: { game_logs: { served_season: '2026-27', state: 'serving' } },
-      team_games: { min: 2, max: 4 },
-    },
-    {
-      season: '2025-26',
-      mode: 'published',
-      families: { game_logs: { served_season: '2025-26', state: 'serving' } },
-    },
-    {
-      season: '2024-25',
-      mode: 'retained',
-      families: { game_logs: { served_season: '2024-25', state: 'serving' } },
-    },
-  ],
-};
+const evidenceSeasons = unpublishedSeasons({ retained: true });
 const seasonContext = { selected_season: '2026-27', published_season: '2025-26' };
 const trailingSample = { team_games: { min: 80, max: 82 } };
 const selectedMatchup = {
@@ -428,7 +408,6 @@ signedInTest(
     });
     await app.open('/matchups?date=2026-01-15&season=2026-27');
     await expect(screen.getByRole('button', 'Evidence season 2026-27')).toBeVisible();
-    await expect(screen.getByTestId('evidence-season-chip')).toHaveCount(0);
     await expect(
       screen.getByText(
         'Scores use 2025-26 team defense (80–82 games per team) until every team has played 10 games.',
@@ -443,7 +422,6 @@ signedInTest(
     await screen.getByRole('link', { name: /^Open game/ }).tap();
     await expect(browser).toHaveURL('/matchups/0022500584?season=2026-27');
     await expect(screen.getByRole('heading', 'What BOS allows')).toBeVisible();
-    await expect(screen.getByTestId('evidence-season-chip')).toHaveCount(0);
     await pickMarket(screen, 'All');
     await expect(
       screen.getByRole('region', 'Play types').getByText('2025-26 season · 80–82 games per team'),
@@ -525,7 +503,6 @@ signedInTest(
     });
     await app.open('/matchups?date=2026-10-27');
     await expect(screen.getByRole('button', 'Evidence season 2026-27')).toBeVisible();
-    await expect(screen.getByTestId('evidence-season-chip')).toHaveCount(0);
     expect(api.sent('/api/games/slate').map((request) => request.search.get('season'))).toEqual([
       '2026-27',
     ]);

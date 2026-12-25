@@ -3,6 +3,8 @@ import App from '../../App';
 import { resetSeasonsCache } from '../../seasonsApi';
 import { payload as matchupPayload } from '../../matchups/matchupPayloadFixture';
 import { partialPoolSlatePayload } from '../../slatePartialPoolFixture';
+import { mockAuth } from '../../contexts/signedOutAuthFixture';
+import '../../layoutStubs';
 
 /*
  * Report Builder Cards (crf04/statsplus#382): the author picks a card tool,
@@ -11,28 +13,13 @@ import { partialPoolSlatePayload } from '../../slatePartialPoolFixture';
  * still goes to the backend.
  */
 
-const mockAuth = {
+Object.assign(mockAuth, {
   currentUser: { uid: 'u1', email: 'author@example.com' },
-  loading: false,
-  error: null,
-  signInWithGoogle: jest.fn(),
-  logout: jest.fn(),
-  getToken: jest.fn(),
   isAuthenticated: true,
-  isAdmin: false,
-  waitlist: null,
-};
-jest.mock('../../contexts/AuthContext', () => ({
-  AuthProvider: ({ children }) => children,
-  useAuth: () => mockAuth,
-}));
-
-// The filter panel's sliders measure themselves.
-global.ResizeObserver = class {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-};
+});
+jest.mock('../../contexts/AuthContext', () =>
+  jest.requireActual('../../contexts/signedOutAuthFixture'),
+);
 
 const mockGet = jest.fn();
 const mockPost = jest.fn();

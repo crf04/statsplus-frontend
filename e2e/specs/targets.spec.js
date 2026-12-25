@@ -1,7 +1,9 @@
 import {
   backtestSummary,
   expect,
+  fitsWidth,
   installApiContract,
+  offerUnpublishedSeason,
   RATE_LIMITED,
   test,
 } from '../fixtures/courtai';
@@ -9,29 +11,6 @@ import { setTargetThreshold } from '../fixtures/targetControls';
 
 const card = (page, title) => page.getByRole('article', { name: title });
 
-// A backend serving 2026-27 before its cutover offers it (crf04/statsplus#330).
-const offerUnpublishedSeason = (page) =>
-  page.route('**/api/games/seasons', (route) =>
-    route.fulfill({
-      json: {
-        seasons: ['2025-26'],
-        default_season: '2025-26',
-        choices: [
-          {
-            season: '2026-27',
-            mode: 'unpublished',
-            families: { game_logs: { served_season: '2026-27', state: 'serving' } },
-            team_games: { min: 2, max: 4 },
-          },
-          {
-            season: '2025-26',
-            mode: 'published',
-            families: { game_logs: { served_season: '2025-26', state: 'serving' } },
-          },
-        ],
-      },
-    }),
-  );
 const composeTarget = async (page, { opponent, base = 'shot_zones', slice, percent, note }) => {
   if (!(await page.getByRole('combobox', { name: 'Opponent', exact: true }).isVisible()))
     await page.getByRole('button', { name: '+ New Target' }).click();
@@ -57,8 +36,18 @@ const setFloor = async (page, minutes) => {
   }, minutes);
 };
 
+// Read as the card title 'ATL vs At-rim assists ≥ 30%'.
+const ATL_AT_RIM_ASSISTS = {
+  opponent: 'ATL',
+  base: 'assist_locations',
+  slice: 'AtRimAssists',
+  percent: 30,
+};
+
 const summaryItem = (scope, label) =>
   scope.getByRole('list', { name: 'Backtest summary' }).getByRole('listitem', { name: label });
+const labPlayerGames = (page) =>
+  summaryItem(page.getByRole('region', { name: /Lab · Backtest/ }), 'Player-games');
 
 for (const viewport of [
   { width: 1440, height: 900 },
@@ -68,7 +57,6 @@ for (const viewport of [
     authenticatedPage: page,
   }) => {
     await page.setViewportSize(viewport);
-    await installApiContract(page);
     const writes = [];
     page.on('request', (request) => {
       if (new URL(request.url()).pathname === '/api/user/targets' && request.method() === 'POST')
@@ -99,16 +87,13 @@ for (const viewport of [
     await page.reload();
     await expect(card(page, 'ORL vs P&R ball handler ≥ 26%')).toBeVisible();
     await expect(samples).toHaveCount(0);
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-    ).toBe(true);
+    expect(await fitsWidth(page)).toBe(true);
   });
 }
 
 test('@critical authenticated user creates, opens, edits, and deletes a Target', async ({
   authenticatedPage: page,
 }) => {
-  await installApiContract(page);
   await page.goto('/targets');
   await expect(page.getByRole('heading', { name: 'No Targets yet.' })).toBeVisible();
   await expect(page.getByRole('slider', { name: /threshold percent/ })).toHaveCount(0);
@@ -165,27 +150,15 @@ test('@critical authenticated user creates, opens, edits, and deletes a Target',
 
 test('list and workbench fit a phone width', async ({ authenticatedPage: page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await installApiContract(page);
   await page.goto('/targets');
-  await composeTarget(page, {
-    opponent: 'ATL',
-    base: 'assist_locations',
-    slice: 'AtRimAssists',
-    percent: 30,
-  });
-  await expect(
-    summaryItem(page.getByRole('region', { name: /Lab · Backtest/ }), 'Player-games'),
-  ).toHaveText(/^4 player-games$/);
+  await composeTarget(page, ATL_AT_RIM_ASSISTS);
+  await expect(labPlayerGames(page)).toHaveText(/^4 player-games$/);
   await saveTarget(page);
   await expect(card(page, 'ATL vs At-rim assists ≥ 30%')).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
-    true,
-  );
+  expect(await fitsWidth(page)).toBe(true);
   await openTarget(page, 'ATL vs At-rim assists ≥ 30%');
   await expect(page.getByRole('region', { name: 'Backtest games' })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
-    true,
-  );
+  expect(await fitsWidth(page)).toBe(true);
 });
 
 const backtestPath = (request) => {
@@ -193,12 +166,7 @@ const backtestPath = (request) => {
   return /^\/api\/user\/targets\/(\d+\/backtest|backtests)$/.test(pathname) ? pathname : null;
 };
 const saveTwoTargets = async (page) => {
-  await composeTarget(page, {
-    opponent: 'ATL',
-    base: 'assist_locations',
-    slice: 'AtRimAssists',
-    percent: 30,
-  });
+  await composeTarget(page, ATL_AT_RIM_ASSISTS);
   await saveTarget(page);
   await composeTarget(page, { opponent: 'OKC', slice: 'Corner 3', percent: '40' });
   await saveTarget(page);
@@ -211,7 +179,6 @@ const expectCardBacktests = async (page) => {
 test('@critical the Targets list reads uncached Backtests singly, then warm ones in one request', async ({
   authenticatedPage: page,
 }) => {
-  await installApiContract(page);
   const reads = [];
   page.on('request', (request) => {
     const path = backtestPath(request);
@@ -236,7 +203,6 @@ test('@critical the Targets list reads uncached Backtests singly, then warm ones
 test('the Targets list falls back to one read per Target without the batch route', async ({
   authenticatedPage: page,
 }) => {
-  await installApiContract(page);
   // The batch names its season, so the route matches any query.
   await page.route(/\/api\/user\/targets\/backtests(\?.*)?$/, (route) =>
     route.fulfill({
@@ -272,7 +238,6 @@ test('signed-out Targets keep explicit states', async ({ page }) => {
   await expect(page.getByRole('navigation', { name: 'Primary' })).toBeVisible();
 });
 test('missing Targets keep an explicit state', async ({ authenticatedPage: page }) => {
-  await installApiContract(page);
   await page.goto('/targets/404');
   await expect(page.getByRole('heading', { name: 'That Target is gone.' })).toBeVisible();
   await page.getByRole('link', { name: '← All Targets' }).click();
@@ -282,7 +247,6 @@ test('missing Targets keep an explicit state', async ({ authenticatedPage: page 
 test('@critical saved Targets show fits on the list and under the Slate game', async ({
   authenticatedPage: page,
 }) => {
-  await installApiContract(page);
   await page.goto('/targets');
   await composeTarget(page, {
     opponent: 'BOS',
@@ -323,7 +287,6 @@ test('@critical saved Targets show fits on the list and under the Slate game', a
 test('completed-game Targets use canonical game-log participants on the Slate', async ({
   authenticatedPage: page,
 }) => {
-  await installApiContract(page);
   await page.goto('/targets');
   await composeTarget(page, { opponent: 'MIL', slice: 'Restricted Area', percent: 25 });
   await saveTarget(page);
@@ -337,7 +300,6 @@ test('completed-game Targets use canonical game-log participants on the Slate', 
 test('Target defaults follow each Qualifier base and keep their declared order', async ({
   authenticatedPage: page,
 }) => {
-  await installApiContract(page);
   const cases = [
     {
       base: 'play_types',
@@ -398,23 +360,13 @@ test('Target fixture summaries omit unavailable stat pairs', () => {
 test('@critical the Lab reads on change and the workbench preserves its evidence and log handoff', async ({
   authenticatedPage: page,
 }) => {
-  await installApiContract(page);
   await page.goto('/targets');
   await page.getByRole('button', { name: '+ New Target' }).click();
   await expect(page.getByText('Complete the Qualifiers to see the Backtest.')).toBeVisible();
-  await composeTarget(page, {
-    opponent: 'ATL',
-    base: 'assist_locations',
-    slice: 'AtRimAssists',
-    percent: 30,
-  });
-  await expect(
-    summaryItem(page.getByRole('region', { name: /Lab · Backtest/ }), 'Player-games'),
-  ).toHaveText(/^4 player-games$/);
+  await composeTarget(page, ATL_AT_RIM_ASSISTS);
+  await expect(labPlayerGames(page)).toHaveText(/^4 player-games$/);
   await page.getByRole('slider', { name: /threshold percent/ }).press('ArrowRight');
-  await expect(
-    summaryItem(page.getByRole('region', { name: /Lab · Backtest/ }), 'Player-games'),
-  ).toHaveText(/^3 player-games$/);
+  await expect(labPlayerGames(page)).toHaveText(/^3 player-games$/);
   const summaryItems = page
     .getByRole('region', { name: /Lab · Backtest/ })
     .getByRole('list', { name: 'Backtest summary' })
@@ -443,19 +395,13 @@ test('@critical the Lab reads on change and the workbench preserves its evidence
 test('the Lab opens on the newest offered season, falls back when refused, and a saved card names it', async ({
   authenticatedPage: page,
 }) => {
-  await installApiContract(page);
   await offerUnpublishedSeason(page);
   const previews = [];
   page.on('request', (request) => {
     if (request.url().endsWith('/api/user/targets/preview')) previews.push(request.postDataJSON());
   });
   await page.goto('/targets');
-  await composeTarget(page, {
-    opponent: 'ATL',
-    base: 'assist_locations',
-    slice: 'AtRimAssists',
-    percent: 30,
-  });
+  await composeTarget(page, ATL_AT_RIM_ASSISTS);
   const lab = page.getByRole('region', { name: /Lab · Backtest/ });
   const season = page.getByRole('group', { name: 'Evidence season' });
   await expect(summaryItem(lab, 'Player-games')).toHaveText(/^4 player-games$/);
@@ -533,18 +479,12 @@ test('the Lab opens on the newest offered season, falls back when refused, and a
 test('without listed choices the Lab keeps its 2025-26 then 2026-27 toggle', async ({
   authenticatedPage: page,
 }) => {
-  await installApiContract(page);
   const previews = [];
   page.on('request', (request) => {
     if (request.url().endsWith('/api/user/targets/preview')) previews.push(request.postDataJSON());
   });
   await page.goto('/targets');
-  await composeTarget(page, {
-    opponent: 'ATL',
-    base: 'assist_locations',
-    slice: 'AtRimAssists',
-    percent: 30,
-  });
+  await composeTarget(page, ATL_AT_RIM_ASSISTS);
   const lab = page.getByRole('region', { name: /Lab · Backtest/ });
   const season = page.getByRole('group', { name: 'Backtest season' });
   await expect(summaryItem(lab, 'Player-games')).toHaveText(/^4 player-games$/);
@@ -568,15 +508,9 @@ test('without listed choices the Lab keeps its 2025-26 then 2026-27 toggle', asy
 test('a Defender chosen for 2025-26 keeps his name while 2026-27 is unavailable', async ({
   authenticatedPage: page,
 }) => {
-  await installApiContract(page);
   await offerUnpublishedSeason(page);
   await page.goto('/targets');
-  await composeTarget(page, {
-    opponent: 'ATL',
-    base: 'assist_locations',
-    slice: 'AtRimAssists',
-    percent: 30,
-  });
+  await composeTarget(page, ATL_AT_RIM_ASSISTS);
   await page.getByRole('button', { name: 'Save Target' }).click();
   await expect(page).toHaveURL(/\/targets\/\d+$/);
   const lab = page.getByRole('region', { name: /Lab · Backtest/ });
@@ -634,7 +568,6 @@ test('Slate fits show the line, its best Over price and the last five on a phone
   authenticatedPage: page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await installApiContract(page);
   await page.goto('/targets');
   await composeTarget(page, {
     opponent: 'BOS',
@@ -678,35 +611,23 @@ test('Slate fits show the line, its best Over price and the last five on a phone
   }
   await expect(page.getByRole('row', { name: /Austin Reaves/ })).toContainText('no line');
   await expect(page.getByText(/^(fade|boost) /)).toHaveCount(0);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
-    true,
-  );
+  expect(await fitsWidth(page)).toBe(true);
 });
 
 test('@critical a defender Condition narrows the Lab, persists, and appears on the list', async ({
   authenticatedPage: page,
 }) => {
-  await installApiContract(page);
   await page.goto('/targets');
-  await composeTarget(page, {
-    opponent: 'ATL',
-    base: 'assist_locations',
-    slice: 'AtRimAssists',
-    percent: 30,
-  });
+  await composeTarget(page, ATL_AT_RIM_ASSISTS);
   await page.getByRole('button', { name: 'Save Target' }).click();
   await expect(page).toHaveURL(/\/targets\/\d+$/);
-  await expect(
-    summaryItem(page.getByRole('region', { name: /Lab · Backtest/ }), 'Player-games'),
-  ).toHaveText(/^4 player-games$/);
+  await expect(labPlayerGames(page)).toHaveText(/^4 player-games$/);
   await page.getByRole('button', { name: '+ and' }).click();
   await page.getByRole('button', { name: 'a defender’s minutes' }).click();
   await page
     .getByLabel('Defender', { exact: true })
     .selectOption({ label: 'Clint Capela · 28.0 min · 3 games' });
-  await expect(
-    summaryItem(page.getByRole('region', { name: /Lab · Backtest/ }), 'Player-games'),
-  ).toHaveText(/^1 player-games$/);
+  await expect(labPlayerGames(page)).toHaveText(/^1 player-games$/);
   await expect(page.getByRole('region', { name: 'Backtest games' })).toContainText('Jayson Tatum');
   await page.getByRole('button', { name: 'stats ▾' }).click();
   await page.getByRole('checkbox', { name: 'PTS/36', exact: true }).check();
@@ -723,9 +644,7 @@ test('@critical a defender Condition narrows the Lab, persists, and appears on t
   await page.reload();
   await expect(page.getByRole('list', { name: /graded by PTS\/36/ })).toBeVisible();
   await expect(page.getByLabel('Defender', { exact: true })).toHaveValue('203991');
-  await expect(
-    summaryItem(page.getByRole('region', { name: /Lab · Backtest/ }), 'Player-games'),
-  ).toHaveText(/^1 player-games$/);
+  await expect(labPlayerGames(page)).toHaveText(/^1 player-games$/);
   const cardRead = page.waitForResponse(
     (response) =>
       response.request().method() === 'GET' &&
@@ -745,38 +664,24 @@ test('@critical a defender Condition narrows the Lab, persists, and appears on t
   await page.getByRole('button', { name: '+ and' }).click();
   await page.getByRole('button', { name: 'a date window' }).click();
   await page.getByLabel('From', { exact: true }).fill('2025-01-11');
-  await expect(
-    summaryItem(page.getByRole('region', { name: /Lab · Backtest/ }), 'Player-games'),
-  ).toHaveText(/^0 player-games$/);
+  await expect(labPlayerGames(page)).toHaveText(/^0 player-games$/);
 });
 
 test('@critical a player game minutes Condition filters appearances, persists, and can revert', async ({
   authenticatedPage: page,
 }) => {
-  await installApiContract(page);
   await page.goto('/targets');
-  await composeTarget(page, {
-    opponent: 'ATL',
-    base: 'assist_locations',
-    slice: 'AtRimAssists',
-    percent: 30,
-  });
+  await composeTarget(page, ATL_AT_RIM_ASSISTS);
   const playerMinutes = page.getByRole('slider', { name: 'Player game minutes' });
   await expect(playerMinutes).toHaveAttribute('aria-valuetext', 'any');
-  await expect(
-    summaryItem(page.getByRole('region', { name: /Lab · Backtest/ }), 'Player-games'),
-  ).toHaveText(/^4 player-games$/);
+  await expect(labPlayerGames(page)).toHaveText(/^4 player-games$/);
   await setFloor(page, 36);
-  await expect(
-    summaryItem(page.getByRole('region', { name: /Lab · Backtest/ }), 'Player-games'),
-  ).toHaveText(/^0 player-games$/);
+  await expect(labPlayerGames(page)).toHaveText(/^0 player-games$/);
   await expect(
     page.getByText('No qualifying appearances match these backtest conditions.'),
   ).toBeVisible();
   await setFloor(page, 35);
-  await expect(
-    summaryItem(page.getByRole('region', { name: /Lab · Backtest/ }), 'Player-games'),
-  ).toHaveText(/^4 player-games$/);
+  await expect(labPlayerGames(page)).toHaveText(/^4 player-games$/);
   await page.getByRole('button', { name: 'Save Target' }).click();
   await expect(page).toHaveURL(/\/targets\/\d+$/);
   await expect(playerMinutes).toHaveValue('35');
@@ -784,14 +689,10 @@ test('@critical a player game minutes Condition filters appearances, persists, a
   // does not restate it beneath the evidence.
   await expect(page.getByText(/min \(backtest only\)/)).toHaveCount(0);
   await setFloor(page, 36);
-  await expect(
-    summaryItem(page.getByRole('region', { name: /Lab · Backtest/ }), 'Player-games'),
-  ).toHaveText(/^0 player-games$/);
+  await expect(labPlayerGames(page)).toHaveText(/^0 player-games$/);
   await page.getByRole('button', { name: 'Revert' }).click();
   await expect(playerMinutes).toHaveValue('35');
-  await expect(
-    summaryItem(page.getByRole('region', { name: /Lab · Backtest/ }), 'Player-games'),
-  ).toHaveText(/^4 player-games$/);
+  await expect(labPlayerGames(page)).toHaveText(/^4 player-games$/);
   await page.getByRole('button', { name: 'stats ▾' }).click();
   await page.getByRole('checkbox', { name: 'PTS/36', exact: true }).check();
   await page.getByRole('button', { name: 'stats ▾' }).click();
@@ -805,9 +706,7 @@ test('@critical a player game minutes Condition filters appearances, persists, a
   await page.reload();
   await expect(page.getByRole('list', { name: /graded by PTS\/36/ })).toBeVisible();
   await expect(page.getByRole('slider', { name: 'Player game minutes' })).toHaveValue('35');
-  await expect(
-    summaryItem(page.getByRole('region', { name: /Lab · Backtest/ }), 'Player-games'),
-  ).toHaveText(/^4 player-games$/);
+  await expect(labPlayerGames(page)).toHaveText(/^4 player-games$/);
   await page.getByRole('link', { name: '← All Targets' }).click();
   await expect(card(page, 'ATL vs At-rim assists ≥ 30%')).toContainText(
     'Backtest · 2025-26 · excludes games ≤ 35 min',
@@ -817,30 +716,20 @@ test('@critical a player game minutes Condition filters appearances, persists, a
 test('@critical a saved player game minutes floor can be cleared while a date Condition remains', async ({
   authenticatedPage: page,
 }) => {
-  await installApiContract(page);
   await page.goto('/targets');
-  await composeTarget(page, {
-    opponent: 'ATL',
-    base: 'assist_locations',
-    slice: 'AtRimAssists',
-    percent: 30,
-  });
+  await composeTarget(page, ATL_AT_RIM_ASSISTS);
   const playerMinutes = page.getByRole('slider', { name: 'Player game minutes' });
   await setFloor(page, 36);
   await page.getByRole('button', { name: '+ and' }).click();
   await page.getByRole('button', { name: 'a date window' }).click();
   await page.getByLabel('From', { exact: true }).fill('2025-01-10');
-  await expect(
-    summaryItem(page.getByRole('region', { name: /Lab · Backtest/ }), 'Player-games'),
-  ).toHaveText(/^0 player-games$/);
+  await expect(labPlayerGames(page)).toHaveText(/^0 player-games$/);
   await page.getByRole('button', { name: 'Save Target' }).click();
   await expect(page).toHaveURL(/\/targets\/\d+$/);
   await expect(page.getByLabel('From', { exact: true })).toHaveValue('2025-01-10');
   await expect(playerMinutes).toHaveValue('36');
   await setFloor(page, -1);
-  await expect(
-    summaryItem(page.getByRole('region', { name: /Lab · Backtest/ }), 'Player-games'),
-  ).toHaveText(/^4 player-games$/);
+  await expect(labPlayerGames(page)).toHaveText(/^4 player-games$/);
   const clearedConditions = page.waitForRequest(
     (request) =>
       request.method() === 'PATCH' && request.postDataJSON()?.conditions?.from === '2025-01-10',
@@ -858,15 +747,12 @@ test('@critical a saved player game minutes floor can be cleared while a date Co
     'aria-valuetext',
     'any',
   );
-  await expect(
-    summaryItem(page.getByRole('region', { name: /Lab · Backtest/ }), 'Player-games'),
-  ).toHaveText(/^4 player-games$/);
+  await expect(labPlayerGames(page)).toHaveText(/^4 player-games$/);
 });
 
 test('Slate fits honor a defender who is out and an inclusive date window', async ({
   authenticatedPage: page,
 }) => {
-  await installApiContract(page);
   await page.goto('/targets');
   await composeTarget(page, {
     opponent: 'BOS',
@@ -896,7 +782,6 @@ test('Slate fits honor a defender who is out and an inclusive date window', asyn
 test('@critical a Target remembers PTS/36 across reload and its collection card', async ({
   authenticatedPage: page,
 }) => {
-  await installApiContract(page);
   await page.goto('/targets');
   await composeTarget(page, { opponent: 'ATL', slice: 'Restricted Area', percent: 30 });
   await page.getByRole('button', { name: 'Save Target' }).click();
@@ -926,19 +811,11 @@ test('desktop workbench exposes every stats group without scrolling a hidden ben
   authenticatedPage: page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await installApiContract(page);
   await page.goto('/targets');
-  await composeTarget(page, {
-    opponent: 'ATL',
-    base: 'assist_locations',
-    slice: 'AtRimAssists',
-    percent: 30,
-  });
+  await composeTarget(page, ATL_AT_RIM_ASSISTS);
   await page.getByRole('button', { name: 'Save Target' }).click();
   await expect(page).toHaveURL(/\/targets\/\d+$/);
-  await expect(
-    summaryItem(page.getByRole('region', { name: /Lab · Backtest/ }), 'Player-games'),
-  ).toHaveText(/^4 player-games$/);
+  await expect(labPlayerGames(page)).toHaveText(/^4 player-games$/);
   await page.getByRole('button', { name: 'stats ▾' }).click();
   for (const stat of ['FGA', 'PTS/36', 'PTS/FGA']) {
     const checkbox = page.getByRole('checkbox', { name: stat, exact: true });
@@ -966,7 +843,6 @@ test('desktop workbench exposes every stats group without scrolling a hidden ben
 test('@critical target context follows the selected defense and survives context-read failure', async ({
   authenticatedPage: page,
 }) => {
-  await installApiContract(page);
   let fail = false;
   const reads = [];
   await page.route('**/api/teams/stats?**', async (route) => {

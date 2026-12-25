@@ -1,8 +1,7 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, useLocation } from 'react-router-dom';
-import GameLogFilter from './GameLogFilter';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { apiClient } from './config';
 import { fetchGameLogsData } from './gameLogsApi';
+import { renderAt, url } from './gameLogFilterHarness';
 
 // The real panel and Query Prompt, so the Line Type is exercised beside the
 // draft edits and Parsed Queries it must not disturb.
@@ -33,26 +32,6 @@ jest.mock('./ChartComponent', () => ({ __esModule: true, default: () => null }))
 jest.mock('./GameLogsTable', () => ({ __esModule: true, default: () => null }));
 jest.mock('./PlayerStatsCards', () => ({ __esModule: true, default: () => null }));
 
-global.ResizeObserver = class {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-};
-window.matchMedia = () => ({ matches: false });
-
-const LocationProbe = () => {
-  const location = useLocation();
-  return <output data-testid="location">{location.pathname + location.search}</output>;
-};
-
-const renderAt = (entry) =>
-  render(
-    <MemoryRouter initialEntries={[entry]}>
-      <GameLogFilter />
-      <LocationProbe />
-    </MemoryRouter>,
-  );
-const url = () => screen.getByTestId('location').textContent;
 const lineTypeSelect = () => screen.findByRole('combobox', { name: 'Line Type:' });
 const PLAYER = '/?player_name=LeBron+James';
 // The panel's unfiltered season read is a request of its own; these are the

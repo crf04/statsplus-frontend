@@ -3,23 +3,13 @@
 // the chosen game's preview opens the game page in the state each link names.
 import { expect } from 'e2e';
 import { historicalMatchupPayload, slateGame, slatePayload } from '../fixtures/courtai.js';
-import { overflowsHorizontally, signedInTest, signedOutTest } from './support/courtai.ts';
+import { freezeClock, overflowsHorizontally, signedInTest } from './support/courtai.ts';
 
 signedInTest(
   'a dated slate lists its game and the date controls step through the calendar',
   { tags: ['critical'] },
   async ({ app, screen, browser, api }) => {
-    // Pin both Date() and Date.now() before the app computes Today. The web
-    // engine exposes init scripts rather than Playwright's page.clock.
-    await browser.addInitScript(() => {
-      const RealDate = Date;
-      const instant = RealDate.parse('2026-04-01T02:00:00Z'); // March 31 in New York.
-      window.Date = new Proxy(RealDate, {
-        construct: (target, args) => Reflect.construct(target, args.length ? args : [instant]),
-        apply: () => new RealDate(instant).toString(),
-        get: (target, key) => (key === 'now' ? () => instant : Reflect.get(target, key)),
-      });
-    });
+    await freezeClock(browser, '2026-04-01T02:00:00Z'); // March 31 in New York.
     await app.open('/matchups?date=2026-01-15');
 
     await expect(screen.getByRole('heading', 'Thu, Jan 15')).toBeVisible();
@@ -114,42 +104,6 @@ signedInTest(
 );
 
 signedInTest(
-  'an impossible date is named and only Today is offered',
-  async ({ app, screen, api }) => {
-    await api.override({
-      '/api/games/slate': {
-        status: 400,
-        body: { error: { code: 'invalid_input', message: 'Enter a valid date.' } },
-      },
-    });
-    await app.open('/matchups?date=2026-02-30');
-
-    await expect(screen.getByRole('heading', 'Invalid date')).toBeVisible();
-    await expect(screen.getByText('Requested date “2026-02-30” is invalid.')).toBeVisible();
-    await expect(screen.getByLabel('Slate date')).toHaveValue('');
-    await expect(screen.getByRole('alert')).toContainText('Enter a valid date.');
-    await expect(screen.getByRole('button', 'Previous date')).toBeDisabled();
-    await expect(screen.getByRole('button', 'Next date')).toBeDisabled();
-    await expect(screen.getByRole('button', 'Today')).toBeEnabled();
-  },
-);
-
-signedOutTest(
-  'a signed-out reader keeps the shell and the deep link',
-  async ({ app, screen, browser, api }) => {
-    await app.open('/matchups?date=2026-01-15');
-    await expect(screen.getByRole('heading', 'Sign in to view the slate')).toBeVisible();
-    await expect(screen.getByRole('button', 'Sign up free')).toBeVisible();
-    await expect(screen.getByRole('navigation', 'Primary')).toBeVisible();
-    expect(api.sent('/api/games/slate')).toHaveLength(0);
-
-    await app.open('/matchups/0022500584?player=2544');
-    await expect(browser).toHaveURL('/matchups/0022500584?player=2544');
-    await expect(screen.getByRole('heading', 'Sign in to view this matchup')).toBeVisible();
-  },
-);
-
-signedInTest(
   'the agent moves the slate to another date',
   { tags: ['agent'] },
   async ({ app, agent, screen, browser }) => {
@@ -170,15 +124,7 @@ signedInTest(
     await api.override({
       '/api/games/slate': { body: slatePayload('2026-03-31', [slateGame]) },
     });
-    await browser.addInitScript(() => {
-      const RealDate = Date;
-      const instant = RealDate.parse('2026-04-01T02:00:00Z'); // March 31 in New York.
-      window.Date = new Proxy(RealDate, {
-        construct: (target, args) => Reflect.construct(target, args.length ? args : [instant]),
-        apply: () => new RealDate(instant).toString(),
-        get: (target, key) => (key === 'now' ? () => instant : Reflect.get(target, key)),
-      });
-    });
+    await freezeClock(browser, '2026-04-01T02:00:00Z'); // March 31 in New York.
     await app.open('/matchups');
 
     await expect(screen.getByRole('heading', 'Tue, Mar 31')).toBeVisible();

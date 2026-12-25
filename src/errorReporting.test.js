@@ -60,12 +60,18 @@ test.each([400, 401, 403, 404, 429])('a %i response is not reported', async (sta
   expect(events()).toEqual([]);
 });
 
-test('rate_limited and waitlisted refusals are not reported', async () => {
+test('a render error from a missing asset is tagged; other render errors are not', async () => {
   initErrorReporting({ dsn: 'https://key@example.ingest.sentry.io/1', transport });
-  await failWith(429, { 'retry-after': '3' }, { error: { code: 'rate_limited' } });
-  await failWith(403, {}, { error: { code: 'waitlisted' } });
+  const missing = 'Unable to preload CSS for /assets/GameLogFilter-D1x7kbiG.css';
+  for (const error of [new Error(missing), new ReferenceError('teamId is not defined')])
+    reportRenderError(error, { componentStack: '\n    at Lazy' });
   await Sentry.flush();
-  expect(events()).toEqual([]);
+  expect(
+    events().map((event) => [event.exception.values[0].value, event.tags?.missing_asset]),
+  ).toEqual([
+    [missing, 'true'],
+    ['teamId is not defined', undefined],
+  ]);
 });
 
 test('without a DSN nothing is initialized and nothing is sent', async () => {

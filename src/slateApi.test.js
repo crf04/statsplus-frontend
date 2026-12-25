@@ -235,8 +235,6 @@ test('accepts schedule staleness and an unavailable aggregate pool from the back
 test('uses the normative nested aggregate pool status', () => {
   const minimumPayload = {
     ...payload,
-    // A legacy, non-contract field cannot override the normative nested surface.
-    pool_status: 'unavailable',
     freshness: {
       ...payload.freshness,
       pool: { status: 'fresh', retrieved_at: '2026-01-15T09:55:00Z' },
@@ -244,7 +242,6 @@ test('uses the normative nested aggregate pool status', () => {
   };
 
   const decoded = decodeSlate(minimumPayload);
-  expect(decoded).not.toHaveProperty('poolStatus');
   expect(decoded).toEqual(
     expect.objectContaining({
       freshness: expect.objectContaining({

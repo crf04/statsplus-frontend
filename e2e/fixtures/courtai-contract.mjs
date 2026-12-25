@@ -2391,6 +2391,25 @@ const todaySlateDate = () =>
 
 // Seasons whose game logs can be read. The default one is what the real endpoint reads when
 // season_filter is omitted; the other is a single-game season so a switch is visible in results.
+// /seasons from a backend serving 2026-27 before its cutover (crf04/statsplus#330),
+// beside the published 2025-26 and, when `retained`, 2024-25.
+export const unpublishedSeasons = ({ retained = false } = {}) => {
+  const choice = (season, mode) => ({
+    season,
+    mode,
+    families: { game_logs: { served_season: season, state: 'serving' } },
+  });
+  return {
+    seasons: ['2025-26', ...(retained ? ['2024-25'] : [])],
+    default_season: '2025-26',
+    choices: [
+      { ...choice('2026-27', 'unpublished'), team_games: { min: 2, max: 4 } },
+      choice('2025-26', 'published'),
+      ...(retained ? [choice('2024-25', 'retained')] : []),
+    ],
+  };
+};
+
 export const SEASONS = { seasons: ['2026-27', '2025-26'], default_season: '2025-26' };
 // 2026-27 holds one game per player: that player's latest row, 13 points higher (LeBron: 44).
 const applySeason = (logs, url) =>
@@ -2485,49 +2504,6 @@ const seasonGamesPlayed = (player) => SEASON_GAMES_PLAYED[player.name] ?? 20;
  * shooting rates are percentages of the season's totals (PTS/FGA is points
  * per attempt).
  */
-const TARGET_COLUMNS = [
-  'PTS',
-  'REB',
-  'AST',
-  '3PM',
-  'FG2A',
-  'FG2M',
-  '3PA',
-  'FGM',
-  'FGA',
-  'FTM',
-  'FTA',
-  'STL',
-  'BLK',
-  'TOV',
-  'OREB',
-  'DREB',
-  'PF',
-  'MIN',
-  'PA',
-  'PR',
-  'RA',
-  'PRA',
-  'SB',
-  'PTS/36',
-  'REB/36',
-  'AST/36',
-  '3PM/36',
-  'FG2A/36',
-  '3PA/36',
-  'FGA/36',
-  'FTA/36',
-  'STL/36',
-  'BLK/36',
-  'TOV/36',
-  'PRA/36',
-  'PR/36',
-  'PA/36',
-  'FG%',
-  '3P%',
-  'TS%',
-  'PTS/FGA',
-];
 const COUNTING_STATS = {
   PTS: (log) => log.PTS,
   REB: (log) => log.REB,
@@ -2939,48 +2915,15 @@ const sliceMarkets = (qualifier) =>
     : SLICE_MARKETS[qualifier.base] || ['PTS'];
 
 // Box-score proxies: what a game log holds is the closest thing to a slice.
-const MARKET_STATS = {
-  PTS: (log) => log.PTS,
-  AST: (log) => log.AST,
-  '3PM': (log) => log.FG3M,
-  FGA: (log) => log.FGA,
-  FG2A: (log) =>
-    Number.isFinite(log.FGA) && Number.isFinite(log.FG3A) ? log.FGA - log.FG3A : null,
-  '3PA': (log) => log.FG3A,
-  PA: (log) => log.PTS + log.AST,
-  PR: (log) => log.PTS + log.REB,
-  RA: (log) => log.REB + log.AST,
-  PRA: (log) => log.PTS + log.REB + log.AST,
-};
+const marketValue = (log, market) =>
+  market.endsWith('/36')
+    ? (COUNTING_STATS[market.slice(0, -3)](log) / log.MIN) * 36
+    : COUNTING_STATS[market](log);
 
-const per36 = (value, minutes) =>
-  Number.isFinite(value) && Number.isFinite(minutes) && minutes > 0 ? (value / minutes) * 36 : null;
-
-Object.assign(MARKET_STATS, {
-  'PTS/36': (log) => per36(MARKET_STATS.PTS(log), log.MIN),
-  'FGA/36': (log) => per36(MARKET_STATS.FGA(log), log.MIN),
-  'FG2A/36': (log) => per36(MARKET_STATS.FG2A(log), log.MIN),
-  '3PA/36': (log) => per36(MARKET_STATS['3PA'](log), log.MIN),
-  'AST/36': (log) => per36(MARKET_STATS.AST(log), log.MIN),
-});
-
+// Per-game averages are served to one decimal.
 const seasonAverage = (season, market) => {
-  if (market.endsWith('/36')) {
-    const productionValues = season.map((log) => MARKET_STATS[market.slice(0, -3)](log));
-    const minutesValues = season.map((log) => log.MIN);
-    if (
-      !productionValues.every(Number.isFinite) ||
-      !minutesValues.every(Number.isFinite) ||
-      productionValues.length === 0
-    )
-      return null;
-    const production = productionValues.reduce((total, value) => total + value, 0);
-    const minutes = minutesValues.reduce((total, value) => total + value, 0);
-    return per36(production, minutes);
-  }
-  const values = season.map((log) => MARKET_STATS[market](log));
-  if (!values.every(Number.isFinite) || values.length === 0) return null;
-  return Math.round((values.reduce((total, value) => total + value, 0) / values.length) * 10) / 10;
+  const average = targetStatAverage(season, market);
+  return average === null || market.endsWith('/36') ? average : Math.round(average * 10) / 10;
 };
 
 const boxLine = (log) => ({
@@ -3048,7 +2991,7 @@ const backtestPlayer = (target, statColumns, player, backtestSeason) => {
       matchup: log.MATCHUP,
       minutes: log.MIN,
       line: boxLine(log),
-      stats: Object.fromEntries(statColumns.map((market) => [market, MARKET_STATS[market](log)])),
+      stats: Object.fromEntries(statColumns.map((market) => [market, marketValue(log, market)])),
     })),
   };
 };
@@ -3197,7 +3140,7 @@ const invalidQualifier = (qualifier) => {
     );
   if (qualifier.base === 'season_average')
     return (
-      !(TARGET_COLUMNS.includes(qualifier.stat) || PLAY_BY_PLAY_STATS.has(qualifier.stat)) ||
+      !statCatalogue.includes(qualifier.stat) ||
       !['at_or_above', 'at_or_below'].includes(qualifier.comparator) ||
       typeof qualifier.threshold !== 'number' ||
       !Number.isFinite(qualifier.threshold) ||
@@ -3230,10 +3173,6 @@ const previewTarget = (draft, season) => {
     today: entry.game ? { game: entry.game, fit_count: entry.players.length } : null,
   };
 };
-
-const isCalendarDate = (value) =>
-  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-  new Date(`${value}T12:00:00Z`).toISOString().slice(0, 10) === value;
 
 // The routes the backend serves without authentication.
 // `fallback=previous_game_day` or `next_game_day` is only valid on its own
@@ -3402,12 +3341,29 @@ export const RATE_LIMITED = {
   },
 };
 
-const fulfillOverride = (route, response) =>
-  route.fulfill({
+const fulfillOverride = async (route, override) => {
+  const response = typeof override === 'function' ? await override(route.request()) : override;
+  await route.fulfill({
     status: response.status || 200,
     headers: response.headers,
     json: response.body ?? response,
   });
+};
+
+const hasBearer = (request) => request.headers().authorization === 'Bearer courtai-e2e-token';
+const refuseMissingBearer = (route) =>
+  route.fulfill({
+    status: 401,
+    json: { error: { code: 'unauthorized', message: 'Missing E2E bearer token.' } },
+  });
+
+const jsonBody = (request) => {
+  try {
+    return request.postDataJSON();
+  } catch {
+    return null;
+  }
+};
 
 // An Unscheduled Matchup as production served it (Toumani Camara vs DEN, 2026-11-06, trimmed
 // to what the Player Profile card reads), answered for the player and opponent asked.
@@ -3555,19 +3511,8 @@ export const installApiContract = async (page, overrides = {}, { waitlisted = fa
 
     // Accepted even for a waitlisted account, as the backend does.
     if (url.pathname === '/api/user/attribution' && request.method() === 'POST' && !override) {
-      if (request.headers().authorization !== 'Bearer courtai-e2e-token') {
-        await route.fulfill({
-          status: 401,
-          json: { error: { code: 'unauthorized', message: 'Missing E2E bearer token.' } },
-        });
-        return;
-      }
-      let body;
-      try {
-        body = request.postDataJSON();
-      } catch {
-        body = null;
-      }
+      if (!hasBearer(request)) return refuseMissingBearer(route);
+      const body = jsonBody(request);
       const isObject = body !== null && typeof body === 'object' && !Array.isArray(body);
       const known = [
         'utm_source',
@@ -3596,19 +3541,8 @@ export const installApiContract = async (page, overrides = {}, { waitlisted = fa
 
     // Feedback is accepted for a waitlisted account too (crf04/statsplus#258).
     if (url.pathname === '/api/user/feedback' && request.method() === 'POST' && !override) {
-      if (request.headers().authorization !== 'Bearer courtai-e2e-token') {
-        await route.fulfill({
-          status: 401,
-          json: { error: { code: 'unauthorized', message: 'Missing E2E bearer token.' } },
-        });
-        return;
-      }
-      let body;
-      try {
-        body = request.postDataJSON();
-      } catch {
-        body = null;
-      }
+      if (!hasBearer(request)) return refuseMissingBearer(route);
+      const body = jsonBody(request);
       const message = typeof body?.message === 'string' ? body.message.trim() : '';
       const handle = typeof body?.x_handle === 'string' ? body.x_handle.replace(/^@/, '') : null;
       const valid =
@@ -3631,19 +3565,8 @@ export const installApiContract = async (page, overrides = {}, { waitlisted = fa
     // The account chooses its public handle once (crf04/statsplus#372), as the backend
     // normalizes it: one leading @ and capitals dropped, then 3-20 of a-z, 0-9 and _.
     if (url.pathname === '/api/user/public-handle' && request.method() === 'PUT' && !override) {
-      if (request.headers().authorization !== 'Bearer courtai-e2e-token') {
-        await route.fulfill({
-          status: 401,
-          json: { error: { code: 'unauthorized', message: 'Missing E2E bearer token.' } },
-        });
-        return;
-      }
-      let body;
-      try {
-        body = request.postDataJSON();
-      } catch {
-        body = null;
-      }
+      if (!hasBearer(request)) return refuseMissingBearer(route);
+      const body = jsonBody(request);
       const raw = typeof body?.handle === 'string' ? body.handle.trim() : '';
       const handle = (raw.startsWith('@') ? raw.slice(1) : raw).toLowerCase();
       if (!/^[a-z0-9_]{3,20}$/.test(handle)) {
@@ -3677,10 +3600,7 @@ export const installApiContract = async (page, overrides = {}, { waitlisted = fa
       (url.pathname === '/api/research' || url.pathname.startsWith('/api/research/authors/'))
     ) {
       if (override) {
-        await fulfillOverride(
-          route,
-          typeof override === 'function' ? await override(request) : override,
-        );
+        await fulfillOverride(route, override);
       } else {
         await route.fulfill({ json: researchPayload() });
       }
@@ -3692,10 +3612,7 @@ export const installApiContract = async (page, overrides = {}, { waitlisted = fa
     const reportPath = url.pathname.startsWith('/api/reports/') && url.pathname.split('/');
     if (reportPath && reportPath.length === 4 && request.method() === 'GET') {
       if (override) {
-        await fulfillOverride(
-          route,
-          typeof override === 'function' ? await override(request) : override,
-        );
+        await fulfillOverride(route, override);
       } else if (reportPath[3] === REPORT_ID) {
         await route.fulfill({ json: reportPayload() });
       } else if (reportPath[3] === BLOCK_REPORT_ID) {
@@ -3712,13 +3629,7 @@ export const installApiContract = async (page, overrides = {}, { waitlisted = fa
     // The author deletes their own report; any other id is not theirs (404, as the backend answers).
     if (url.pathname.startsWith('/api/user/reports/') && request.method() === 'DELETE') {
       const id = url.pathname.split('/')[4];
-      if (request.headers().authorization !== 'Bearer courtai-e2e-token') {
-        await route.fulfill({
-          status: 401,
-          json: { error: { code: 'unauthorized', message: 'Missing E2E bearer token.' } },
-        });
-        return;
-      }
+      if (!hasBearer(request)) return refuseMissingBearer(route);
       await route.fulfill(
         id === REPORT_ID
           ? { json: { success: true, message: 'Report deleted.' } }
@@ -3736,8 +3647,7 @@ export const installApiContract = async (page, overrides = {}, { waitlisted = fa
     // and so are game logs (crf04/statsplus#381): answered whoever asks, a
     // waitlisted account included, and whatever Authorization header comes with them.
     if (override && PUBLIC_ROUTES.has(url.pathname)) {
-      const response = typeof override === 'function' ? await override(request) : override;
-      await fulfillOverride(route, response);
+      await fulfillOverride(route, override);
       return;
     }
 
@@ -3862,24 +3772,18 @@ export const installApiContract = async (page, overrides = {}, { waitlisted = fa
         await route.fulfill({ status: 501, json: { error: 'Undocumented operator mutation.' } });
         return;
       }
-      if (request.headers().authorization !== 'Bearer courtai-e2e-token') {
+      if (!hasBearer(request)) {
         await route.fulfill({ status: 401, json: { error: 'Missing E2E bearer token.' } });
         return;
       }
-      let body;
-      try {
-        body = request.postDataJSON();
-      } catch {
-        body = null;
-      }
+      const body = jsonBody(request);
       if (!body || !matchedContract.contract.valid(body)) {
         await route.fulfill({ status: 400, json: { error: 'Invalid operator mutation body.' } });
         return;
       }
 
       if (override) {
-        const response = typeof override === 'function' ? await override(request) : override;
-        await fulfillOverride(route, response);
+        await fulfillOverride(route, override);
         return;
       }
 
@@ -3901,8 +3805,7 @@ export const installApiContract = async (page, overrides = {}, { waitlisted = fa
     }
 
     if (override) {
-      const response = typeof override === 'function' ? await override(request) : override;
-      await fulfillOverride(route, response);
+      await fulfillOverride(route, override);
       return;
     }
 
@@ -4158,7 +4061,7 @@ export const installApiContract = async (page, overrides = {}, { waitlisted = fa
           return;
         }
         const date = url.searchParams.get('date');
-        if (date !== null && !isCalendarDate(date)) {
+        if (date !== null && !validSlateDate(date)) {
           await route.fulfill({
             status: 400,
             json: { error: { code: 'invalid_input', message: 'Enter a valid date.' } },

@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import GameLogFilter from './GameLogFilter';
 import { apiClient } from './config';
+import './layoutStubs';
 
 jest.mock('react-chartjs-2', () => ({ Bar: () => null }));
 jest.mock('./chartSetup', () => ({}));
@@ -27,13 +28,6 @@ jest.mock('./PlayerProfile', () => ({ __esModule: true, default: () => null }));
 jest.mock('./OpposingTeamProfile', () => ({ __esModule: true, default: () => null }));
 jest.mock('./GameLogsTable', () => ({ __esModule: true, default: () => null }));
 jest.mock('./PlayerStatsCards', () => ({ __esModule: true, default: () => null }));
-
-global.ResizeObserver = class {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-};
-window.matchMedia = () => ({ matches: false });
 
 const GAME_LOGS = {
   game_logs: [

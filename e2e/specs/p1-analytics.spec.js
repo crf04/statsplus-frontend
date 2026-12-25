@@ -1,10 +1,4 @@
-import {
-  averages,
-  E2E_AUTH_STORAGE_KEY,
-  expect,
-  gameLogs,
-  installApiContract,
-} from '../fixtures/courtai';
+import { averages, expect, gameLogs, installApiContract } from '../fixtures/courtai';
 import { test } from '../fixtures/deployedSmoke';
 
 const serializedGameLogs = [
@@ -32,13 +26,6 @@ const p1AnalyticsOverrides = {
       next_game: 'Atlanta Hawks',
     },
   },
-};
-
-const setupP1AnalyticsPage = async (page) => {
-  await page.addInitScript((storageKey) => {
-    window.localStorage.setItem(storageKey, 'true');
-  }, E2E_AUTH_STORAGE_KEY);
-  await installApiContract(page, p1AnalyticsOverrides);
 };
 
 test.describe('P1 game-log analytics', () => {
@@ -95,8 +82,10 @@ test.describe('P1 game-log analytics', () => {
     test.describe(`serialized calendar dates in ${timezoneId}`, () => {
       test.use({ timezoneId });
 
-      test('@critical keeps the game-log table on the backend calendar day', async ({ page }) => {
-        await setupP1AnalyticsPage(page);
+      test('@critical keeps the game-log table on the backend calendar day', async ({
+        authenticatedPage: page,
+      }) => {
+        await installApiContract(page, p1AnalyticsOverrides);
         await page.goto('/?player_name=LeBron+James');
 
         await expect(page.getByRole('heading', { name: 'Game Logs', exact: true })).toBeVisible();

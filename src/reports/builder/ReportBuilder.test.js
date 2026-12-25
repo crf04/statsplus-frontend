@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../../App';
 import { researchPage } from '../../research/researchFixtures';
+import { mockAuth } from '../../contexts/signedOutAuthFixture';
 
 /*
  * The Report Builder (crf04/statsplus#382) at /reports/new: an author writes
@@ -9,21 +10,13 @@ import { researchPage } from '../../research/researchFixtures';
  * document and opens the published Report.
  */
 
-const mockAuth = {
+Object.assign(mockAuth, {
   currentUser: { uid: 'u1', email: 'author@example.com' },
-  loading: false,
-  error: null,
-  signInWithGoogle: jest.fn(),
-  logout: jest.fn(),
-  getToken: jest.fn(),
   isAuthenticated: true,
-  isAdmin: false,
-  waitlist: null,
-};
-jest.mock('../../contexts/AuthContext', () => ({
-  AuthProvider: ({ children }) => children,
-  useAuth: () => mockAuth,
-}));
+});
+jest.mock('../../contexts/AuthContext', () =>
+  jest.requireActual('../../contexts/signedOutAuthFixture'),
+);
 
 const mockGet = jest.fn();
 const mockPost = jest.fn();

@@ -1,5 +1,10 @@
 import { expect } from 'e2e';
-import { historicalMatchupPayload, slateGame, slatePayload } from '../fixtures/courtai.js';
+import {
+  historicalMatchupPayload,
+  slateGame,
+  slatePayload,
+  unpublishedSeasons,
+} from '../fixtures/courtai.js';
 import { overflowsHorizontally, signedInTest, signedOutTest } from './support/courtai.ts';
 import { composeAssists, sampleCount, threshold } from './support/targets.ts';
 
@@ -283,25 +288,7 @@ signedInTest(
   'the Lab offers the listed Evidence seasons and refuses a 2026-27 Backtest plainly',
   async ({ app, screen, browser, api }) => {
     await api.override({
-      '/api/games/seasons': {
-        body: {
-          seasons: ['2025-26'],
-          default_season: '2025-26',
-          choices: [
-            {
-              season: '2026-27',
-              mode: 'unpublished',
-              families: { game_logs: { served_season: '2026-27', state: 'serving' } },
-              team_games: { min: 2, max: 4 },
-            },
-            {
-              season: '2025-26',
-              mode: 'published',
-              families: { game_logs: { served_season: '2025-26', state: 'serving' } },
-            },
-          ],
-        },
-      },
+      '/api/games/seasons': { body: unpublishedSeasons() },
     });
     await app.open('/targets');
     await composeAssists(screen);

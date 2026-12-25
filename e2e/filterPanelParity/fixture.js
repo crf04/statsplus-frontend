@@ -24,8 +24,6 @@ import nextOpponent from './data/next-opponent.json';
 export const PARITY_PATH =
   '/?player_name=Jalen+Johnson&players_off%5B%5D=Trae+Young&game_filter=10';
 
-const asList = (value) => (value == null ? [] : Array.isArray(value) ? value : [value]);
-
 const mean = (rows) => {
   if (rows.length === 0) return [];
   const out = {};
@@ -40,7 +38,7 @@ const mean = (rows) => {
 
 // The same simplified filtering the prototype applied to the captured season.
 const gameLogs = (params) => {
-  const base = asList(params.getAll('players_off[]')).includes('Trae Young') ? logsOff : logsSeason;
+  const base = params.getAll('players_off[]').includes('Trae Young') ? logsOff : logsSeason;
   let rows = base.game_logs;
   const date = params.get('date_filter');
   if (date) rows = rows.filter((row) => row.GAME_DATE >= date);

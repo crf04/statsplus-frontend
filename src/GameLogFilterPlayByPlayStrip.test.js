@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import GameLogFilter from './GameLogFilter';
 import { apiClient } from './config';
+import './layoutStubs';
 
 // The real chart and Game Logs, so the strip's link opens the view Game Logs shows.
 jest.mock('react-chartjs-2', () => ({ Bar: () => null }));
@@ -29,13 +30,6 @@ jest.mock('./PlayerProfile', () => ({ __esModule: true, default: () => null }));
 jest.mock('./OpposingTeamProfile', () => ({ __esModule: true, default: () => null }));
 jest.mock('./PlayerStatsCards', () => ({ __esModule: true, default: () => null }));
 jest.mock('./PerformanceAverages', () => ({ __esModule: true, default: () => null }));
-
-global.ResizeObserver = class {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-};
-window.matchMedia = () => ({ matches: false });
 
 const pbp = {
   PBP_SHOT_QUALITY: 0.52,

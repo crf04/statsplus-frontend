@@ -12,6 +12,7 @@ import {
   servingSeasonMatchupPayload,
   slateGame,
   slatePayload,
+  unpublishedSeasons,
   SYNERGY_TRAILING,
 } from '../fixtures/courtai.js';
 import { overflowsHorizontally, signedInTest } from './support/courtai.ts';
@@ -374,28 +375,7 @@ signedInTest(
 // A backend serving 2026-27 before its cutover (crf04/statsplus#330) offers it
 // as an Evidence season. QA cannot seed a 2026-27 candidate, so these states
 // are fixtures.
-const evidenceSeasons = {
-  seasons: ['2025-26', '2024-25'],
-  default_season: '2025-26',
-  choices: [
-    {
-      season: '2026-27',
-      mode: 'unpublished',
-      families: { game_logs: { served_season: '2026-27', state: 'serving' } },
-      team_games: { min: 2, max: 4 },
-    },
-    {
-      season: '2025-26',
-      mode: 'published',
-      families: { game_logs: { served_season: '2025-26', state: 'serving' } },
-    },
-    {
-      season: '2024-25',
-      mode: 'retained',
-      families: { game_logs: { served_season: '2024-25', state: 'serving' } },
-    },
-  ],
-};
+const evidenceSeasons = unpublishedSeasons({ retained: true });
 const seasonContext = { selected_season: '2026-27', published_season: '2025-26' };
 const trailingSample = { team_games: { min: 80, max: 82 } };
 const selectedMatchup = {

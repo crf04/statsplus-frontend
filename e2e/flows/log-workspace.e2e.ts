@@ -1,32 +1,15 @@
 // Flow: Log Workspace. Browse without a query, apply a structured filter
 // through the filter panel, undo it with browser Back, and refuse a link
 // carrying an unusable value.
-import type { Screen } from 'e2e';
 import { expect } from 'e2e';
-import { averages, gameLogs } from '../fixtures/courtai.js';
-import { freezeClock, overflowsHorizontally, signedInTest } from './support/courtai.ts';
-
-// The first logged game scored 31, the second 27; `game_filter=1` keeps only
-// the first, so the two Filter Sets are told apart by the cells they show.
-const lastOneGame = (request: { url(): string }) => ({
-  game_logs:
-    new URL(request.url()).searchParams.get('game_filter') === '1'
-      ? gameLogs.slice(0, 1)
-      : gameLogs,
-  averages: [averages],
-  season_averages: [averages],
-  season_game_count: gameLogs.length,
-  next_game: 'Atlanta Hawks',
-});
-
-const setLastNGames = async (screen: Screen, games: string) => {
-  const panel = screen.getByTestId('filter-panel');
-  const field = screen.getByLabel('Last N games');
-  if (!(await field.isVisible()))
-    await panel.getByRole('button', '+ Last N games most recent only').tap();
-  await field.fill(games);
-  await screen.getByRole('button', { name: /^Apply/ }).tap();
-};
+import { unpublishedSeasons } from '../fixtures/courtai.js';
+import {
+  freezeClock,
+  lastOneGame,
+  overflowsHorizontally,
+  setLastNGames,
+  signedInTest,
+} from './support/courtai.ts';
 
 signedInTest(
   'browsing without a query reaches game logs with no language model',
@@ -242,24 +225,6 @@ signedInTest(
   },
 );
 
-// A backend that serves 2026-27 before its cutover (crf04/statsplus#330)
-// offers it as an Unpublished Season beside the Published one.
-const serving = (season: string) => ({ served_season: season, state: 'serving' });
-const seasonChoices = {
-  seasons: ['2025-26', '2024-25'],
-  default_season: '2025-26',
-  choices: [
-    {
-      season: '2026-27',
-      mode: 'unpublished',
-      families: { game_logs: serving('2026-27') },
-      team_games: { min: 2, max: 4 },
-    },
-    { season: '2025-26', mode: 'published', families: { game_logs: serving('2025-26') } },
-    { season: '2024-25', mode: 'retained', families: { game_logs: serving('2024-25') } },
-  ],
-};
-
 // crf04/statsplus#348: on a 2026-27 day the Workspace reads 2026-27 with no
 // season chosen, and a chosen 2025-26 is kept in the URL.
 signedInTest(
@@ -268,7 +233,7 @@ signedInTest(
     await freezeClock(browser, '2026-10-27T16:00:00Z');
     let refuse = false;
     await api.override({
-      '/api/games/seasons': { body: seasonChoices },
+      '/api/games/seasons': { body: unpublishedSeasons({ retained: true }) },
       '/api/games/game_logs': (request) =>
         refuse
           ? {

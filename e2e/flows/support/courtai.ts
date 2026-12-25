@@ -4,9 +4,12 @@
 import { test as base } from '@e2e-dev/web';
 import type { Browser, WebRoute } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import type { Screen } from 'e2e';
 import {
   E2E_ADMIN_STORAGE_KEY,
   E2E_AUTH_STORAGE_KEY,
+  averages,
+  gameLogs,
   installApiContract,
 } from '../../fixtures/courtai.js';
 
@@ -182,3 +185,26 @@ export const freezeClock = (browser: Browser, iso: string) =>
 /** True when the document scrolls sideways. */
 export const overflowsHorizontally = (browser: Browser) =>
   browser.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+
+/**
+ * Game logs for an override: the first logged game scored 31, the second 27, and
+ * `game_filter=1` keeps only the first, so the cells tell the Filter Sets apart.
+ */
+export const lastOneGame = (request: { url(): string }) => ({
+  game_logs:
+    new URL(request.url()).searchParams.get('game_filter') === '1'
+      ? gameLogs.slice(0, 1)
+      : gameLogs,
+  averages: [averages],
+  season_averages: [averages],
+  season_game_count: gameLogs.length,
+});
+
+export const setLastNGames = async (screen: Screen, games: string) => {
+  const panel = screen.getByTestId('filter-panel');
+  const field = screen.getByLabel('Last N games');
+  if (!(await field.isVisible()))
+    await panel.getByRole('button', '+ Last N games most recent only').tap();
+  await field.fill(games);
+  await screen.getByRole('button', { name: /^Apply/ }).tap();
+};

@@ -2,11 +2,25 @@ import { expect, test } from '@playwright/test';
 import { E2E_AUTH_STORAGE_KEY } from '../fixtures/courtai';
 import { installParityApi, PARITY_PATH } from '../filterPanelParity/fixture';
 
-const open = async (page, opponent) => {
-  await page.setViewportSize({ width: 1920, height: 1100 });
+const AT_CHARLOTTE = {
+  game_id: '0022600001',
+  date: '2026-10-22',
+  opponent: 'CHA',
+  opponent_name: 'Charlotte Hornets',
+  home: false,
+};
+const NO_NEXT_GAME = { next_game: null, opponent_ranks: [] };
+const DESKTOP = { width: 1920, height: 1100 };
+
+const open = async (page, opponent = NO_NEXT_GAME, { savedSets, viewport = DESKTOP } = {}) => {
+  await page.setViewportSize(viewport);
   await page.addInitScript((key) => localStorage.setItem(key, 'true'), E2E_AUTH_STORAGE_KEY);
   await installParityApi(page);
   await page.route('**/api/players/next-opponent?**', (route) => route.fulfill({ json: opponent }));
+  if (savedSets)
+    await page.route('**/api/user/saved-filter-sets', (route) =>
+      route.fulfill({ json: { saved_filter_sets: savedSets } }),
+    );
   await page.goto(PARITY_PATH);
   return page.getByTestId('filter-panel');
 };
@@ -15,13 +29,7 @@ test('next opponent tiers follow their own ranked population and omit middle/con
   page,
 }) => {
   const panel = await open(page, {
-    next_game: {
-      game_id: '0022600001',
-      date: '2026-10-22',
-      opponent: 'CHA',
-      opponent_name: 'Charlotte Hornets',
-      home: false,
-    },
+    next_game: AT_CHARLOTTE,
     opponent_ranks: [
       {
         group: 'Play types',
@@ -75,7 +83,7 @@ test('next opponent tiers follow their own ranked population and omit middle/con
 });
 
 test('no scheduled game hides opponent context and saved sets still navigate', async ({ page }) => {
-  const panel = await open(page, { next_game: null, opponent_ranks: [] });
+  const panel = await open(page);
   await expect(panel.getByRole('button', { name: '+ Own stat line' })).toBeVisible();
   await expect(panel.getByText(/^Next:/)).toHaveCount(0);
   await panel.getByRole('tab', { name: /^Saved/ }).click();
@@ -107,13 +115,7 @@ test('a bottom tier with fewer than eight ranked teams remains a valid inclusive
   page,
 }) => {
   const panel = await open(page, {
-    next_game: {
-      game_id: '0022600001',
-      date: '2026-10-22',
-      opponent: 'CHA',
-      opponent_name: 'Charlotte Hornets',
-      home: false,
-    },
+    next_game: AT_CHARLOTTE,
     opponent_ranks: [
       {
         group: 'Play types',
@@ -140,13 +142,7 @@ test('a bottom tier with fewer than eight ranked teams remains a valid inclusive
 
 test('a most-allowed tier names only the teams a reduced population ranks', async ({ page }) => {
   const panel = await open(page, {
-    next_game: {
-      game_id: '0022600001',
-      date: '2026-10-22',
-      opponent: 'CHA',
-      opponent_name: 'Charlotte Hornets',
-      home: false,
-    },
+    next_game: AT_CHARLOTTE,
     opponent_ranks: [
       {
         group: 'Play types',
@@ -171,13 +167,7 @@ test('the most-allowed tier applies positions one through eight and stays marked
   page,
 }) => {
   const panel = await open(page, {
-    next_game: {
-      game_id: '0022600001',
-      date: '2026-10-22',
-      opponent: 'CHA',
-      opponent_name: 'Charlotte Hornets',
-      home: false,
-    },
+    next_game: AT_CHARLOTTE,
     opponent_ranks: [
       {
         group: 'General',
@@ -223,7 +213,7 @@ test('signed-out shared readers send no account or next-opponent requests', asyn
 test('opening a Saved Filter Set names it and marks its row as the one applied', async ({
   page,
 }) => {
-  const panel = await open(page, { next_game: null, opponent_ranks: [] });
+  const panel = await open(page);
   await panel.getByRole('tab', { name: /^Saved/ }).click();
   await panel.getByRole('button', { name: 'Open saved Filter Set JJ last 10 at home' }).click();
   await expect(panel.getByRole('tab', { name: 'Filters' })).toHaveAttribute(
@@ -261,10 +251,7 @@ test('switching seasons for one player reloads bounds and withholds the previous
       },
     }),
   );
-  let release;
-  const held = new Promise((resolve) => {
-    release = resolve;
-  });
+  const { promise: held, resolve: release } = Promise.withResolvers();
   const seasonRequests = [];
   await page.route('**/api/games/game_logs**', async (route) => {
     const url = new URL(route.request().url());
@@ -313,33 +300,21 @@ test('switching seasons for one player reloads bounds and withholds the previous
 });
 
 test('the Saved tab lists the player on screen first, then the others', async ({ page }) => {
-  await page.setViewportSize({ width: 1920, height: 1100 });
-  await page.addInitScript((key) => localStorage.setItem(key, 'true'), E2E_AUTH_STORAGE_KEY);
-  await installParityApi(page);
-  await page.route('**/api/players/next-opponent?**', (route) =>
-    route.fulfill({ json: { next_game: null, opponent_ranks: [] } }),
-  );
-  await page.route('**/api/user/saved-filter-sets', (route) =>
-    route.fulfill({
-      json: {
-        saved_filter_sets: [
-          {
-            id: 'jj',
-            name: 'JJ at home',
-            query_string: 'player_name=jalen++johnson&location_filter=Home',
-          },
-          {
-            id: 'trae',
-            name: 'Trae at home',
-            query_string: 'player_name=Trae+Young&location_filter=Home',
-          },
-          { id: 'none', name: 'No player', query_string: 'game_filter=10' },
-        ],
+  const panel = await open(page, NO_NEXT_GAME, {
+    savedSets: [
+      {
+        id: 'jj',
+        name: 'JJ at home',
+        query_string: 'player_name=jalen++johnson&location_filter=Home',
       },
-    }),
-  );
-  await page.goto(PARITY_PATH);
-  const panel = page.getByTestId('filter-panel');
+      {
+        id: 'trae',
+        name: 'Trae at home',
+        query_string: 'player_name=Trae+Young&location_filter=Home',
+      },
+      { id: 'none', name: 'No player', query_string: 'game_filter=10' },
+    ],
+  });
   await expect(panel.getByRole('tab', { name: 'Saved 3' })).toBeVisible();
   await panel.getByRole('tab', { name: 'Saved 3' }).click();
   await expect(panel.getByRole('heading', { level: 3 })).toHaveText([
@@ -354,27 +329,15 @@ test('the Saved tab lists the player on screen first, then the others', async ({
 });
 
 test('a player with no Saved Filter Sets is told so by name', async ({ page }) => {
-  await page.setViewportSize({ width: 1920, height: 1100 });
-  await page.addInitScript((key) => localStorage.setItem(key, 'true'), E2E_AUTH_STORAGE_KEY);
-  await installParityApi(page);
-  await page.route('**/api/players/next-opponent?**', (route) =>
-    route.fulfill({ json: { next_game: null, opponent_ranks: [] } }),
-  );
-  await page.route('**/api/user/saved-filter-sets', (route) =>
-    route.fulfill({
-      json: {
-        saved_filter_sets: [
-          {
-            id: 'trae',
-            name: 'Trae at home',
-            query_string: 'player_name=Trae+Young&location_filter=Home',
-          },
-        ],
+  const panel = await open(page, NO_NEXT_GAME, {
+    savedSets: [
+      {
+        id: 'trae',
+        name: 'Trae at home',
+        query_string: 'player_name=Trae+Young&location_filter=Home',
       },
-    }),
-  );
-  await page.goto(PARITY_PATH);
-  const panel = page.getByTestId('filter-panel');
+    ],
+  });
   await panel.getByRole('tab', { name: /^Saved/ }).click();
   await expect(
     panel.getByText('No saved sets for Jalen Johnson yet.', { exact: false }),
@@ -385,7 +348,7 @@ test('a player with no Saved Filter Sets is told so by name', async ({ page }) =
 });
 
 test('naming a set keeps Apply reachable when a filter changes mid-name', async ({ page }) => {
-  const panel = await open(page, { next_game: null, opponent_ranks: [] });
+  const panel = await open(page);
   await panel.getByRole('button', { name: 'Save', exact: true }).click();
   await panel.getByLabel('Name this Filter Set').fill('Draft');
   await panel.getByRole('button', { name: 'Remove last' }).click();
@@ -395,28 +358,17 @@ test('naming a set keeps Apply reachable when a filter changes mid-name', async 
 });
 
 test('a long saved-set description wraps inside the phone Saved tab', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.addInitScript((key) => localStorage.setItem(key, 'true'), E2E_AUTH_STORAGE_KEY);
-  await installParityApi(page);
-  await page.route('**/api/players/next-opponent?**', (route) =>
-    route.fulfill({ json: { next_game: null, opponent_ranks: [] } }),
-  );
-  await page.route('**/api/user/saved-filter-sets', (route) =>
-    route.fulfill({
-      json: {
-        saved_filter_sets: [
-          {
-            id: 'three',
-            name: 'Without three',
-            query_string:
-              'player_name=Jalen+Johnson&players_off%5B%5D=Anthony+Davis&players_off%5B%5D=Austin+Reaves&players_off%5B%5D=Rui+Hachimura',
-          },
-        ],
+  const panel = await open(page, NO_NEXT_GAME, {
+    viewport: { width: 390, height: 844 },
+    savedSets: [
+      {
+        id: 'three',
+        name: 'Without three',
+        query_string:
+          'player_name=Jalen+Johnson&players_off%5B%5D=Anthony+Davis&players_off%5B%5D=Austin+Reaves&players_off%5B%5D=Rui+Hachimura',
       },
-    }),
-  );
-  await page.goto(PARITY_PATH);
-  const panel = page.getByTestId('filter-panel');
+    ],
+  });
   await panel.getByRole('tab', { name: /^Saved/ }).click();
   await expect(
     panel.getByText('without Anthony Davis, Austin Reaves and Rui Hachimura'),

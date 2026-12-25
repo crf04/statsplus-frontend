@@ -1,15 +1,10 @@
 /*
  * Parity with the filter-panel design reference (crf04/statsplus#99).
  *
- * The baselines in ./filter-panel-parity.spec.js-snapshots were generated from
- * the prototype's verdict J (tag prototype/filter-panel-j). The real build
- * passes when it reproduces them on the same data, with no baseline updates.
- * crf04/statsplus#257 then changed the design on purpose: Saved Filter Sets
- * moved into a Saved tab and Save beside Apply. Its baselines come from that
- * build, and a later change regenerates them only when it changes the design.
+ * The baselines in ./filter-panel-parity.spec.js-snapshots come from the build.
+ * A change regenerates them only when it changes the design.
  *
- *   Real build (default):    npx playwright test filter-panel-parity --project=chromium
- *   Against the prototype:   PARITY_TARGET=prototype E2E_BASE_URL=<deployment> npx playwright test ...
+ *   npx playwright test filter-panel-parity --project=chromium
  *
  * Contract the real build must keep for this file to apply: the panel root
  * carries data-testid="filter-panel", and the accessible names used below.
@@ -18,21 +13,14 @@ import { expect, test } from '@playwright/test';
 import { E2E_AUTH_STORAGE_KEY } from '../fixtures/courtai';
 import { installParityApi, PARITY_PATH } from '../filterPanelParity/fixture';
 
-const PROTOTYPE = process.env.PARITY_TARGET === 'prototype';
-const VARIANT = process.env.PARITY_VARIANT || 'J';
-
 const open = async (page, { width, height }, path = PARITY_PATH) => {
   await page.setViewportSize({ width, height });
   await page.addInitScript((key) => window.localStorage.setItem(key, 'true'), E2E_AUTH_STORAGE_KEY);
   await installParityApi(page);
-  await page.goto(PROTOTYPE ? `${path}#proto=filters&v=${VARIANT}` : path);
+  await page.goto(path);
   const panel = page.getByTestId('filter-panel');
   await expect(panel).toBeVisible();
   await expect(panel.getByText(/^Next:/)).toBeVisible();
-  // The prototype's variant switcher is not part of the design.
-  await page.addStyleTag({
-    content: '.proto-switcher, vercel-live-feedback { display: none !important; }',
-  });
   await page.evaluate(() => document.fonts.ready);
   return panel;
 };

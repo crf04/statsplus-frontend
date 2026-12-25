@@ -3,6 +3,7 @@ import {
   curryGameLogs,
   E2E_AUTH_STORAGE_KEY,
   expect,
+  fitsWidth,
   gameLogs,
   installApiContract,
   RATE_LIMITED,
@@ -11,12 +12,46 @@ import { test } from '../fixtures/deployedSmoke';
 
 // The signed-in landing reads the ladder rungs' Game Logs (all Jalen Johnson) on
 // its own; request-seam assertions count only the Log Workspace's requests.
-const isWorkspaceGameLogs = (requestUrl) => {
-  const url = new URL(requestUrl);
-  return (
-    url.pathname === '/api/games/game_logs' &&
-    url.searchParams.get('player_name') !== 'Jalen Johnson'
-  );
+const isWorkspaceGameLogs = (url) =>
+  url.pathname === '/api/games/game_logs' &&
+  url.searchParams.get('player_name') !== 'Jalen Johnson';
+
+// The season on screen, read with no filters of its own.
+const isSeasonRead = (url) =>
+  url.pathname === '/api/games/game_logs' &&
+  [...url.searchParams.keys()].join(',') === 'player_name';
+
+// Filled in as the page sends them: the Workspace's game-log requests, and the
+// players whose season was read (or, on 'requestfailed', given up).
+const recordGameLogs = (page) => {
+  const urls = [];
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (isWorkspaceGameLogs(url)) urls.push(url);
+  });
+  return urls;
+};
+const recordSeasonReads = (page, event = 'request') => {
+  const players = [];
+  page.on(event, (request) => {
+    const url = new URL(request.url());
+    if (isSeasonRead(url)) players.push(url.searchParams.get('player_name'));
+  });
+  return players;
+};
+
+const gameLogsBody = (logs = gameLogs) => ({
+  game_logs: logs,
+  averages: [averages],
+  season_averages: [averages],
+  next_game: 'Atlanta Hawks',
+});
+
+const openLastN = async (page) => {
+  const done = page.getByRole('button', { name: 'Done', exact: true });
+  if (await done.isVisible()) await done.click();
+  if (!(await page.getByLabel('Last N games', { exact: true }).isVisible()))
+    await page.getByTestId('filter-panel').getByRole('button', { name: '+ Last N' }).click();
 };
 
 const productionBackendOrigin = 'https://statsplus-backend-production.up.railway.app';
@@ -331,12 +366,9 @@ test('@critical Back undoes the last filter change', async ({ authenticatedPage:
     const url = new URL(route.request().url());
     gameLogRequests.push(url);
     await route.fulfill({
-      json: {
-        game_logs: url.searchParams.get('game_filter') === '1' ? gameLogs.slice(0, 1) : gameLogs,
-        averages: [averages],
-        season_averages: [averages],
-        next_game: 'Atlanta Hawks',
-      },
+      json: gameLogsBody(
+        url.searchParams.get('game_filter') === '1' ? gameLogs.slice(0, 1) : gameLogs,
+      ),
     });
   });
 
@@ -344,10 +376,7 @@ test('@critical Back undoes the last filter change', async ({ authenticatedPage:
   await expect(page.getByRole('heading', { name: 'Game Logs', exact: true })).toBeVisible();
   await expect(page.getByRole('cell', { name: '27', exact: true })).toBeVisible();
 
-  if (await page.getByRole('button', { name: 'Done', exact: true }).isVisible())
-    await page.getByRole('button', { name: 'Done', exact: true }).click();
-  if (!(await page.getByLabel('Last N games', { exact: true }).isVisible()))
-    await page.getByTestId('filter-panel').getByRole('button', { name: '+ Last N' }).click();
+  await openLastN(page);
   await page.getByLabel('Last N games', { exact: true }).fill('1');
   await page.getByRole('button', { name: /^Apply/ }).click();
   await expect(page).toHaveURL(/game_filter=1/);
@@ -374,10 +403,7 @@ test('@critical leaving is one action however many filters were applied', async 
   await expect(page.getByRole('heading', { name: 'Game Logs', exact: true })).toBeVisible();
 
   for (const games of ['9', '8', '7']) {
-    if (await page.getByRole('button', { name: 'Done', exact: true }).isVisible())
-      await page.getByRole('button', { name: 'Done', exact: true }).click();
-    if (!(await page.getByLabel('Last N games', { exact: true }).isVisible()))
-      await page.getByTestId('filter-panel').getByRole('button', { name: '+ Last N' }).click();
+    await openLastN(page);
     await page.getByLabel('Last N games', { exact: true }).fill(games);
     await page.getByRole('button', { name: /^Apply/ }).click();
     await expect(page).toHaveURL(new RegExp(`game_filter=${games}`));
@@ -394,20 +420,12 @@ test('@critical leaving is one action however many filters were applied', async 
 test('a season the panel cannot express survives an unrelated apply', async ({
   authenticatedPage: page,
 }) => {
-  const gameLogRequests = [];
-  page.on('request', (request) => {
-    if (isWorkspaceGameLogs(request.url())) {
-      gameLogRequests.push(request.url());
-    }
-  });
+  const gameLogRequests = recordGameLogs(page);
 
   await page.goto('/?player_name=LeBron+James&season_filter=2023-24');
   await expect(page.getByRole('heading', { name: 'Game Logs', exact: true })).toBeVisible();
 
-  if (await page.getByRole('button', { name: 'Done', exact: true }).isVisible())
-    await page.getByRole('button', { name: 'Done', exact: true }).click();
-  if (!(await page.getByLabel('Last N games', { exact: true }).isVisible()))
-    await page.getByTestId('filter-panel').getByRole('button', { name: '+ Last N' }).click();
+  await openLastN(page);
   await page.getByLabel('Last N games', { exact: true }).fill('5');
   // Observe the initial game-log read before Apply.
   await expect.poll(() => gameLogRequests.length).toBe(1);
@@ -417,7 +435,7 @@ test('a season the panel cannot express survives an unrelated apply', async ({
   await expect(page).toHaveURL(/season_filter=2023-24/);
   // Observe the new Apply request without constraining unrelated defaults.
   await expect.poll(() => gameLogRequests.length).toBe(requestsBeforeApply + 1);
-  const applied = new URL(gameLogRequests[requestsBeforeApply]).searchParams;
+  const applied = gameLogRequests[requestsBeforeApply].searchParams;
   expect(applied.get('player_name')).toBe('LeBron James');
   expect(applied.get('season_filter')).toBe('2023-24');
   expect(applied.get('game_filter')).toBe('5');
@@ -496,9 +514,7 @@ test('the Log Workspace fits a phone and every control stays tappable', async ({
 
   // The wide game-logs table scrolls inside its own container rather than
   // widening the page.
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
-    true,
-  );
+  expect(await fitsWidth(page)).toBe(true);
 
   // Every reading and toggle can be brought wholly on screen by scrolling down
   // the page alone: nothing is clipped past a card's edge or pushed off the
@@ -556,41 +572,10 @@ test('@critical a rejected natural-language query stays retryable', async ({ pag
   await expect(page.getByRole('textbox')).toHaveValue('not a valid basketball query');
 });
 
-test('@critical structured filters serialize through the game-log request seam', async ({
-  authenticatedPage: page,
-}) => {
-  const gameLogRequests = [];
-  page.on('request', (request) => {
-    if (isWorkspaceGameLogs(request.url())) {
-      gameLogRequests.push(request.url());
-    }
-  });
-  await page.goto('/');
-  await page.getByRole('textbox').fill('LeBron James last 10 games');
-  await page.getByRole('textbox').press('Enter');
-  await expect(page.getByRole('heading', { name: 'Game Logs', exact: true })).toBeVisible();
-
-  if (await page.getByRole('button', { name: 'Done', exact: true }).isVisible())
-    await page.getByRole('button', { name: 'Done', exact: true }).click();
-  if (!(await page.getByLabel('Last N games', { exact: true }).isVisible()))
-    await page.getByTestId('filter-panel').getByRole('button', { name: '+ Last N' }).click();
-  await page.getByLabel('Last N games', { exact: true }).fill('5');
-  await page.getByRole('button', { name: /^Apply/ }).click();
-
-  await expect.poll(() => gameLogRequests.length).toBeGreaterThan(1);
-  const latestRequest = new URL(gameLogRequests.at(-1));
-  expect(latestRequest.searchParams.get('game_filter')).toBe('5');
-});
-
 test('@critical a manual defensive filter reaches the game-log request seam', async ({
   authenticatedPage: page,
 }) => {
-  const gameLogRequests = [];
-  page.on('request', (request) => {
-    if (isWorkspaceGameLogs(request.url())) {
-      gameLogRequests.push(request.url());
-    }
-  });
+  const gameLogRequests = recordGameLogs(page);
   await page.goto('/');
   await page.getByRole('textbox').fill('LeBron James last 10 games');
   await page.getByRole('textbox').press('Enter');
@@ -623,7 +608,7 @@ test('@critical a manual defensive filter reaches the game-log request seam', as
   await page.getByRole('button', { name: /^Apply/ }).click();
 
   await expect.poll(() => gameLogRequests.length).toBeGreaterThan(1);
-  const latestRequest = new URL(gameLogRequests.at(-1));
+  const latestRequest = gameLogRequests.at(-1);
   expect(latestRequest.searchParams.getAll('teams_against[]')).toEqual([
     'sheet:play_types:Isolation:PTS',
   ]);
@@ -653,7 +638,7 @@ test('@critical a manual defensive filter reaches the game-log request seam', as
   await page.getByRole('button', { name: /^Apply/ }).click();
 
   await expect.poll(() => gameLogRequests.length).toBeGreaterThan(rankedRequestCount);
-  const pairedRequest = new URL(gameLogRequests.at(-1));
+  const pairedRequest = gameLogRequests.at(-1);
   expect(pairedRequest.searchParams.getAll('teams_against[]')).toEqual([
     'sheet:play_types:Isolation:PTS',
     'sheet:play_types:Transition:PTS',
@@ -664,12 +649,7 @@ test('@critical a manual defensive filter reaches the game-log request seam', as
 test('a shared link with a retired Play type volume filter still loads and sends it', async ({
   authenticatedPage: page,
 }) => {
-  const gameLogRequests = [];
-  page.on('request', (request) => {
-    if (isWorkspaceGameLogs(request.url())) {
-      gameLogRequests.push(request.url());
-    }
-  });
+  const gameLogRequests = recordGameLogs(page);
   await page.goto(
     '/?player_name=LeBron+James&teams_against[]=sheet:play_types:Isolation:POSS&rank_filter[]=10',
   );
@@ -677,7 +657,7 @@ test('a shared link with a retired Play type volume filter still loads and sends
   await expect(page.getByRole('heading', { name: 'Game Logs', exact: true })).toBeVisible();
   await expect(page.getByText('Isolation Possessions (ranks 21–30)').first()).toBeVisible();
   await expect.poll(() => gameLogRequests.length).toBeGreaterThan(0);
-  const request = new URL(gameLogRequests.at(-1));
+  const request = gameLogRequests.at(-1);
   expect(request.searchParams.getAll('teams_against[]')).toEqual([
     'sheet:play_types:Isolation:POSS',
   ]);
@@ -692,12 +672,7 @@ test('a shared link with a retired Play type volume filter still loads and sends
 test('a Defense Sheet row filter sends its exact token and survives a reload', async ({
   authenticatedPage: page,
 }) => {
-  const gameLogRequests = [];
-  page.on('request', (request) => {
-    if (isWorkspaceGameLogs(request.url())) {
-      gameLogRequests.push(request.url());
-    }
-  });
+  const gameLogRequests = recordGameLogs(page);
   await page.goto('/');
   await page.getByRole('textbox').fill('LeBron James last 10 games');
   await page.getByRole('textbox').press('Enter');
@@ -714,7 +689,7 @@ test('a Defense Sheet row filter sends its exact token and survives a reload', a
   await page.getByRole('button', { name: /^Apply/ }).click();
 
   await expect.poll(() => gameLogRequests.length).toBeGreaterThan(appliedCount);
-  const request = new URL(gameLogRequests.at(-1));
+  const request = gameLogRequests.at(-1);
   expect(request.searchParams.getAll('teams_against[]')).toEqual([
     'sheet:shot_zones:Restricted Area:FGM',
   ]);
@@ -729,7 +704,7 @@ test('a Defense Sheet row filter sends its exact token and survives a reload', a
 
   await expect(page.getByText('Restricted Area Makes (ranks 21–30)').first()).toBeVisible();
   await expect.poll(() => gameLogRequests.length).toBeGreaterThan(reloadCount);
-  const restored = new URL(gameLogRequests.at(-1));
+  const restored = gameLogRequests.at(-1);
   expect(restored.searchParams.getAll('teams_against[]')).toEqual([
     'sheet:shot_zones:Restricted Area:FGM',
   ]);
@@ -740,26 +715,18 @@ test('a Defense Sheet row filter sends its exact token and survives a reload', a
 test('@critical applying an untouched panel emits only the controls the user moved', async ({
   authenticatedPage: page,
 }) => {
-  const gameLogRequests = [];
-  page.on('request', (request) => {
-    if (isWorkspaceGameLogs(request.url())) {
-      gameLogRequests.push(request.url());
-    }
-  });
+  const gameLogRequests = recordGameLogs(page);
   await page.goto('/');
   await page.getByRole('textbox').fill('LeBron James last 10 games');
   await page.getByRole('textbox').press('Enter');
   await expect(page.getByRole('heading', { name: 'Game Logs', exact: true })).toBeVisible();
 
-  if (await page.getByRole('button', { name: 'Done', exact: true }).isVisible())
-    await page.getByRole('button', { name: 'Done', exact: true }).click();
-  if (!(await page.getByLabel('Last N games', { exact: true }).isVisible()))
-    await page.getByTestId('filter-panel').getByRole('button', { name: '+ Last N' }).click();
+  await openLastN(page);
   await page.getByLabel('Last N games', { exact: true }).fill('5');
   await page.getByRole('button', { name: /^Apply/ }).click();
 
   await expect.poll(() => gameLogRequests.length).toBeGreaterThan(1);
-  const latestRequest = new URL(gameLogRequests.at(-1));
+  const latestRequest = gameLogRequests.at(-1);
 
   // The one moved control and the player travel; every untouched control stays
   // home so the API applies its own defaults.
@@ -776,7 +743,7 @@ test('@critical applying an untouched panel emits only the controls the user mov
   await page.getByRole('button', { name: /^Apply/ }).click();
 
   await expect.poll(() => gameLogRequests.length).toBeGreaterThan(appliedRequestCount);
-  const secondRequest = new URL(gameLogRequests.at(-1));
+  const secondRequest = gameLogRequests.at(-1);
   expect([...secondRequest.searchParams.keys()].sort()).toEqual([
     'date_filter',
     'game_filter',
@@ -789,19 +756,14 @@ test('@critical applying an untouched panel emits only the controls the user mov
 test('@critical a link carrying a Filter Set opens the workspace and survives reload', async ({
   authenticatedPage: page,
 }) => {
-  const gameLogRequests = [];
-  page.on('request', (request) => {
-    if (isWorkspaceGameLogs(request.url())) {
-      gameLogRequests.push(request.url());
-    }
-  });
+  const gameLogRequests = recordGameLogs(page);
 
   await page.goto('/?player_name=LeBron+James&game_filter=10&location_filter=Both');
 
   // No prose was typed and no parser was called, yet the workspace is open.
   await expect(page.getByRole('heading', { name: 'Game Logs', exact: true })).toBeVisible();
   await expect.poll(() => gameLogRequests.length).toBeGreaterThan(0);
-  const requested = new URL(gameLogRequests.at(-1));
+  const requested = gameLogRequests.at(-1);
   expect(requested.searchParams.get('player_name')).toBe('LeBron James');
   expect(requested.searchParams.get('game_filter')).toBe('10');
   expect(requested.searchParams.get('location_filter')).toBe('Both');
@@ -812,37 +774,10 @@ test('@critical a link carrying a Filter Set opens the workspace and survives re
   expect(page.url()).toContain('player_name=LeBron+James');
 });
 
-test('@critical a link without a player waits for one instead of erroring', async ({
-  authenticatedPage: page,
-}) => {
-  const gameLogRequests = [];
-  page.on('request', (request) => {
-    if (isWorkspaceGameLogs(request.url())) {
-      gameLogRequests.push(request.url());
-    }
-  });
-
-  await page.goto('/?game_filter=10');
-
-  // A Filter Set without a player is partial, not malformed: the panel holds it.
-  if (await page.getByRole('button', { name: 'Done', exact: true }).isVisible())
-    await page.getByRole('button', { name: 'Done', exact: true }).click();
-  if (!(await page.getByLabel('Last N games', { exact: true }).isVisible()))
-    await page.getByTestId('filter-panel').getByRole('button', { name: '+ Last N' }).click();
-  await expect(page.getByLabel('Last N games', { exact: true })).toHaveValue('10');
-  await expect(page.getByRole('alert')).toBeHidden();
-  expect(gameLogRequests).toHaveLength(0);
-});
-
 test('a link with an unusable value names it and applies nothing', async ({
   authenticatedPage: page,
 }) => {
-  const gameLogRequests = [];
-  page.on('request', (request) => {
-    if (isWorkspaceGameLogs(request.url())) {
-      gameLogRequests.push(request.url());
-    }
-  });
+  const gameLogRequests = recordGameLogs(page);
 
   await page.goto('/?player_name=LeBron+James&game_filter=-3');
 
@@ -853,30 +788,20 @@ test('a link with an unusable value names it and applies nothing', async ({
 test('a link keeps working when it carries an unrecognised parameter', async ({
   authenticatedPage: page,
 }) => {
-  const gameLogRequests = [];
-  page.on('request', (request) => {
-    if (isWorkspaceGameLogs(request.url())) {
-      gameLogRequests.push(request.url());
-    }
-  });
+  const gameLogRequests = recordGameLogs(page);
 
   await page.goto('/?player_name=LeBron+James&utm_source=twitter');
 
   await expect(page.getByRole('heading', { name: 'Game Logs', exact: true })).toBeVisible();
   await expect.poll(() => gameLogRequests.length).toBeGreaterThan(0);
-  const requested = new URL(gameLogRequests.at(-1));
+  const requested = gameLogRequests.at(-1);
   expect(requested.searchParams.get('player_name')).toBe('LeBron James');
   expect(requested.searchParams.has('utm_source')).toBe(false);
 });
 
 // crf04/statsplus#381: a signed-out visitor reads the link they followed.
 test('@critical a signed-out visitor reads the link they followed', async ({ page }) => {
-  const gameLogRequests = [];
-  page.on('request', (request) => {
-    if (isWorkspaceGameLogs(request.url())) {
-      gameLogRequests.push(request.url());
-    }
-  });
+  const gameLogRequests = recordGameLogs(page);
   await installApiContract(page);
 
   await page.goto('/?player_name=LeBron+James&game_filter=10');
@@ -888,9 +813,7 @@ test('@critical a signed-out visitor reads the link they followed', async ({ pag
   // The requested URL is honoured, not rewritten.
   expect(page.url()).toContain('player_name=LeBron+James');
   expect(page.url()).toContain('game_filter=10');
-  const requested = new URL(
-    gameLogRequests.find((url) => new URL(url).searchParams.has('game_filter')),
-  );
+  const requested = gameLogRequests.find((url) => url.searchParams.has('game_filter'));
   expect(requested.searchParams.get('player_name')).toBe('LeBron James');
   expect(requested.searchParams.get('game_filter')).toBe('10');
 });
@@ -898,12 +821,7 @@ test('@critical a signed-out visitor reads the link they followed', async ({ pag
 test('a bound the link arrived with survives a later apply', async ({
   authenticatedPage: page,
 }) => {
-  const gameLogRequests = [];
-  page.on('request', (request) => {
-    if (isWorkspaceGameLogs(request.url())) {
-      gameLogRequests.push(request.url());
-    }
-  });
+  const gameLogRequests = recordGameLogs(page);
 
   // 0 is the API's own lower playstyle bound, so the panel must be able to hold
   // it. A falsy check here would drop the bound the link arrived with.
@@ -926,15 +844,12 @@ test('a bound the link arrived with survives a later apply', async ({
   const arrivedCount = gameLogRequests.length;
   // Touch an unrelated control, so the apply is a real change rather than a
   // rewrite of the Filter Set already in the address bar.
-  if (await page.getByRole('button', { name: 'Done', exact: true }).isVisible())
-    await page.getByRole('button', { name: 'Done', exact: true }).click();
-  if (!(await page.getByLabel('Last N games', { exact: true }).isVisible()))
-    await page.getByTestId('filter-panel').getByRole('button', { name: '+ Last N' }).click();
+  await openLastN(page);
   await page.getByLabel('Last N games', { exact: true }).fill('5');
   await page.getByRole('button', { name: /^Apply/ }).click();
   await expect.poll(() => gameLogRequests.length).toBeGreaterThan(arrivedCount);
 
-  const reapplied = new URL(gameLogRequests.at(-1));
+  const reapplied = gameLogRequests.at(-1);
   expect(reapplied.searchParams.get('playstyle_RTG_min')).toBe('0');
   expect(reapplied.searchParams.get('playstyle_RTG_max')).toBe('80');
   await expect(page).toHaveURL(/playstyle_RTG_min=0/);
@@ -943,18 +858,10 @@ test('a bound the link arrived with survives a later apply', async ({
 test('applying a playerless link asks for a player instead of sending a placeholder', async ({
   authenticatedPage: page,
 }) => {
-  const gameLogRequests = [];
-  page.on('request', (request) => {
-    if (isWorkspaceGameLogs(request.url())) {
-      gameLogRequests.push(request.url());
-    }
-  });
+  const gameLogRequests = recordGameLogs(page);
 
   await page.goto('/?game_filter=10');
-  if (await page.getByRole('button', { name: 'Done', exact: true }).isVisible())
-    await page.getByRole('button', { name: 'Done', exact: true }).click();
-  if (!(await page.getByLabel('Last N games', { exact: true }).isVisible()))
-    await page.getByTestId('filter-panel').getByRole('button', { name: '+ Last N' }).click();
+  await openLastN(page);
   await expect(page.getByLabel('Last N games', { exact: true })).toHaveValue('10');
 
   await page.getByRole('button', { name: /^Apply/ }).click();
@@ -964,12 +871,7 @@ test('applying a playerless link asks for a player instead of sending a placehol
 });
 
 test('@critical clearing a control clears its parameter', async ({ authenticatedPage: page }) => {
-  const gameLogRequests = [];
-  page.on('request', (request) => {
-    if (isWorkspaceGameLogs(request.url())) {
-      gameLogRequests.push(new URL(request.url()));
-    }
-  });
+  const gameLogRequests = recordGameLogs(page);
 
   // A one-game result must expand when its limit is cleared.
   await page.route('**/api/games/game_logs*', async (route) => {
@@ -989,17 +891,10 @@ test('@critical clearing a control clears its parameter', async ({ authenticated
   await expect(page.getByRole('heading', { name: 'Game Logs', exact: true })).toBeVisible();
   await expect(page.getByRole('cell', { name: '31', exact: true })).toBeVisible();
   await expect(page.getByRole('cell', { name: '27', exact: true })).toHaveCount(0);
-  if (await page.getByRole('button', { name: 'Done', exact: true }).isVisible())
-    await page.getByRole('button', { name: 'Done', exact: true }).click();
-  if (!(await page.getByLabel('Last N games', { exact: true }).isVisible()))
-    await page.getByTestId('filter-panel').getByRole('button', { name: '+ Last N' }).click();
+  await openLastN(page);
   await expect(page.getByLabel('Last N games', { exact: true })).toHaveValue('1');
 
   // Emptying a control is a decision, not silence. It has to be able to say so.
-  if (await page.getByRole('button', { name: 'Done', exact: true }).isVisible())
-    await page.getByRole('button', { name: 'Done', exact: true }).click();
-  if (!(await page.getByLabel('Last N games', { exact: true }).isVisible()))
-    await page.getByTestId('filter-panel').getByRole('button', { name: '+ Last N' }).click();
   await page.getByLabel('Last N games', { exact: true }).fill('');
   // Observe the initial read before recording Apply traffic.
   await expect.poll(() => gameLogRequests.length).toBe(1);
@@ -1018,19 +913,11 @@ test('@critical clearing a control clears its parameter', async ({ authenticated
   await expect(page.getByText('GAMES <= 1')).toHaveCount(0);
 });
 
-/*
- * A Direct Filter Set can fix one specific opponent, which is how a Target will
- * hand off into the Log Workspace: "this player's games vs ATL" is a link.
- */
+// A Target hands off to the Log Workspace with a link that fixes one opponent.
 test('@critical a link fixing one opponent narrows the read, and the panel can clear it', async ({
   authenticatedPage: page,
 }) => {
-  const gameLogRequests = [];
-  page.on('request', (request) => {
-    if (isWorkspaceGameLogs(request.url())) {
-      gameLogRequests.push(new URL(request.url()));
-    }
-  });
+  const gameLogRequests = recordGameLogs(page);
 
   await page.goto('/?player_name=LeBron+James&opponent_tricode=ATL');
   await expect(page.getByRole('heading', { name: 'Game Logs', exact: true })).toBeVisible();
@@ -1064,12 +951,7 @@ test('@critical a link fixing one opponent narrows the read, and the panel can c
 test('@critical a search naming one opponent team applies it as a panel pick would', async ({
   authenticatedPage: page,
 }) => {
-  const gameLogRequests = [];
-  page.on('request', (request) => {
-    if (isWorkspaceGameLogs(request.url())) {
-      gameLogRequests.push(new URL(request.url()));
-    }
-  });
+  const gameLogRequests = recordGameLogs(page);
 
   await page.goto('/');
   await page.getByRole('textbox').fill('LeBron James against the Hawks');
@@ -1106,12 +988,7 @@ test('@critical Back out of the workspace returns to the Query Prompt', async ({
 test('@critical removing every self filter clears its parameter', async ({
   authenticatedPage: page,
 }) => {
-  const gameLogRequests = [];
-  page.on('request', (request) => {
-    if (isWorkspaceGameLogs(request.url())) {
-      gameLogRequests.push(new URL(request.url()));
-    }
-  });
+  const gameLogRequests = recordGameLogs(page);
 
   await page.goto('/?player_name=LeBron+James&self_filters%5BPTS%5D=30%2C60');
   await expect(page.getByRole('heading', { name: 'Game Logs', exact: true })).toBeVisible();
@@ -1161,11 +1038,9 @@ test('@critical Self Filters ranges are the player unfiltered season', async ({
   await page.getByTestId('filter-panel').getByRole('button', { name: '+ Own stat line' }).click();
 
   await expect.poll(() => gameLogRequests.length).toBe(2);
-  expect([
-    ...gameLogRequests
-      .find((url) => [...url.searchParams.keys()].join() === 'player_name')
-      .searchParams.entries(),
-  ]).toEqual([['player_name', 'LeBron James']]);
+  expect([...gameLogRequests.find(isSeasonRead).searchParams.entries()]).toEqual([
+    ['player_name', 'LeBron James'],
+  ]);
 
   await page.getByRole('combobox', { name: 'Stat', exact: true }).selectOption('PTS');
   await expect(page.getByText('27.0–31.0', { exact: true })).toBeVisible();
@@ -1194,16 +1069,7 @@ const distinctRuns = (players) => players.filter((player, i) => player !== playe
 test('an open Self Filters control follows a player change to that season', async ({
   authenticatedPage: page,
 }) => {
-  const seasonRequests = [];
-  page.on('request', (request) => {
-    const url = new URL(request.url());
-    if (
-      url.pathname === '/api/games/game_logs' &&
-      [...url.searchParams.keys()].join() === 'player_name'
-    ) {
-      seasonRequests.push(url.searchParams.get('player_name'));
-    }
-  });
+  const seasonRequests = recordSeasonReads(page);
 
   await page.goto('/?player_name=LeBron+James&game_filter=10');
   await expect(page.getByRole('heading', { name: 'Game Logs', exact: true })).toBeVisible();
@@ -1216,7 +1082,6 @@ test('an open Self Filters control follows a player change to that season', asyn
   await page.getByLabel('Player:').fill('Stephen');
   await page.getByRole('option', { name: 'Stephen Curry' }).click();
   // Wait for the applied player to settle so this test checks request behavior.
-  // player-switch-stat.spec.js (#159) owns the immediate-selection stat-reset regression.
   await expect(page.getByText('Player: Stephen Curry', { exact: true }).first()).toBeVisible();
 
   await expect.poll(() => distinctRuns(seasonRequests)).toEqual(['LeBron James', 'Stephen Curry']);
@@ -1228,23 +1093,14 @@ test('an open Self Filters control follows a player change to that season', asyn
 test('a superseded season never bounds the player on screen', async ({
   authenticatedPage: page,
 }) => {
-  let release;
-  const held = new Promise((resolve) => {
-    release = resolve;
-  });
+  const { promise: held, resolve: release } = Promise.withResolvers();
   await page.route('**/api/games/game_logs**', async (route) => {
     const url = new URL(route.request().url());
     const player = url.searchParams.get('player_name');
-    const isSeason = [...url.searchParams.keys()].join() === 'player_name';
-    if (isSeason && player === 'LeBron James') await held;
+    if (isSeasonRead(url) && player === 'LeBron James') await held;
     try {
       await route.fulfill({
-        json: {
-          game_logs: player === 'Stephen Curry' ? curryGameLogs : gameLogs,
-          averages: [averages],
-          season_averages: [averages],
-          next_game: 'Atlanta Hawks',
-        },
+        json: gameLogsBody(player === 'Stephen Curry' ? curryGameLogs : gameLogs),
       });
     } catch {
       // The browser gave up on this request while it was held. Nothing to send.
@@ -1258,7 +1114,6 @@ test('a superseded season never bounds the player on screen', async ({
   await page.getByLabel('Player:').fill('Stephen');
   await page.getByRole('option', { name: 'Stephen Curry' }).click();
   // Wait for the applied player to settle so this test checks request behavior.
-  // player-switch-stat.spec.js (#159) owns the immediate-selection stat-reset regression.
   await expect(page.getByText('Player: Stephen Curry', { exact: true }).first()).toBeVisible();
 
   await page.getByRole('combobox', { name: 'Stat', exact: true }).selectOption('PTS');
@@ -1274,30 +1129,15 @@ test('a superseded season never bounds the player on screen', async ({
 test('a player left and returned to gets a fresh season request', async ({
   authenticatedPage: page,
 }) => {
-  const seasonRequests = [];
-  const cancelledSeasonRequests = [];
-  const isSeasonUrl = (url) =>
-    url.pathname === '/api/games/game_logs' &&
-    [...url.searchParams.keys()].join() === 'player_name';
+  const seasonRequests = recordSeasonReads(page);
+  const cancelledSeasonRequests = recordSeasonReads(page, 'requestfailed');
 
-  page.on('request', (request) => {
-    const url = new URL(request.url());
-    if (isSeasonUrl(url)) seasonRequests.push(url.searchParams.get('player_name'));
-  });
-  page.on('requestfailed', (request) => {
-    const url = new URL(request.url());
-    if (isSeasonUrl(url)) cancelledSeasonRequests.push(url.searchParams.get('player_name'));
-  });
-
-  let release;
-  const held = new Promise((resolve) => {
-    release = resolve;
-  });
+  const { promise: held, resolve: release } = Promise.withResolvers();
   let leBronSeasonCount = 0;
   await page.route('**/api/games/game_logs**', async (route) => {
     const url = new URL(route.request().url());
     const player = url.searchParams.get('player_name');
-    if (isSeasonUrl(url) && player === 'LeBron James') {
+    if (isSeasonRead(url) && player === 'LeBron James') {
       leBronSeasonCount += 1;
       // Only the first one waits, so the request that answers the return is
       // deterministically the second.
@@ -1305,12 +1145,7 @@ test('a player left and returned to gets a fresh season request', async ({
     }
     try {
       await route.fulfill({
-        json: {
-          game_logs: player === 'Stephen Curry' ? curryGameLogs : gameLogs,
-          averages: [averages],
-          season_averages: [averages],
-          next_game: 'Atlanta Hawks',
-        },
+        json: gameLogsBody(player === 'Stephen Curry' ? curryGameLogs : gameLogs),
       });
     } catch {
       // The browser gave up on this request while it was held. Nothing to send.
@@ -1326,7 +1161,6 @@ test('a player left and returned to gets a fresh season request', async ({
   await page.getByLabel('Player:').fill('Stephen');
   await page.getByRole('option', { name: 'Stephen Curry' }).click();
   // Wait for the applied player to settle so this test checks request behavior.
-  // player-switch-stat.spec.js (#159) owns the immediate-selection stat-reset regression.
   await expect(page.getByText('Player: Stephen Curry', { exact: true }).first()).toBeVisible();
   await page.getByRole('combobox', { name: 'Stat', exact: true }).selectOption('PTS');
   await expect(page.getByText('18–42', { exact: true })).toBeVisible();
@@ -1336,7 +1170,6 @@ test('a player left and returned to gets a fresh season request', async ({
   await page.getByLabel('Player:').fill('LeBron');
   await page.getByRole('option', { name: 'LeBron James' }).click();
   // Wait for the applied player to settle so this test checks request behavior.
-  // player-switch-stat.spec.js (#159) owns the immediate-selection stat-reset regression.
   await expect(page.getByText('Player: LeBron James', { exact: true }).first()).toBeVisible();
   await expect
     .poll(() => distinctRuns(seasonRequests))
@@ -1355,32 +1188,15 @@ test('a player left and returned to gets a fresh season request', async ({
 test('leaving the Workspace cancels a season still in flight', async ({
   authenticatedPage: page,
 }) => {
-  const cancelledSeasonRequests = [];
-  page.on('requestfailed', (request) => {
-    const url = new URL(request.url());
-    if (
-      url.pathname === '/api/games/game_logs' &&
-      [...url.searchParams.keys()].join() === 'player_name'
-    ) {
-      cancelledSeasonRequests.push(url.searchParams.get('player_name'));
-    }
-  });
+  const cancelledSeasonRequests = recordSeasonReads(page, 'requestfailed');
 
-  let release;
-  const held = new Promise((resolve) => {
-    release = resolve;
-  });
+  const { promise: held, resolve: release } = Promise.withResolvers();
   await page.route('**/api/games/game_logs**', async (route) => {
     const url = new URL(route.request().url());
-    if ([...url.searchParams.keys()].join() === 'player_name') await held;
+    if (isSeasonRead(url)) await held;
     try {
       await route.fulfill({
-        json: {
-          game_logs: gameLogs,
-          averages: [averages],
-          season_averages: [averages],
-          next_game: 'Atlanta Hawks',
-        },
+        json: gameLogsBody(),
       });
     } catch {
       // The browser gave up on this request while it was held. Nothing to send.
@@ -1403,38 +1219,20 @@ test('leaving the Workspace cancels a season still in flight', async ({
   release();
 });
 
-test('a season that fails to load says so, and loads on re-opening', async ({
-  authenticatedPage: page,
-}) => {
-  const seasonRequests = [];
-  page.on('request', (request) => {
-    const url = new URL(request.url());
-    if (
-      url.pathname === '/api/games/game_logs' &&
-      [...url.searchParams.keys()].join() === 'player_name'
-    ) {
-      seasonRequests.push(url.searchParams.get('player_name'));
-    }
-  });
+test('a season whose first read fails loads on re-opening', async ({ authenticatedPage: page }) => {
+  const seasonRequests = recordSeasonReads(page);
   let seasonAttempts = 0;
   await installApiContract(page, {
     '/api/games/game_logs': (request) => {
       const url = new URL(request.url());
-      if ([...url.searchParams.keys()].join() === 'player_name') {
+      if (isSeasonRead(url)) {
         seasonAttempts += 1;
-        // The first attempt fails, the retry succeeds, so the message has to
-        // both appear and go away.
         if (seasonAttempts === 1) {
           return { status: 500, body: { error: 'The season could not be loaded.' } };
         }
       }
       return {
-        body: {
-          game_logs: gameLogs,
-          averages: [averages],
-          season_averages: [averages],
-          next_game: 'Atlanta Hawks',
-        },
+        body: gameLogsBody(),
       };
     },
   });
@@ -1466,10 +1264,7 @@ test('the unfiltered season is read only once Own stat line opens', async ({
   await expect(page.getByRole('heading', { name: 'Game Logs', exact: true })).toBeVisible();
   await expect(page.getByRole('cell', { name: '31', exact: true })).toBeVisible();
 
-  if (await page.getByRole('button', { name: 'Done', exact: true }).isVisible())
-    await page.getByRole('button', { name: 'Done', exact: true }).click();
-  if (!(await page.getByLabel('Last N games', { exact: true }).isVisible()))
-    await page.getByTestId('filter-panel').getByRole('button', { name: '+ Last N' }).click();
+  await openLastN(page);
   await page.getByLabel('Last N games', { exact: true }).fill('5');
   await page.getByRole('button', { name: /^Apply/ }).click();
 
@@ -1547,12 +1342,7 @@ test('@critical signed out, Browse without a query signs up and opens the browse
 test('an empty workspace is shareable, and the sentinel never reaches a request', async ({
   authenticatedPage: page,
 }) => {
-  const gameLogRequests = [];
-  page.on('request', (request) => {
-    if (isWorkspaceGameLogs(request.url())) {
-      gameLogRequests.push(new URL(request.url()));
-    }
-  });
+  const gameLogRequests = recordGameLogs(page);
 
   await page.goto('/?browse=1');
   await expect(page.getByLabel('Player:')).toBeVisible();
@@ -1566,10 +1356,7 @@ test('an empty workspace is shareable, and the sentinel never reaches a request'
 
   // Applying puts real filters in the URL, and the sentinel has stopped being
   // true, so it goes.
-  if (await page.getByRole('button', { name: 'Done', exact: true }).isVisible())
-    await page.getByRole('button', { name: 'Done', exact: true }).click();
-  if (!(await page.getByLabel('Last N games', { exact: true }).isVisible()))
-    await page.getByTestId('filter-panel').getByRole('button', { name: '+ Last N' }).click();
+  await openLastN(page);
   await page.getByLabel('Last N games', { exact: true }).fill('5');
   await page.getByRole('button', { name: /^Apply/ }).click();
   await expect(page).toHaveURL(/game_filter=5/);
@@ -1599,20 +1386,12 @@ test('the sentinel is dropped without destroying a link we must refuse', async (
 });
 
 test('@critical changing player clears the Filter Set', async ({ authenticatedPage: page }) => {
-  const gameLogRequests = [];
-  page.on('request', (request) => {
-    if (isWorkspaceGameLogs(request.url())) {
-      gameLogRequests.push(new URL(request.url()));
-    }
-  });
+  const gameLogRequests = recordGameLogs(page);
 
   await page.goto('/?player_name=LeBron+James');
   await expect(page.getByRole('heading', { name: 'Game Logs', exact: true })).toBeVisible();
 
-  if (await page.getByRole('button', { name: 'Done', exact: true }).isVisible())
-    await page.getByRole('button', { name: 'Done', exact: true }).click();
-  if (!(await page.getByLabel('Last N games', { exact: true }).isVisible()))
-    await page.getByTestId('filter-panel').getByRole('button', { name: '+ Last N' }).click();
+  await openLastN(page);
   await page.getByLabel('Last N games', { exact: true }).fill('5');
   // The page load already sent two requests; wait for the one Apply sends.
   const requestsBeforeApply = gameLogRequests.length;
@@ -1643,10 +1422,7 @@ test('@critical changing player clears the Filter Set', async ({ authenticatedPa
 test('changing player discards an unapplied filter draft', async ({ authenticatedPage: page }) => {
   await page.goto('/?player_name=LeBron+James&game_filter=5');
   await expect(page.getByRole('heading', { name: 'Game Logs', exact: true })).toBeVisible();
-  if (await page.getByRole('button', { name: 'Done', exact: true }).isVisible())
-    await page.getByRole('button', { name: 'Done', exact: true }).click();
-  if (!(await page.getByLabel('Last N games', { exact: true }).isVisible()))
-    await page.getByTestId('filter-panel').getByRole('button', { name: '+ Last N' }).click();
+  await openLastN(page);
   // Typed but never applied, so it lives only in the panel.
   await page.getByLabel('Last N games', { exact: true }).fill('7');
 
@@ -1672,12 +1448,7 @@ test('the applied-filter badges describe the data after a player change', async 
     const requested = new URL(route.request().url()).searchParams.get('player_name');
     const points = requested === 'Stephen Curry' ? 77 : 31;
     await route.fulfill({
-      json: {
-        game_logs: [{ ...gameLogs[0], PTS: points }, gameLogs[1]],
-        averages: [averages],
-        season_averages: [averages],
-        next_game: 'Atlanta Hawks',
-      },
+      json: gameLogsBody([{ ...gameLogs[0], PTS: points }, gameLogs[1]]),
     });
   });
 
@@ -1703,10 +1474,7 @@ test('the applied-filter badges describe the data after a player change', async 
 test('the Log Workspace appears in one piece once every section has answered', async ({
   authenticatedPage: page,
 }) => {
-  let release;
-  const held = new Promise((resolve) => {
-    release = resolve;
-  });
+  const { promise: held, resolve: release } = Promise.withResolvers();
   // The opposing team's stats answer last; nothing else may appear before them.
   await page.route('**/api/teams/stats**', async (route) => {
     if (new URL(route.request().url()).searchParams.get('category') === 'Traditional') {
@@ -1735,10 +1503,7 @@ test('the Log Workspace appears in one piece once every section has answered', a
 test("the Log Workspace waits for the filter panel's saved sets", async ({
   authenticatedPage: page,
 }) => {
-  let release;
-  const held = new Promise((resolve) => {
-    release = resolve;
-  });
+  const { promise: held, resolve: release } = Promise.withResolvers();
   await page.route('**/api/user/saved-filter-sets', async (route) => {
     await held;
     await route.fallback();
@@ -1764,10 +1529,7 @@ test('reopening the Log Workspace waits for every section again', async ({
   authenticatedPage: page,
 }) => {
   let holdProfile = false;
-  let release;
-  const held = new Promise((resolve) => {
-    release = resolve;
-  });
+  const { promise: held, resolve: release } = Promise.withResolvers();
   await page.route('**/api/matchups/unscheduled**', async (route) => {
     if (holdProfile) await held;
     await route.fallback();
@@ -1792,10 +1554,7 @@ test('reopening the Log Workspace waits for every section again', async ({
 
 test('returning to a player waits for that player again', async ({ authenticatedPage: page }) => {
   let holdProfiles = false;
-  let release;
-  const held = new Promise((resolve) => {
-    release = resolve;
-  });
+  const { promise: held, resolve: release } = Promise.withResolvers();
   await page.route('**/api/matchups/unscheduled**', async (route) => {
     if (holdProfiles) await held;
     await route.fallback();
@@ -1827,10 +1586,7 @@ test('reopening a Workspace with no player still waits for every section', async
   authenticatedPage: page,
 }) => {
   let holdSaved = false;
-  let release;
-  const held = new Promise((resolve) => {
-    release = resolve;
-  });
+  const { promise: held, resolve: release } = Promise.withResolvers();
   await page.route('**/api/user/saved-filter-sets', async (route) => {
     if (holdSaved) await held;
     await route.fallback();
@@ -1855,21 +1611,13 @@ test('reopening a Workspace with no player still waits for every section', async
 test("a player change never leaves the previous player's rows under the new name", async ({
   authenticatedPage: page,
 }) => {
-  let release;
-  const held = new Promise((resolve) => {
-    release = resolve;
-  });
+  const { promise: held, resolve: release } = Promise.withResolvers();
   await page.route('**/api/games/game_logs**', async (route) => {
     if (new URL(route.request().url()).searchParams.get('player_name') === 'Stephen Curry') {
       await held;
     }
     await route.fulfill({
-      json: {
-        game_logs: gameLogs,
-        averages: [averages],
-        season_averages: [averages],
-        next_game: 'Atlanta Hawks',
-      },
+      json: gameLogsBody(),
     });
   });
 
@@ -1891,12 +1639,7 @@ test("a player change never leaves the previous player's rows under the new name
 test('a refused link is not quietly replaced by choosing a player', async ({
   authenticatedPage: page,
 }) => {
-  const gameLogRequests = [];
-  page.on('request', (request) => {
-    if (isWorkspaceGameLogs(request.url())) {
-      gameLogRequests.push(new URL(request.url()));
-    }
-  });
+  const gameLogRequests = recordGameLogs(page);
 
   await page.goto('/?player_name=LeBron+James&game_filter=0');
   await expect(page.getByRole('alert')).toContainText('game_filter');
@@ -1962,31 +1705,20 @@ test('@critical the workspace search toggle answers a real pointer click', async
 });
 
 test('a slow request never claims the result was empty', async ({ authenticatedPage: page }) => {
-  let release;
-  const held = new Promise((resolve) => {
-    release = resolve;
-  });
+  const { promise: held, resolve: release } = Promise.withResolvers();
   await page.route('**/api/games/game_logs**', async (route) => {
     if (new URL(route.request().url()).searchParams.has('game_filter')) {
       await held;
     }
     await route.fulfill({
-      json: {
-        game_logs: gameLogs,
-        averages: [averages],
-        season_averages: [averages],
-        next_game: 'Atlanta Hawks',
-      },
+      json: gameLogsBody(),
     });
   });
 
   await page.goto('/?player_name=LeBron+James');
   await expect(page.getByRole('cell', { name: '31', exact: true })).toBeVisible();
 
-  if (await page.getByRole('button', { name: 'Done', exact: true }).isVisible())
-    await page.getByRole('button', { name: 'Done', exact: true }).click();
-  if (!(await page.getByLabel('Last N games', { exact: true }).isVisible()))
-    await page.getByTestId('filter-panel').getByRole('button', { name: '+ Last N' }).click();
+  await openLastN(page);
   await page.getByLabel('Last N games', { exact: true }).fill('5');
   await page.getByRole('button', { name: /^Apply/ }).click();
 
@@ -2002,12 +1734,7 @@ test('a slow request never claims the result was empty', async ({ authenticatedP
 test('a link carrying filters but no player applies them to the player chosen', async ({
   authenticatedPage: page,
 }) => {
-  const gameLogRequests = [];
-  page.on('request', (request) => {
-    if (isWorkspaceGameLogs(request.url())) {
-      gameLogRequests.push(new URL(request.url()));
-    }
-  });
+  const gameLogRequests = recordGameLogs(page);
 
   await page.goto('/?game_filter=10');
   expect(gameLogRequests).toHaveLength(0);

@@ -43,15 +43,10 @@ Copy these into the build branch:
 ```bash
 # The real build (local dev server, E2E auth, routes from the fixture)
 npx playwright test filter-panel-parity --project=chromium
-
-# The reference itself
-PARITY_TARGET=prototype E2E_BASE_URL=<deployment above> \
-  npx playwright test filter-panel-parity --project=chromium
 ```
 
 The baselines are `chromium-darwin` and `chromium-linux`, regenerated from the
-build (`--update-snapshots`) when the panel's design changes on purpose. The
-second command records the original reference capture.
+build (`--update-snapshots`) when the panel's design changes on purpose.
 
 ## Proof the check is sensitive (2026-09-30)
 

@@ -4,10 +4,18 @@
 // waitlisted account reads the link as it is. Share tags the link it copies.
 import type { Screen } from 'e2e';
 import { expect } from 'e2e';
-import { RATE_LIMITED, averages, gameLogs, waitlistedResponse } from '../fixtures/courtai.js';
+import {
+  RATE_LIMITED,
+  averages,
+  gameLogs,
+  unpublishedSeasons,
+  waitlistedResponse,
+} from '../fixtures/courtai.js';
 import {
   freezeClock,
+  lastOneGame,
   overflowsHorizontally,
+  setLastNGames,
   signedInTest,
   signedOutTest,
   waitlistedTest,
@@ -19,27 +27,6 @@ const BEARER = 'Bearer courtai-e2e-token';
 const SIGNED_OUT_NOTICE = "You're viewing a shared link. Sign up free to change it or save it.";
 const WAITLISTED_NOTICE = 'Changing or saving it opens once your account is off the waitlist.';
 const QUERY = 'LeBron James last 10 games';
-
-// `game_filter=1` keeps only the first logged game (31 points); without it
-// both games show (31 and 27).
-const lastOneGame = (request: { url(): string }) => ({
-  game_logs:
-    new URL(request.url()).searchParams.get('game_filter') === '1'
-      ? gameLogs.slice(0, 1)
-      : gameLogs,
-  averages: [averages],
-  season_averages: [averages],
-  season_game_count: gameLogs.length,
-});
-
-const setLastNGames = async (screen: Screen, games: string) => {
-  const panel = screen.getByTestId('filter-panel');
-  const field = screen.getByLabel('Last N games');
-  if (!(await field.isVisible()))
-    await panel.getByRole('button', '+ Last N games most recent only').tap();
-  await field.fill(games);
-  await screen.getByRole('button', { name: /^Apply/ }).tap();
-};
 
 // Opens every posted line's odds table.
 const openOddsTables = async (screen: Screen) => {
@@ -78,20 +65,18 @@ const UNPRICED_TEXTS = ['DABBLE', 'UNDERDOG', 'DRAFTKINGS', 'FANDUEL', 'BETRIVER
 // On 2026-10-27 the backend offers 2026-27 ahead of its cutover beside the
 // Published 2025-26, so an admitted account reads 2026-27 by default.
 const SEASON_DAY = '2026-10-27T16:00:00Z';
-const serving = (season: string) => ({ served_season: season, state: 'serving' });
-const seasonChoices = {
-  seasons: ['2025-26'],
-  default_season: '2025-26',
-  choices: [
-    {
-      season: '2026-27',
-      mode: 'unpublished',
-      families: { game_logs: serving('2026-27') },
-      team_games: { min: 2, max: 4 },
-    },
-    { season: '2025-26', mode: 'published', families: { game_logs: serving('2025-26') } },
-  ],
-};
+// Share falls back to copying; what it copies is kept in sessionStorage.
+const recordCopies = (browser: Browser) =>
+  browser.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { value: undefined });
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async (text: string) => {
+          window.sessionStorage.setItem('share:clipboard', text);
+        },
+      },
+    });
+  });
 
 // The lines of the shared-link notice's text that the floating search toggle
 // covers; a readable notice has none.
@@ -280,17 +265,8 @@ signedInTest(
   { tags: ['critical'] },
   async ({ app, screen, browser, api }) => {
     await freezeClock(browser, SEASON_DAY);
-    await api.override({ '/api/games/seasons': { body: seasonChoices } });
-    await browser.addInitScript(() => {
-      Object.defineProperty(navigator, 'share', { value: undefined });
-      Object.defineProperty(navigator, 'clipboard', {
-        value: {
-          writeText: async (text: string) => {
-            window.sessionStorage.setItem('share:clipboard', text);
-          },
-        },
-      });
-    });
+    await api.override({ '/api/games/seasons': { body: unpublishedSeasons() } });
+    await recordCopies(browser);
     await app.open('/?player_name=LeBron+James&game_filter=10');
     // 2026-27 holds one game for him, 44 points.
     await expect(screen.getByRole('cell', '44')).toBeVisible();
@@ -332,19 +308,10 @@ signedInTest(
     await api.override({
       '/api/games/seasons': async () => {
         await pending;
-        return seasonChoices;
+        return unpublishedSeasons();
       },
     });
-    await browser.addInitScript(() => {
-      Object.defineProperty(navigator, 'share', { value: undefined });
-      Object.defineProperty(navigator, 'clipboard', {
-        value: {
-          writeText: async (text: string) => {
-            window.sessionStorage.setItem('share:clipboard', text);
-          },
-        },
-      });
-    });
+    await recordCopies(browser);
     await app.open('/?player_name=LeBron+James');
     try {
       await expect.poll(() => api.sent('/api/games/seasons').length).toBe(1);

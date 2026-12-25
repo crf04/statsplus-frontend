@@ -3,10 +3,7 @@ import { BLOCK_REPORT_ID, expect, test } from '../fixtures/courtai';
 test('the publish dialog stays open through fast Escapes and shows a failed publish', async ({
   authenticatedPage: page,
 }) => {
-  let release;
-  const held = new Promise((resolve) => {
-    release = resolve;
-  });
+  const { promise: held, resolve: release } = Promise.withResolvers();
   let posts = 0;
   await page.route('**/api/user/reports', async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();

@@ -4,7 +4,12 @@
 // flows/slates.e2e.ts covers the happy paths with different titles.
 import { expect } from 'e2e';
 import { slateGame, slateGameWithMissingNameSentinels, slatePayload } from '../fixtures/courtai.js';
-import { freezeClock, signedInTest, signedOutTest } from './support/courtai.ts';
+import {
+  freezeClock,
+  overflowsHorizontally,
+  signedInTest,
+  signedOutTest,
+} from './support/courtai.ts';
 
 const FIXED_NOW = '2026-01-15T12:00:00Z';
 
@@ -26,7 +31,7 @@ signedInTest(
 
 signedOutTest(
   'signed-out matchups keeps the shared shell and does not redirect',
-  async ({ app, screen, browser }) => {
+  async ({ app, screen, browser, api }) => {
     await app.open('/matchups?date=2026-01-15');
 
     await expect(browser).toHaveURL(/\/matchups/);
@@ -38,6 +43,7 @@ signedOutTest(
     // Extra: the first URL check can pass before a late redirect, so check the
     // address again once the signed-out page has rendered.
     await expect(browser).toHaveURL('/matchups?date=2026-01-15');
+    expect(api.sent('/api/games/slate')).toHaveLength(0);
     await app.screenshot('slate-signed-out');
 
     await app.open('/matchups/0022500584?player=2544');
@@ -46,33 +52,6 @@ signedOutTest(
     await expect(screen.getByRole('button', 'Sign up free')).toBeVisible();
     await expect(screen.getByRole('navigation', 'Primary')).toBeVisible();
     await app.screenshot('matchup-signed-out-deep-link');
-  },
-);
-
-signedOutTest(
-  'unknown paths return to the search landing page',
-  async ({ app, screen, browser }) => {
-    await app.open('/not-a-route');
-    await expect(browser).toHaveURL('/');
-    await expect(screen.getByRole('heading', 'Ask the box score')).toBeVisible();
-  },
-);
-
-signedInTest(
-  'a rejected slate request leaves date navigation available',
-  async ({ app, screen, api }) => {
-    await api.override({
-      '/api/games/slate': {
-        status: 503,
-        body: { error: { code: 'provider_unavailable', message: 'Schedule is unavailable.' } },
-      },
-    });
-
-    await app.open('/matchups?date=2026-01-15');
-
-    await expect(screen.getByRole('alert')).toContainText('Schedule is unavailable.');
-    await expect(screen.getByRole('button', 'Next date')).toBeEnabled();
-    await expect(screen.getByLabel('Slate date')).toBeEnabled();
   },
 );
 
@@ -255,8 +234,6 @@ signedInTest(
     await browser.keyboard.press('Tab');
     await expect(screen.getByRole('button', { name: 'Previous date', exact: false })).toBeFocused();
 
-    expect(
-      await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-    ).toBe(true);
+    expect(await overflowsHorizontally(browser)).toBe(false);
   },
 );

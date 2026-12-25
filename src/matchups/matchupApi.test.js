@@ -3261,6 +3261,33 @@ describe('statsplus#395: last five games and season averages on a player row', (
 });
 
 test.each(OPTIONAL_TRADITIONAL_ROWS)(
+  'decodes both windows of Traditional row %s',
+  (key, markets) => {
+    const candidate = withOptionalTraditionalRow(key, markets, 'last_15', 'season');
+    candidate.league.defense_sheet.traditional[0].last_15 = {
+      average_allowed_per_48: 21,
+      sigma: 2,
+    };
+    candidate.teams[0].defense_sheet.traditional[0].last_15 = {
+      allowed_per_48: 20,
+      percent_vs_league_average: -5,
+      sigma_deviation: -0.5,
+      rank: 9,
+    };
+    expect(decodeMatchup(candidate).teams[0].defenseSheet.traditional).toEqual([
+      {
+        key,
+        sliceKey: key,
+        label: key,
+        markets,
+        season: { allowedPer48: 45, percentVsLeagueAverage: -8, sigmaDeviation: -1.2, rank: 4 },
+        last15: { allowedPer48: 20, percentVsLeagueAverage: -5, sigmaDeviation: -0.5, rank: 9 },
+      },
+    ]);
+  },
+);
+
+test.each(OPTIONAL_TRADITIONAL_ROWS)(
   'rejects Traditional row %s with another market',
   (key, markets) => {
     const extra = withOptionalTraditionalRow(key, [...markets, 'REB'], 'last_15', 'season');

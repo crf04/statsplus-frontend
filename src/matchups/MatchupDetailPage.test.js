@@ -864,6 +864,10 @@ test('sorts a player with no season scoring last and explains zero-component off
   renderMatchup('/matchups/game-1?player=2544');
   await screen.findByRole('article', { name: 'LeBron James player' });
   expect(railNames()).toEqual(['Austin Reaves', 'LeBron James']);
+  // His posted line still shows, with no season average beside it.
+  const row = screen.getByRole('article', { name: 'LeBron James player' });
+  expect(row.querySelector('.rail-row-value b')).toHaveTextContent('27.5');
+  expect(row).not.toHaveTextContent('avg');
   await userEvent.click(screen.getByRole('button', { name: 'L15' }));
   expect(screen.getByText('No score components were computable for FGA in Last 15.')).toBeVisible();
 });
@@ -1747,11 +1751,14 @@ test('AC1: the live header calls a prizepicks line stale once it is older than 9
   expect(within(summary).getByText('Lines last read 2h ago.')).toHaveClass('matchup-warning');
 });
 
-test('AC2: the note on a disabled window is its title, not text on the page', async () => {
+test('AC2: provenance, the instruction and the disabled window’s note are not on the page', async () => {
   fetchMatchup.mockResolvedValueOnce(fetched(historicalMatchup()));
   renderMatchup();
 
   await screen.findByRole('heading', { name: 'What BOS allows' });
+  expect(document.body).not.toHaveTextContent(
+    /provenance|completed-season context|tap a player|No pregame injury snapshot/i,
+  );
   const last15 = screen.getByRole('button', { name: 'L15' });
   expect(last15).toBeDisabled();
   expect(last15).toHaveAttribute('title', 'No point-in-time snapshot was captured for this game.');

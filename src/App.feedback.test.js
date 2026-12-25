@@ -121,27 +121,20 @@ describe('sending', () => {
     expect(screen.getByRole('status')).toHaveTextContent(SENT);
   });
 
-  test('the injected Sentry release is the version when the build has no commit', async () => {
-    globalThis.SENTRY_RELEASE = { id: 'courtai@9.9.9' };
+  test.each([
+    ['the build commit', 'c703b57', undefined, 'c703b57'],
+    ['the Sentry release without a commit', '', { id: 'courtai@9.9.9' }, 'courtai@9.9.9'],
+    ['the commit before the release', 'c703b57', { id: 'courtai@9.9.9' }, 'c703b57'],
+  ])('the app version is %s', async (_name, commit, release, version) => {
+    config.APP_COMMIT = commit;
+    globalThis.SENTRY_RELEASE = release;
     signIn();
     render(<App />);
     await openFromHeader();
     await userEvent.type(messageBox(), 'Hello');
     await userEvent.click(sendButton());
     await waitFor(() => expect(apiClient.post).toHaveBeenCalled());
-    expect(postedBody().app_version).toBe('courtai@9.9.9');
-  });
-
-  test('the commit comes before the Sentry release', async () => {
-    globalThis.SENTRY_RELEASE = { id: 'courtai@9.9.9' };
-    config.APP_COMMIT = 'c703b57';
-    signIn();
-    render(<App />);
-    await openFromHeader();
-    await userEvent.type(messageBox(), 'Hello');
-    await userEvent.click(sendButton());
-    await waitFor(() => expect(apiClient.post).toHaveBeenCalled());
-    expect(postedBody().app_version).toBe('c703b57');
+    expect(postedBody().app_version).toBe(version);
   });
 
   test('unticking the email box sends reply_ok false', async () => {
@@ -214,23 +207,30 @@ describe('focus after closing', () => {
     [
       'the close button',
       () => userEvent.click(screen.getByRole('button', { name: 'Close feedback' })),
+      0,
     ],
-    ['Escape', () => userEvent.keyboard('{Escape}')],
-    ['a click outside', () => userEvent.click(screen.getByRole('navigation', { name: 'Primary' }))],
+    ['Escape', () => userEvent.keyboard('{Escape}'), 0],
+    [
+      'a click outside',
+      () => userEvent.click(screen.getByRole('navigation', { name: 'Primary' })),
+      0,
+    ],
     [
       'a successful send',
       async () => {
         await userEvent.type(messageBox(), 'Hello');
         await userEvent.click(sendButton());
       },
+      1,
     ],
-  ])('returns to the header button after %s', async (_name, close) => {
+  ])('returns to the header button after %s', async (_name, close, sent) => {
     signIn();
     render(<App />);
     await openFromHeader();
     await close();
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await waitFor(() => expect(screen.getByRole('button', { name: 'Feedback' })).toHaveFocus());
+    expect(apiClient.post).toHaveBeenCalledTimes(sent);
   });
 
   test('returns to the Report this link that opened it', async () => {

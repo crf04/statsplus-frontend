@@ -278,15 +278,18 @@ describe('filterSetFromSearchParams', () => {
     expect(filters['self_filters[FG_PCT]']).toBe('0.4,0.6');
   });
 
-  test('rejects the same player named present and absent under either spelling', () => {
-    // The API resolves names by fuzzy match, so casing and spacing collapse to
-    // the same player and the table comes back silently empty.
-    const { invalid } = decode(
-      'player_name=X&players_on%5B%5D=LeBron+James&players_off%5B%5D=lebron++james',
-    );
+  test.each(['LeBron+James', 'lebron++james'])(
+    'rejects a player named both present and absent, as %s',
+    (absent) => {
+      // The API resolves names by fuzzy match, so casing and spacing collapse to
+      // the same player and the table comes back silently empty.
+      const { invalid } = decode(
+        `player_name=X&players_on%5B%5D=LeBron+James&players_off%5B%5D=${absent}`,
+      );
 
-    expect(invalid).toEqual(['players_off[]']);
-  });
+      expect(invalid).toEqual(['players_off[]']);
+    },
+  );
 });
 
 describe('filterSetToSearchParams', () => {

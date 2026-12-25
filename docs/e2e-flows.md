@@ -12,7 +12,7 @@ Requires Node 22.22.3+ on Node 22, or Node 24.8+. CI pins 22.22.3.
 
 ```sh
 nvm install               # reads .nvmrc; then nvm use in later shells
-npm ci
+python3 scripts/bootstrap.py
 npx playwright install chromium
 npx e2e-web install chromium
 npx e2e list               # load config and discover test/target pairs

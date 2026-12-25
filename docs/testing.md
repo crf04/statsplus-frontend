@@ -24,7 +24,7 @@ See [the e2e flow map](e2e-flows.md) for setup, subscription login, replay, rout
 
 ## Commands
 
-Install the browser once after `npm ci`:
+Install the browser once after `python3 scripts/bootstrap.py`:
 
 ```bash
 npx playwright install chromium

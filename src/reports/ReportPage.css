@@ -858,6 +858,7 @@
   gap: 6px;
 }
 
+.report-build-small,
 .report-edit-item-toggle,
 .report-edit-card-actions button {
   min-height: 34px;
@@ -878,17 +879,20 @@
   font-size: 15px;
 }
 
+.report-build-small:hover:not(:disabled),
 .report-edit-item-toggle:hover,
 .report-edit-card-actions button:hover:not(:disabled) {
   border-color: var(--ct-gold);
   color: var(--ct-gold);
 }
 
+.report-build-small:disabled,
 .report-edit-card-actions button:disabled {
   opacity: 0.35;
   cursor: default;
 }
 
+.report-build-small:focus-visible,
 .report-edit-item-toggle:focus-visible,
 .report-edit-card-actions button:focus-visible {
   outline: 2px solid var(--ct-gold);
@@ -952,6 +956,7 @@
     grid-column: 2;
   }
 
+  .report-build-small,
   .report-edit-item-toggle,
   .report-edit-card-actions button {
     min-height: 40px;

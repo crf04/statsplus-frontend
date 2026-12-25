@@ -197,17 +197,10 @@
 }
 .target-game-rows > button {
   margin-top: 6px;
-  border: 1px dashed var(--ct-line-strong);
-  border-radius: var(--ct-radius-ctl);
-  padding: 4px 10px;
-  background: transparent;
-  color: var(--ct-dim);
-  font: 0.68rem var(--ct-mono);
 }
 @media (max-width: 819px) {
   .target-game-rows li {
     grid-template-columns: 10px 48px minmax(0, 1fr) 48px;
-    gap: 12px;
   }
   .target-game-line {
     grid-column: 3;
@@ -215,9 +208,6 @@
   .target-game-margin {
     grid-column: 4;
     grid-row: auto;
-  }
-  .target-game-rest {
-    grid-column: 3 / -1;
   }
   .target-game-rows li > i {
     width: 8px;
@@ -229,6 +219,7 @@
   display: inline-flex;
   align-items: center;
 }
+.target-game-rows > button,
 .target-stat-picker > button {
   border: 1px dashed var(--ct-line-strong);
   border-radius: var(--ct-radius-ctl);

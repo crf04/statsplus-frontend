@@ -7,18 +7,7 @@
 
 /* Every control on the page answers the keyboard the way the slate and the
    matchup do, so a reader tabbing through can always see where they are. */
-.targets-page button:focus-visible,
-.targets-page a:focus-visible,
-.targets-page select:focus-visible,
-.targets-page input:focus-visible,
-.target-capture button:focus-visible,
-.target-capture a:focus-visible,
-.target-capture select:focus-visible,
-.target-capture input:focus-visible,
-.target-new-modal button:focus-visible,
-.target-new-modal a:focus-visible,
-.target-new-modal select:focus-visible,
-.target-new-modal input:focus-visible {
+:is(.targets-page, .target-capture, .target-new-modal) :is(button, a, select, input):focus-visible {
   outline: 2px solid var(--ct-gold);
   outline-offset: 2px;
 }
@@ -230,7 +219,8 @@
 
 /* The capture dialog carries its own surface. The Log Workspace's dark card is
    loaded with the workspace, and capture opens from the Matchup. */
-.target-capture {
+.target-capture,
+.target-new-modal {
   border: 1px solid var(--ct-line-strong);
   border-radius: var(--ct-radius-card);
   background: var(--ct-surface);
@@ -238,12 +228,11 @@
   text-align: left;
 }
 
-.target-capture .modal-header,
-.target-capture .modal-body {
+:is(.target-capture, .target-new-modal) :is(.modal-header, .modal-body) {
   border-color: var(--ct-line);
 }
 
-.target-capture .target-form {
+:is(.target-capture, .target-new-modal) .target-form {
   border: 0;
   padding: 0;
   background: transparent;
@@ -264,25 +253,6 @@
 
 .target-new-dialog {
   max-width: min(760px, calc(100vw - 1rem));
-}
-
-.target-new-modal {
-  border: 1px solid var(--ct-line-strong);
-  border-radius: var(--ct-radius-card);
-  background: var(--ct-surface);
-  color: var(--ct-text);
-  text-align: left;
-}
-
-.target-new-modal .modal-header,
-.target-new-modal .modal-body {
-  border-color: var(--ct-line);
-}
-
-.target-new-modal .target-form {
-  border: 0;
-  padding: 0;
-  background: transparent;
 }
 
 @media (max-width: 480px) {
@@ -342,7 +312,6 @@
 
 .target-card:hover {
   border-color: var(--ct-gold);
-  color: var(--ct-text);
 }
 
 /* The opponent, and what today makes of the Target, on one line. */
@@ -392,14 +361,10 @@
 
 .target-card-go {
   justify-self: end;
-  color: var(--ct-dim);
-  font-family: var(--ct-mono);
-  font-size: 0.64rem;
-  letter-spacing: 0.06em;
-}
-
-.target-card:hover .target-card-go {
   color: var(--ct-gold);
+  font-family: var(--ct-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
 }
 
 /* --- one Target --- */
@@ -605,13 +570,9 @@
 
 /* The collection keeps the criteria and season record together. */
 .targets-page > .slate-heading {
-  display: flex;
-  justify-content: space-between;
   align-items: center;
   gap: 16px;
-}
-.targets-active {
-  margin: 0;
+  margin-bottom: 16px;
 }
 .target-grid > li {
   min-width: 0;
@@ -663,14 +624,8 @@
   padding-bottom: 10px;
   border-bottom: 1px solid var(--ct-line);
 }
-.target-card .target-card-go {
-  color: var(--ct-gold);
-  font-size: 0.7rem;
-}
-.targets-page > .slate-heading {
-  margin-bottom: 16px;
-}
 .targets-active {
+  margin: 0;
   color: var(--ct-text);
   font: 600 1.3rem var(--ct-display);
   letter-spacing: 0.015em;

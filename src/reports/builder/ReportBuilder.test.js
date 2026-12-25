@@ -98,7 +98,13 @@ const openBuilder = async () => {
   return view;
 };
 
-const add = (type) => fireEvent.click(screen.getByRole('button', { name: `Add ${type}` }));
+// Searched inside its toolbar: jsdom walks the whole page to find each control's
+// label, so a page-wide search of a 120-block report takes seconds.
+const addButton = (type) =>
+  within(screen.getByRole('group', { name: 'Add a block' })).getByRole('button', {
+    name: `Add ${type}`,
+  });
+const add = (type) => fireEvent.click(addButton(type));
 const blocks = () => screen.queryAllByRole('region', { name: /^Block \d+: / });
 const blockNames = () => blocks().map((block) => block.getAttribute('aria-label'));
 const block = (place) => blocks()[place - 1];
@@ -356,7 +362,7 @@ test('a report holds at most 120 blocks', async () => {
   await openBuilder();
   add('heading');
   expect(document.querySelectorAll('[data-block]')).toHaveLength(120);
-  expect(screen.getByRole('button', { name: 'Add paragraph' })).toBeDisabled();
+  expect(addButton('paragraph')).toBeDisabled();
   expect(screen.getByText('A report holds at most 120 blocks.')).toBeInTheDocument();
 });
 

@@ -9,16 +9,6 @@
   text-align: left;
 }
 
-.fp h2 {
-  margin: 0;
-  font-family: var(--ct-display);
-  font-size: 22px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--ct-text);
-}
-
 /* ---- shared controls -------------------------------------------------- */
 
 .fp-input,
@@ -319,11 +309,6 @@
   text-transform: uppercase;
   color: var(--ct-dim);
 }
-.fp-b h2 {
-  font-size: 26px;
-  margin: 2px 0 12px;
-  line-height: 1.05;
-}
 .fpb-rules {
   list-style: none;
   margin: 0 0 18px;
@@ -374,7 +359,6 @@
   color: var(--ct-dim);
 }
 .fpb-addlabel {
-  margin: 0 0 8px;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.14em;
@@ -384,9 +368,6 @@
 .fpb-add {
   display: grid;
   gap: 4px;
-}
-.fpb-add .fpb-addlabel {
-  margin: 0;
 }
 .fpb-addgroup-title {
   margin: 0 0 2px;
@@ -620,7 +601,7 @@
     flex: 1;
     overflow-y: auto;
     margin: 0 -18px;
-    padding: 0 18px;
+    padding: 0 18px 14px;
     scrollbar-width: thin;
     scrollbar-color: var(--ct-overlay-bg-16) transparent;
   }
@@ -629,9 +610,6 @@
     margin-top: 0;
     padding-top: 14px;
     border-top: 1px solid var(--ct-line);
-  }
-  .fp-pinned .fp-scroll {
-    padding-bottom: 14px;
   }
 }
 
@@ -655,8 +633,7 @@
     gap: 12px;
     flex: 1 1 0;
     min-height: 0;
-    overflow: hidden;
-    padding-top: 4px;
+    padding-top: 6px;
   }
 }
 .fpx-list {
@@ -790,13 +767,6 @@
 
 /* ---- J: compact tiles ---------------------------------------------- */
 
-@media (min-width: 768px) {
-  .fp-pinned .fp-scroll .fp-filler.is-j {
-    gap: 12px;
-    overflow: visible;
-    padding-top: 6px;
-  }
-}
 @media (max-width: 767px) {
   /* The panel stacks under the chart here, so rows get full touch height. */
   .fpb-addgroup button {

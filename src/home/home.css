@@ -208,7 +208,8 @@
 }
 
 .home-col-head a,
-.home-empty a {
+.home-empty a,
+.home-wide a.home-tutorial-all {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -502,15 +503,6 @@
 .home-tutorial-watch:focus-visible {
   outline: 2px solid var(--ct-gold);
   outline-offset: 2px;
-}
-
-.home-wide a.home-tutorial-all {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--ct-gold);
-  font-size: 13px;
-  font-weight: 600;
 }
 
 @media (max-width: 760px) {

@@ -77,7 +77,7 @@ const ResearchRun = () => (
       <p className="oc-label">The report</p>
       <ul>
         {RESEARCH_REPORT.map(({ verdict, title, body }) => (
-          <li key={title} className={`rr-item rr-item-${verdict}`}>
+          <li key={title} className={`rr-item rr-${verdict}`}>
             <p className="rr-item-head">
               <Verdict verdict={verdict} />
               <strong>{title}</strong>

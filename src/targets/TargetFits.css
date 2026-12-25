@@ -1,7 +1,4 @@
-/* The two tables a Target is read through, and the readings above them: the
-   day's fits, shared by the block under a Slate row and the Target's own page,
-   and the season-to-date backtest on that page. The tables read alike, so they
-   are described once. */
+/* The day's fits under a Slate row. */
 
 .target-empty {
   margin: 4px 0 0;
@@ -52,85 +49,7 @@
   font-style: normal;
 }
 
-/* --- one Defense Sheet reading --- */
-
-.target-context {
-  display: grid;
-  gap: 4px;
-}
-
-.target-context-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 14px;
-}
-
-.target-context-label {
-  min-width: 140px;
-  color: var(--ct-dim);
-  font-size: 0.72rem;
-}
-
-.target-reading {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-family: var(--ct-mono);
-  font-size: 0.72rem;
-  font-variant-numeric: tabular-nums;
-}
-
-/* The Matchup's own pill, sized down for a reading that sits in a line of
-   text rather than at the head of a row. */
-.target-reading .rank-pill {
-  width: 20px;
-  height: 20px;
-  font-size: 0.6rem;
-}
-
-.target-reading-window {
-  color: var(--ct-dim);
-  font-size: 0.6rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-/* Allowed per 48 leads; the relative readings follow it, separated the way
-   the rest of the app separates parts of one line. */
-.target-reading b {
-  font-weight: 700;
-}
-
-.target-reading strong {
-  font-weight: 600;
-}
-
-.target-reading b::before,
-.target-reading strong::before,
-.target-reading small::before {
-  content: '· ';
-  color: var(--ct-dim);
-  font-weight: 400;
-}
-
-.target-reading small {
-  color: var(--ct-dim);
-}
-
-.target-reading.is-over strong {
-  color: var(--ct-hit);
-}
-
-.target-reading.is-under strong {
-  color: var(--ct-miss);
-}
-
-.target-reading.is-empty {
-  color: var(--ct-dim);
-}
-
-/* --- the tables --- */
+/* --- the table --- */
 
 .target-fits {
   width: 100%;
@@ -212,7 +131,6 @@
 }
 
 .target-under .target-fits td {
-  padding: 6px 8px;
   vertical-align: middle;
 }
 
@@ -348,10 +266,6 @@
     padding-left: 8px;
   }
 
-  .target-context-label {
-    min-width: 0;
-  }
-
   /* On a phone a fit is two lines: the player, then his games, average and
      line. The column heads would name cells that no longer line up. */
   .target-under .target-fits thead {
@@ -390,10 +304,5 @@
     content: 'avg ';
     color: var(--ct-dim);
     font-size: 0.6rem;
-  }
-
-  .target-fits th,
-  .target-fits td {
-    padding: 3px 4px;
   }
 }

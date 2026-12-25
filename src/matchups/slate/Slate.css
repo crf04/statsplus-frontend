@@ -25,6 +25,7 @@
 
 .matchups-slate .ms-date-label {
   margin: 0;
+  font-size: var(--r-xl);
   line-height: 1;
 }
 
@@ -76,6 +77,7 @@
   background: none;
   color: var(--ct-gold);
   font-family: var(--ct-mono);
+  font-size: var(--r-sm);
   cursor: pointer;
 }
 
@@ -84,6 +86,7 @@
   align-items: center;
   gap: 14px;
   font-family: var(--ct-mono);
+  font-size: var(--r-sm);
 }
 
 .matchups-slate .ms-chip {
@@ -185,11 +188,14 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-height: 32px;
+  padding: 4px 12px;
   border: 1px solid var(--ct-line);
   border-radius: 999px;
   background: transparent;
   color: var(--ct-dim);
   font-family: var(--ct-mono);
+  font-size: var(--r-sm);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -239,29 +245,10 @@
   border-radius: var(--ct-radius-ctl);
 }
 
-/* ---------- header on the scale ---------- */
-
-.matchups-slate .ms-date-label {
-  font-size: var(--r-xl);
-}
-
-.matchups-slate .ms-meta,
-.matchups-slate .ms-today {
-  font-size: var(--r-sm);
-}
-
 .matchups-slate .ms-date-step:active:not(:disabled),
 .matchups-slate .ms-chip:active,
 .matchups-slate .ms-fold:active {
   background: var(--ct-gold-soft);
-}
-
-/* ---------- Targets fold ---------- */
-
-.matchups-slate .ms-fold {
-  min-height: 32px;
-  padding: 4px 12px;
-  font-size: var(--r-sm);
 }
 
 /* Last-5 chips: decimals need room and a gap, not a fixed 22px box. */

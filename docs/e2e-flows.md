@@ -174,7 +174,7 @@ fixture origin, as the persona instructs, and do not connect external accounts.
 `npm run test:flows` also runs the HTTP bridge regression tests. The Connect
 flow checks selectable URL text, clipboard payload and feedback, feedback
 reset, numbered setup lists, the connector card's frame sizing and layout, the
-guide's six lessons, a folded replay opening and "Show all" revealing all 25
+guide's six lessons, a folded replay opening and "Show all" revealing all 27
 capabilities, the home link, and absence of API requests during recorded demos.
 The new visitor flows start at home, intercept the external chat links, confirm
 the selected app and exact copied text, and use the sign-in adapter with a

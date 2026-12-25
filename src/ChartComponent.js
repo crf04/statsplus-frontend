@@ -238,9 +238,6 @@ const ChartComponent = ({
         },
         // The game strip under the chart replaces the tooltip.
         tooltip: { enabled: false },
-        datalabels: {
-          display: false,
-        },
       },
       scales: {
         x: {

@@ -55,15 +55,6 @@ test.each([
   expect(await run()).toBe('new');
   expect(load).toHaveBeenCalledTimes(2);
 });
-test('invalidateTargetResolutions also clears a cached Backtest', async () => {
-  const load = jest.fn().mockResolvedValue('fresh');
-  await readRevisit('backtest', 'alice', 7, load);
-  expect(await readRevisit('backtest', 'alice', 7, load)).toBe('fresh');
-  expect(load).toHaveBeenCalledTimes(1);
-  invalidateTargetResolutions();
-  await readRevisit('backtest', 'alice', 7, load);
-  expect(load).toHaveBeenCalledTimes(2);
-});
 test.each(['backtest', 'backtests'])(
   'invalidateTargetResolutions clears a cached %s read without touching other kinds',
   async (kind) => {

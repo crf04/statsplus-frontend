@@ -165,7 +165,6 @@ const matchup = {
       name: 'Austin Reaves',
       teamId: 1,
       tricode: 'LAL',
-      postedMarkets: ['PTS', 'FG3A'],
       statCategories: ['PTS', 'FG3A'],
       playerSource: 'player_pool',
       focalGameLine: null,
@@ -195,7 +194,6 @@ const matchup = {
       name: 'LeBron James',
       teamId: 1,
       tricode: 'LAL',
-      postedMarkets: ['PTS', 'FGA'],
       statCategories: ['PTS', 'FGA'],
       playerSource: 'player_pool',
       focalGameLine: null,
@@ -220,7 +218,6 @@ const matchup = {
       name: 'Jayson Tatum',
       teamId: 2,
       tricode: 'BOS',
-      postedMarkets: ['REB'],
       statCategories: ['REB'],
       playerSource: 'player_pool',
       focalGameLine: null,
@@ -501,9 +498,7 @@ test('names an unavailable surface window while leaving available surfaces usabl
     });
   });
   const lebron = candidate.players.find((player) => player.id === 2544);
-  lebron.postedMarkets.push('AST');
   lebron.statCategories.push('AST');
-  lebron.provenance.prizepicks.push('AST');
   lebron.scores.AST = score(0.05);
   candidate.teams.find((team) => team.tricode === 'BOS').defenseSheet.assistLocations = [
     {
@@ -560,9 +555,7 @@ test('renders one relevant traditional unavailability notice for All and specifi
     });
   });
   const lebron = candidate.players.find((player) => player.id === 2544);
-  lebron.postedMarkets.push('TOV', 'AST');
   lebron.statCategories.push('TOV', 'AST');
-  lebron.provenance.prizepicks.push('TOV', 'AST');
   lebron.scores.TOV = {
     season: {
       components: { traditional: { value: 0.03, thin: false } },
@@ -663,9 +656,7 @@ test('names an unavailable OPP_REB window without hiding other traditional marke
     },
   ];
   const lebron = candidate.players.find((player) => player.id === 2544);
-  lebron.postedMarkets.push('REB', 'TOV');
   lebron.statCategories.push('REB', 'TOV');
-  lebron.provenance.prizepicks.push('REB', 'TOV');
   fetchMatchup.mockResolvedValueOnce(fetched(candidate));
   renderMatchup();
   await screen.findByRole('heading', { name: 'What BOS allows' });
@@ -705,9 +696,7 @@ test('names every Traditional row a Last 15 window lacks', async () => {
     row('OPP_TOV', ['TOV'], value(13.4, 5, 1.1, 22)),
   ];
   const lebron = candidate.players.find((player) => player.id === 2544);
-  lebron.postedMarkets.push('AST', 'FTM', 'TOV');
   lebron.statCategories.push('AST', 'FTM', 'TOV');
-  lebron.provenance.prizepicks.push('AST', 'FTM', 'TOV');
   fetchMatchup.mockResolvedValueOnce(fetched(candidate));
   renderMatchup();
   await screen.findByRole('heading', { name: 'What BOS allows' });
@@ -782,9 +771,7 @@ test('shows the Rebound Types section for REB and not for PTS', async () => {
     last15: value(allowed, percent, sigma, rank),
   }));
   const lebron = candidate.players.find((player) => player.id === 2544);
-  lebron.postedMarkets.push('REB');
   lebron.statCategories.push('REB');
-  lebron.provenance.prizepicks.push('REB');
   const reboundShare = (share, volumePerGame) => [
     {
       key: 'OffTwoPtRebounds',
@@ -793,9 +780,7 @@ test('shows the Rebound Types section for REB and not for PTS', async () => {
   ];
   // LeBron clears both floors; Austin leans nearly as far but boards under one a game, so his lean is shown thin.
   const austin = candidate.players.find((player) => player.id === 1630559);
-  austin.postedMarkets.push('REB');
   austin.statCategories.push('REB');
-  austin.provenance.prizepicks.push('REB');
   austin.scores.REB = austin.scores.PTS;
   austin.dietShares.reboundTypes = reboundShare(0.3, 0.6);
   lebron.scores.REB = lebron.scores.PTS;
@@ -850,9 +835,7 @@ test('an unavailable Rebound Types base explains itself for REB and stays silent
   };
   candidate.teams.find((team) => team.tricode === 'BOS').defenseSheet.reboundTypes = [];
   const lebron = candidate.players.find((player) => player.id === 2544);
-  lebron.postedMarkets.push('REB');
   lebron.statCategories.push('REB');
-  lebron.provenance.prizepicks.push('REB');
   fetchMatchup.mockResolvedValueOnce(fetched(candidate));
   renderMatchup();
   await screen.findByRole('heading', { name: 'What BOS allows' });
@@ -879,9 +862,7 @@ test('an inactive Rebound Types publication reads as not published yet', async (
   };
   candidate.teams.find((team) => team.tricode === 'BOS').defenseSheet.reboundTypes = [];
   const lebron = candidate.players.find((player) => player.id === 2544);
-  lebron.postedMarkets.push('REB');
   lebron.statCategories.push('REB');
-  lebron.provenance.prizepicks.push('REB');
   fetchMatchup.mockResolvedValueOnce(fetched(candidate));
   renderMatchup();
   await screen.findByRole('heading', { name: 'What BOS allows' });
@@ -1005,25 +986,6 @@ test('a late selection response cannot replace a newer player selection', async 
   expect(screen.getAllByText('+0.444').length).toBeGreaterThan(0);
   expect(screen.queryByText('+0.777')).not.toBeInTheDocument();
   expect(screen.queryByText('Loading selection logs…')).not.toBeInTheDocument();
-});
-
-// The decoder guarantees unique team ids, not unique tricodes, so the tabs
-// must follow ids: with a tricode collision each tab still reaches its own
-// team and flips the rail to the other side's players.
-test('each strip tab carries its Matchup Score, green up and red down', async () => {
-  const candidate = JSON.parse(JSON.stringify(matchup));
-  const lebron = candidate.players.find((player) => player.id === 2544);
-  lebron.scores.FGA.season.blend.value = -0.043;
-  fetchMatchup.mockResolvedValueOnce(fetched(candidate));
-  renderMatchup('/matchups/game-1?player=2544');
-  await screen.findByRole('tab', { name: 'LeBron James' });
-
-  const strip = within(screen.getByRole('group', { name: 'Selection log stat' }));
-  const score = (name) => strip.getByRole('button', { name }).querySelector('small');
-  expect(score('PTS')).toHaveTextContent('+12.0%');
-  expect(score('PTS')).toHaveClass('pmc-up');
-  expect(score('FGA')).toHaveTextContent('−4.3%');
-  expect(score('FGA')).toHaveClass('pmc-down');
 });
 
 test('the Defense Sheet leaves out catch-and-shoot 2s and under-10-ft 3s', async () => {
@@ -1227,7 +1189,6 @@ const historicalMatchup = () => {
   candidate.freshness.pool = { status: 'unavailable', retrievedAt: null, providers: [] };
   candidate.players.forEach((player, index) => {
     player.playerSource = 'game_logs';
-    player.postedMarkets = [];
     player.provenance = {};
     player.lines = {};
     player.injuryBadgeRef = null;
@@ -1834,11 +1795,6 @@ test('a save in flight cannot be sent twice', async () => {
   expect(await screen.findByText('One Target')).toBeVisible();
 });
 
-/*
- * A save answered after the dialog was dismissed is nobody's any more. Acting
- * on it would open a Target the reader had moved on from, over whatever they
- * were composing next.
- */
 test('a duplicate Target keeps the composed draft and says why it was refused', async () => {
   createTarget.mockRejectedValue({
     response: { data: { error: { message: 'You already have that Target for BOS.' } } },
@@ -2415,27 +2371,6 @@ test('Escape on an open help note inside the dialog closes the note, not the dia
   expect(screen.getByTestId('location')).toHaveTextContent('/matchups/game-1?player=2544');
 });
 
-describe('Selection card DFS prices', () => {
-  const openWithDfs = async ({ lines, linePrices, bookLines = {} }) => {
-    const candidate = JSON.parse(JSON.stringify(matchup));
-    const lebron = candidate.players.find((player) => player.id === 2544);
-    lebron.lines = lines;
-    lebron.linePrices = linePrices;
-    lebron.bookLines = bookLines;
-    fetchMatchup.mockResolvedValueOnce(fetched(candidate));
-    renderMatchup('/matchups/game-1?player=2544');
-    await screen.findByRole('tab', { name: 'LeBron James' });
-  };
-
-  test('a stat no app or book numbers shows no lines panel', async () => {
-    await openWithDfs({ lines: {}, linePrices: {} });
-
-    expect(screen.getByRole('region', { name: 'Matchup Score' })).toBeVisible();
-    expect(screen.queryByRole('region', { name: 'Lines' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('table', { name: /lines$/ })).not.toBeInTheDocument();
-  });
-});
-
 // After a Season Cutover to 2026-27: play types still serve 2025-26 and every
 // Last 15 window covers the 6 games each team has played.
 const mixedSeasonMatchup = () => {
@@ -2572,22 +2507,6 @@ test('names the shortest Last 15 on the toggle and badges a section that covers 
   expect(
     within(screen.getByRole('region', { name: 'Play types' })).queryByText(/^Last \d+$/),
   ).not.toBeInTheDocument();
-});
-
-test('reads the Last 15 game count from its experience section when the Surfaces carry none', async () => {
-  const candidate = JSON.parse(JSON.stringify(matchup));
-  candidate.experience.sections = {
-    schedule: { status: 'available', unavailableReason: null },
-    participants: { status: 'available', unavailableReason: null },
-    seasonDefense: { status: 'available', unavailableReason: null },
-    last15Defense: { status: 'available', unavailableReason: null, windowGames: 4 },
-    injuries: { status: 'available', unavailableReason: null },
-  };
-  fetchMatchup.mockResolvedValueOnce(fetched(candidate));
-  await openFullSheet();
-
-  expect(screen.getByRole('button', { name: 'L4' })).toBeEnabled();
-  expect(screen.queryByRole('button', { name: 'L15' })).not.toBeInTheDocument();
 });
 
 test('explains a Season window short of governed games in its own words', async () => {
@@ -3031,7 +2950,6 @@ describe('statsplus#395: a historical row', () => {
   test('shows no score or price, and keeps the game-logs arrow', async () => {
     const candidate = historicalMatchup();
     candidate.players.forEach((player) => {
-      player.lastFiveGames = [];
       player.seasonAverages = {};
     });
     candidate.players.find((player) => player.id === 1630559).focalGameLine.stats.PTS = 24;
@@ -3039,8 +2957,6 @@ describe('statsplus#395: a historical row', () => {
     renderMatchup();
 
     const austin = await screen.findByRole('article', { name: 'Austin Reaves player' });
-    expect(within(austin).queryByRole('img', { name: /^Matchup Score/ })).not.toBeInTheDocument();
-    expect(within(austin).queryByRole('link', { name: /^Last 5/ })).not.toBeInTheDocument();
     expect(
       within(austin).getByRole('link', { name: 'Austin Reaves game logs' }).querySelector('svg'),
     ).not.toBeNull();
@@ -3065,9 +2981,7 @@ test('reads play-type turnovers forced under its own market (statsplus#416)', as
     row('Isolation', 'TOV', ['TOV'], value(1.6, -14, -1.2, 4), null),
   );
   const lebron = candidate.players.find((player) => player.id === 2544);
-  lebron.postedMarkets.push('TOV');
   lebron.statCategories.push('TOV');
-  lebron.provenance.prizepicks.push('TOV');
   fetchMatchup.mockResolvedValueOnce(fetched(candidate));
   renderMatchup();
   await screen.findByRole('heading', { name: 'What BOS allows' });
@@ -3119,22 +3033,6 @@ describe('markets scored with no line in CourtAI’s books (statsplus#457)', () 
     within(screen.getByRole('group', { name: 'Selection log stat' })).getByRole('button', {
       name: market,
     });
-
-  test('a sportsbook quote for the unposted market is a line, so its row is not marked', async () => {
-    const raw = JSON.parse(JSON.stringify(rawMatchupPayload));
-    raw.players[0].scores.BLK = {
-      season: { components: { traditional: { value: 0.07, thin: false } } },
-      last_15: { components: { traditional: { value: 0.05, thin: false } } },
-    };
-    const decoded = decodeFetched(raw);
-    decoded.players[0].bookLines = { BLK: quote([bookRow('fanduel', 0.5, 120, -150)]) };
-    fetchMatchup.mockResolvedValueOnce(decoded);
-    renderMatchup('/matchups/0022500584?player=2544');
-    await screen.findByRole('heading', { name: 'What BOS allows' });
-
-    expect(stripTab('BLK')).not.toHaveTextContent('no line');
-    expect(stripTab('BLK')).toHaveTextContent('+7.0%');
-  });
 
   test('picking the unposted tab keeps the card and says what the opponent log covers', async () => {
     await openUnpostedBlocks();

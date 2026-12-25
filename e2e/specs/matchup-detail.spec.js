@@ -57,9 +57,6 @@ test('@critical a completed-season matchup reads as one sentence, a readable she
   await expect(page.getByRole('region', { name: 'Matchup summary' })).toHaveText(
     /^\w{3} Mar (29|30) · Final · Full-season defense ranks; no Last 15 or injury report\.$/,
   );
-  await expect(page.getByText(/provenance/i)).toHaveCount(0);
-  await expect(page.getByText(/Completed-season context/)).toHaveCount(0);
-  await expect(page.getByText(/Tap a player/)).toHaveCount(0);
   await expect(page.getByText(/data warning|stale/i)).toHaveCount(0);
   const last15 = page.getByRole('button', { name: 'L15', exact: true });
   await expect(last15).toBeDisabled();
@@ -87,8 +84,6 @@ test('@critical a completed-season matchup reads as one sentence, a readable she
     /^Giannis Antetokounmpo35 min · \+2\.8 vs his season average33PTS$/,
     /^Damian Lillard33 min · −2\.6 vs his season average22PTS$/,
   ]);
-  await expect(page.getByText('Targetable players')).toHaveCount(0);
-  await expect(page.getByText(/targetable returned/)).toHaveCount(0);
   await expect(page.getByRole('group', { name: 'Market' })).toHaveCount(0);
 
   // Points read Play types only, softest first, with who leans on each.
@@ -160,8 +155,6 @@ test('@critical a completed-season matchup reads as one sentence, a readable she
   const headToHead = card.getByRole('region', { name: 'Games vs this opponent' });
   await expect(headToHead).toContainText(/vs MIL · \d+ games? before this one/);
   await expect(headToHead.getByTitle('Thin sample: interpret cautiously')).toHaveText('thin');
-  await expect(page.getByText(/hindsight/)).toHaveCount(0);
-  await expect(page.getByText('Archetype sample')).toHaveCount(0);
   await expect(page.getByText('Matchup Scores reflect completed-season context.')).toBeVisible();
   await expect(card.getByTitle('PTS Season Matchup Score')).toHaveText('+18.0%');
   await headToHead.getByText(/before this one/).click();

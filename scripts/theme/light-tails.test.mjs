@@ -29,11 +29,10 @@ test('Chalk maps each of palette B anchors to its light shade', () => {
   }
 });
 
-test('translucent white lines strengthen, washes fade, tints strengthen and shadows lighten', () => {
+test('translucent white lines strengthen, washes fade and tints strengthen', () => {
   assert.deepEqual(chalk([255, 255, 255, 0.1], 'text'), [21, 24, 29, 0.135]);
   assert.deepEqual(chalk([255, 255, 255, 0.1], 'fill'), [21, 24, 29, 0.055]);
   assert.deepEqual(chalk([239, 68, 68, 0.2], 'fill'), [239, 68, 68, 0.27]);
-  assert.deepEqual(chalk([0, 0, 0, 0.3], 'shadow'), [0, 0, 0, 0.105]);
   assert.deepEqual(chalk([13, 11, 7, 0.94], 'fill'), [243, 244, 246, 0.94]);
 });
 

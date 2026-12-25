@@ -361,10 +361,6 @@
   white-space: nowrap;
 }
 
-.target-card-today.has-fits {
-  color: var(--ct-hit);
-}
-
 .target-card-opponent {
   font-family: var(--ct-display);
   font-size: 2.2rem;
@@ -392,10 +388,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.target-card-note.is-empty {
-  opacity: 0.5;
 }
 
 .target-card-go {
@@ -449,24 +441,8 @@
   font-size: 0.74rem;
 }
 
-.target-game-chip a {
-  color: var(--ct-text);
-  text-decoration: none;
-}
-
 .target-game-chip:hover {
   border-color: var(--ct-gold);
-}
-
-.target-game-chip:hover a {
-  color: var(--ct-gold);
-}
-
-.target-game-chip small,
-.target-game-chip em {
-  color: var(--ct-dim);
-  font-size: 0.68rem;
-  font-style: normal;
 }
 
 /* --- the Lab --- */
@@ -636,8 +612,6 @@
 }
 .targets-active {
   margin: 0;
-  color: var(--ct-dim);
-  font-size: 0.86rem;
 }
 .target-grid > li {
   min-width: 0;
@@ -645,20 +619,6 @@
 .target-card .target-card-go {
   margin-left: auto;
   white-space: nowrap;
-}
-.target-card-prototype {
-  border-color: var(--ct-gold);
-}
-.target-card-prototype .target-card-go {
-  color: var(--ct-dim);
-  font-family: var(--ct-mono);
-  font-size: 0.62rem;
-  text-transform: uppercase;
-}
-.target-context-read-only-badge {
-  color: var(--ct-dim);
-  font: 0.62rem var(--ct-mono);
-  letter-spacing: 0.04em;
 }
 .target-card .target-card-note {
   white-space: normal;

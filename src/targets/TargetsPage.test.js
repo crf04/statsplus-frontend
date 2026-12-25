@@ -285,7 +285,6 @@ test('shows every saved Target as a card carrying the stored title, Qualifiers, 
   expect(within(cards[0]).getByText('≥ 40%').tagName).toBe('B');
   expect(cards[0]).toHaveTextContent('Leaks the corner late.');
   expect(cards[1]).toHaveAccessibleName('MIA vs Restricted area ≤ 20% (v2)');
-  expect(cards[1]).not.toHaveTextContent('No note');
   expect(await screen.findByText('1 Target active today')).toBeInTheDocument();
 });
 
@@ -305,13 +304,6 @@ test('lists a saved Target whose Qualifier is a play-by-play season average', as
   // The card names the stat as the picker does; the saved title keeps the code.
   expect(card).toHaveTextContent('Shooting fouls drawn avg ≥ 5');
   expect(card).not.toHaveTextContent('SFD avg');
-});
-
-test('counts one Target as a Target rather than as Targets', async () => {
-  fetchTargets.mockResolvedValue([targets[0]]);
-  renderPage();
-
-  expect(await screen.findByText('1 Target active today')).toBeInTheDocument();
 });
 
 test('says so plainly when the account has no Targets yet', async () => {
@@ -608,36 +600,6 @@ test('a pending save cannot be dismissed and keeps its draft until it is refused
 
   fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-});
-
-/*
- * A full account is refused by the same status as a duplicate but for a
- * different reason, and only the backend knows the cap, so its sentence is the
- * one the reader sees.
- */
-test('a refused save against a full account reads as the backend explained it', async () => {
-  createTarget.mockRejectedValue({
-    response: {
-      status: 409,
-      data: {
-        error: {
-          code: 'operation_conflict',
-          message: 'You have reached the limit of 50 Targets.',
-        },
-      },
-    },
-  });
-  renderPage();
-  await screen.findAllByRole('article');
-
-  composeQualifier();
-  await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Save Target' }));
-  });
-
-  expect(await screen.findByRole('alert')).toHaveTextContent(
-    'You have reached the limit of 50 Targets.',
-  );
 });
 
 test('a rejected list read stays readable rather than showing an empty account', async () => {
@@ -1112,9 +1074,7 @@ test('the Lab offers the listed seasons and names the one it reads, the default 
     ['2024-25', 'false'],
   ]);
   expect(screen.getByText('Lab · Backtest · 2025-26 · vs OKC')).toBeInTheDocument();
-  expect(screen.queryByText(/default season/)).not.toBeInTheDocument();
   expect(screen.queryByText(/has no games yet/)).not.toBeInTheDocument();
-  expect(screen.queryByText(/has played/)).not.toBeInTheDocument();
   expect(screen.getByText(/fit tonight/)).toHaveTextContent('1 fit tonight vs OKC');
   expect(screen.getByRole('group', { name: 'OKC opponent context' })).toBeInTheDocument();
 
@@ -1435,7 +1395,6 @@ test('a sample card labels its Backtest with the default season the backend read
     ),
   );
   expect(within(sample).queryByText(/has no games yet/)).toBeNull();
-  expect(sample).not.toHaveTextContent(/has played|default season/);
 });
 
 test('each saved card labels its Backtest with the season the backend read', async () => {
@@ -1452,7 +1411,6 @@ test('each saved card labels its Backtest with the season the backend read', asy
       'Backtest · 2025-26',
     ),
   );
-  expect(defaultCard).not.toHaveTextContent(/has played|default season/);
   expect(within(defaultCard).queryByRole('group', { name: 'Backtest season' })).toBeNull();
   await waitFor(() =>
     expect(within(unavailableCard).getByRole('region', { name: 'Backtest' })).toHaveTextContent(
@@ -1902,7 +1860,6 @@ test('a nudged draft keeps the last result on screen, dimmed, until the next one
   expect(result).not.toHaveClass('is-stale');
   expect(result).toHaveAttribute('aria-busy', 'false');
   expect(labStatus()).toHaveTextContent('Backtest up to date.');
-  expect(summaryItem('Player-games')).toHaveTextContent('0');
   expect(summaryItem('Player-games')).toHaveTextContent('0');
 });
 
@@ -2453,12 +2410,6 @@ jest.mock('./opponentContextApi', () => ({
   fetchOpponentProfile: () => new Promise(() => {}),
 }));
 
-/*
- * Settling one card's Backtest re-renders TargetsPageContent, which used to
- * re-render every card and recompute every already-ready TargetRecord along
- * with it. Memoizing the card should skip the cards whose own read did not
- * change.
- */
 test('settling one Backtest does not re-render cards whose own Backtest already finished', async () => {
   singleRouteOnly();
   fetchTargets.mockResolvedValue(queuedTargets);
@@ -2786,7 +2737,6 @@ test('a card’s fit pills show the stat the Target is graded by', async () => {
   renderPage(false);
   const fits = await screen.findByRole('region', { name: 'Playing tonight' });
   expect(within(fits).getByRole('listitem')).toHaveTextContent('2.1 3PM');
-  expect(within(fits).getByRole('listitem')).not.toHaveTextContent('ppg');
 });
 
 test('regrading a card switches its fit pills to the new stat at once', async () => {

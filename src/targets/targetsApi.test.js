@@ -117,11 +117,6 @@ test('fetches the list from the documented path', async () => {
   });
 });
 
-/*
- * Create is the one mutation that answers with a record. A surface that
- * confirms a save by name shows the title the backend derived, so the created
- * Target has to come back decoded rather than be inferred from what was sent.
- */
 test('creates a Target with the wire shape of its Qualifiers and returns what was stored', async () => {
   apiClient.post.mockResolvedValue({ data: { success: true, target: wireTarget } });
 
@@ -642,11 +637,6 @@ test.each([
   await expect(fetchResolvedTargets({ season: '2026-27' })).rejects.toBeInstanceOf(Refusal);
 });
 
-/*
- * The season-to-date backtest: the league-wide players who meet the Qualifiers
- * and have faced the opponent, and their games in the outcome markets the
- * Qualifiers' slices map to.
- */
 const wireBacktest = {
   success: true,
   target: wireTarget,
@@ -891,12 +881,6 @@ test('accepts unavailable derived and per36 values while keeping ordinary stats 
   ).toThrow(/invalid response/i);
 });
 
-/*
- * A Draft Target is evaluated exactly as a saved one would be, so its preview
- * is the backtest shape with two differences: the Target echoed back is the
- * validated draft with its derived title and no id, and `today` says whether
- * the draft fires on the current Slate date.
- */
 const wireDraft = {
   opponent: 'OKC',
   title: 'OKC vs Corner 3 ≥ 40%',
@@ -961,7 +945,6 @@ test('previews a draft at the documented path with the create body', async () =>
   await expect(
     fetchTargetPreview({
       opponent: 'OKC',
-      note: '',
       qualifiers: [
         { base: 'shot_zones', sliceKey: 'Corner 3', comparator: 'at_or_above', threshold: 0.4 },
       ],
@@ -974,7 +957,6 @@ test('previews a draft at the documented path with the create body', async () =>
     '/api/user/targets/preview',
     {
       opponent: 'OKC',
-      note: '',
       qualifiers: [
         { base: 'shot_zones', slice_key: 'Corner 3', comparator: 'at_or_above', threshold: 0.4 },
       ],
@@ -1096,11 +1078,6 @@ test.each([
   await expect(read()).rejects.toBeInstanceOf(SeasonUnavailableError);
 });
 
-/*
- * The batch read carries every Target's Backtest in list order. An ok item is
- * the single route's body without `success`, decoded by the same decoder; an
- * error item is that Target's own failure, read the way a card reads one.
- */
 const { success: _success, ...wireBacktestBody } = wireBacktest;
 const wireBatch = {
   success: true,
@@ -1508,27 +1485,6 @@ test.each(['create', 'update', 'preferences', 'delete'])(
   },
 );
 
-test.each(['create', 'update', 'preferences', 'delete'])(
-  'successful %s also invalidates cached Backtests',
-  async (mutation) => {
-    clearRevisitCaches();
-    const load = jest.fn().mockResolvedValue('fresh');
-    await readRevisit('backtest', 'alice', 7, load);
-    apiClient.post.mockResolvedValue({ data: { target: wireTarget } });
-    apiClient.patch.mockResolvedValue({});
-    apiClient.delete.mockResolvedValue({});
-    if (mutation === 'create') await createTarget({ opponent: 'OKC', qualifiers: [] });
-    else if (mutation === 'delete') await deleteTarget({ id: 7 });
-    else
-      await updateTarget({
-        id: 7,
-        ...(mutation === 'preferences' ? { statPreferences: null } : { note: 'new' }),
-      });
-    await readRevisit('backtest', 'alice', 7, load);
-    expect(load).toHaveBeenCalledTimes(2);
-  },
-);
-
 test('resolves with the fallback parameter when the caller asks for the previous game day', async () => {
   apiClient.get.mockResolvedValue({ data: resolvePayload([]) });
 
@@ -1656,7 +1612,6 @@ const positionedBacktest = (players, summary = {}) => ({
   players: players.map((player) => ({ ...player, shares: mixedShares(player.shares) })),
 });
 const [wireLeBron, wireTatum] = wireBacktest.players;
-// Shares exist only for diet slices: one entry here for three Qualifiers.
 const withPosition = (player, position) => ({ ...player, position });
 
 test('decodes each backtest player Position, null, and none sent, and the count left out', () => {

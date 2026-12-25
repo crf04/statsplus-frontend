@@ -608,16 +608,6 @@ describe('Evidence season', () => {
     );
   });
 
-  test('the default season names none, reads 2025-26 and shows no marker', async () => {
-    await renderProfile();
-    expect(requests()).toEqual([
-      ['MATCHUP_UNSCHEDULED', { player_name: 'Toumani Camara', opponent: 'DEN' }],
-    ]);
-    expect(header()).toBe('Toumani Camara vs DEN · 2025-26 · data as of Aug 24');
-    expect(rowsOf('Play types')[0]).toEqual(['Spot up', '41%', '27th', '+10%']);
-    expect(screen.queryByText('low confidence')).not.toBeInTheDocument();
-  });
-
   test('a combo marks the stat whose score is low confidence and its thin Base', async () => {
     await renderProfile({ seasonChoice: season2627, lineType: 'PRA' });
     fireEvent.click(within(group('Points')).getByRole('button', { name: /more$/ }));

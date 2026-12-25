@@ -24,6 +24,29 @@ describe('PerformanceAverages', () => {
     expect(within(pointsCard).getAllByText('18.0')).toHaveLength(2);
   });
 
+  test('renders usage and conversion rates unscaled while Misc counts stay per 36', async () => {
+    render(
+      <PerformanceAverages
+        averages={[
+          { MIN: 20, USG_PCT: 25, REB_CONV_PCT: 0.4, AST_CONV_PCT: 0.5, POTENTIAL_AST: 5 },
+          { MIN: 40, USG_PCT: 25, REB_CONV_PCT: 0.5, AST_CONV_PCT: 0.625, POTENTIAL_AST: 10 },
+        ]}
+        appliedFilters={{}}
+      />,
+    );
+    await userEvent.click(screen.getByText('Misc'));
+
+    const card = (stat) => screen.getByText(stat).closest('.compact-stat-card');
+    const color = (stat) => card(stat).querySelector('.compact-value-filtered').style.color;
+    expect(card('USG_PCT').textContent).toBe('USG_PCT→25.0%vs25.0%');
+    expect(color('USG_PCT')).toBe('var(--ct-dim)');
+    expect(card('REB_CONV_PCT').textContent).toBe('REB_CONV_PCT↘40.0%vs50.0%');
+    expect(color('REB_CONV_PCT')).toBe('var(--ct-miss)');
+    expect(card('AST_CONV_PCT').textContent).toBe('AST_CONV_PCT↘50.0%vs62.5%');
+    expect(color('AST_CONV_PCT')).toBe('var(--ct-miss)');
+    expect(card('POTENTIAL_AST').textContent).toBe('POTENTIAL_AST→9.0vs9.0');
+  });
+
   test('Misc shows only its listed keys, not tracking or play-by-play keys', async () => {
     // Every averages key a production game-logs response carries today, in its
     // order, plus the tracking keys of crf04/statsplus#564.

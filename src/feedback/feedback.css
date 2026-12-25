@@ -233,7 +233,6 @@
 .feedback-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
   margin-top: 12px;
 }
 
@@ -307,7 +306,6 @@
     left: 8px;
     right: 8px;
     width: auto;
-    top: calc(var(--ct-header-height) + 8px);
     z-index: 2600;
   }
 

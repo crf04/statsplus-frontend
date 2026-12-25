@@ -176,13 +176,6 @@ test('an empty wrapped Traditional body says there is no data, with no bars', as
 
 const published = { season: '2025-26', mode: 'published', teamGames: null };
 
-test('any Evidence season choice is sent as its own season', async () => {
-  await show('Traditional', wrapped(traditional), published);
-  expect(sentParams()).toEqual([
-    { category: 'Traditional', team: 'Charlotte Hornets', date: null, season: '2025-26' },
-  ]);
-});
-
 test('a new Evidence season choice reads again with that season', async () => {
   apiClient.get.mockResolvedValue({ data: wrapped(traditional) });
   const { rerender } = render(

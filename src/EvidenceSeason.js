@@ -140,7 +140,6 @@ export function useEvidenceSeason({ newestUpTo = null } = {}) {
     linked: explicit,
     defaultSeason,
     choices: showControl ? choices : null,
-    choice: season ? choices.find((choice) => choice.season === season) : null,
     fallbackFrom: signedIn ? fallbackFrom : null,
     choose,
   };

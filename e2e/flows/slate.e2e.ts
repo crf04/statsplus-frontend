@@ -6,7 +6,6 @@ import { expect } from 'e2e';
 import { slateGame, slateGameWithMissingNameSentinels, slatePayload } from '../fixtures/courtai.js';
 import { freezeClock, signedInTest, signedOutTest } from './support/courtai.ts';
 
-// `page.clock.setFixedTime(new Date('2026-01-15T12:00:00Z'))` in the source.
 const FIXED_NOW = '2026-01-15T12:00:00Z';
 
 signedInTest(

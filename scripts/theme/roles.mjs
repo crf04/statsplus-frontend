@@ -85,16 +85,15 @@ export const TAILWIND_ROLES = {
 // `bg-[color:var(--ct-gold-fill)]`, `text-[var(--ct-dim)]`. `role` is null for
 // a utility that does not paint.
 const TAILWIND_RE =
-  /(?<![\w-])((?:[a-z-]+:)*)([a-z]+(?:-[a-z]+)*)-\[(color:)?(#[0-9a-fA-F]{3,8}|rgba?\([^\]]*\)|var\((--ct-[a-z0-9-]+)\))\]/g;
+  /(?<![\w-])((?:[a-z-]+:)*)([a-z]+(?:-[a-z]+)*)-\[(?:color:)?(#[0-9a-fA-F]{3,8}|rgba?\([^\]]*\)|var\((--ct-[a-z0-9-]+)\))\]/g;
 export const tailwindColors = (source) =>
   [...source.matchAll(TAILWIND_RE)].map((found) => {
-    const [match, variants, utility, hint, value, token] = found;
+    const [match, variants, utility, value, token] = found;
     return {
       match,
       offset: found.index,
       variants,
       utility,
-      hinted: Boolean(hint),
       value,
       token: token ?? null,
       role: TAILWIND_ROLES[utility] ?? null,
@@ -168,7 +167,7 @@ const SIDE_KINDS = { fg: 'ladder-fg', bg: 'ladder-bg', fill: 'fill' };
 // Name → kind for the hand-named tokens in src/theme.css. Generated names
 // carry their kind in their shape (see kindOf).
 const NAMED_KINDS = [
-  [/^--ct-(gold|gold-hover|gold-press|hit|miss|slate)$/, 'accent-fg'],
+  [/^--ct-(gold|gold-hover|hit|miss|slate)$/, 'accent-fg'],
   [/-fill(-hover|-press)?$/, 'fill'],
   [/^--ct-on-gold$/, 'on-accent'],
   [/^--ct-mask$/, 'mask'],

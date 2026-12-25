@@ -90,6 +90,12 @@ test('Add a filter lists each filter under its group with a visible hint', () =>
       ],
     ],
   ]);
+  ['most recent only', 'from a start date', 'venue', 'e.g. vs BOS', 'e.g. top-10 vs PTS'].forEach(
+    (hint) => expect(within(add).getByText(hint)).toBeVisible(),
+  );
+  ['with or without', 'his minutes', 'e.g. PTS 20+'].forEach((hint) =>
+    expect(within(add).getByText(hint)).toBeVisible(),
+  );
   [
     'Last N games',
     'Since a date',
@@ -108,6 +114,12 @@ test('Add a filter lists each filter under its group with a visible hint', () =>
     expect(screen.getByText(label, { selector: '.fpb-editor-head span' })).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
   });
+});
+
+test('Add a filter offers no playtype matchup rating tile', () => {
+  renderPanel();
+  expect(screen.getByRole('button', { name: /\+ Minutes/ })).toBeVisible();
+  expect(screen.queryByRole('button', { name: /\+ Playtype/ })).toBeNull();
 });
 
 test('rows describe a link, teammate clicks flip it and removing last counts two changes', () => {
@@ -362,6 +374,13 @@ test('legacy signed rank forms remain readable and survive apply', () => {
   });
 });
 
+test('signed-out panel exposes no account saved sets or next opponent block', () => {
+  renderPanel({ game_filter: 10 });
+  expect(screen.queryByText('Saved Filter Sets')).toBeNull();
+  expect(screen.queryByText(/^Next:/)).toBeNull();
+  expect(screen.getByRole('button', { name: 'last 10 games' })).toBeVisible();
+});
+
 test('each teammate suggestion is added on or off court by its own button', () => {
   renderPanel();
   fireEvent.click(screen.getByRole('button', { name: /\+ Teammate/ }));
@@ -513,6 +532,34 @@ test('USG% keyboard steps land on the 0.1 grid when season values have two decim
   expect(screen.getByText('USG% 25.0–40.0')).toBeVisible();
   apply();
   expect(patch()).toEqual({ player_name: 'LeBron James', 'self_filters[USG_PCT]': '25,40' });
+});
+
+test('Own stat line offers Potential assists in integer steps and the chip reads the range', () => {
+  renderPanel({}, [
+    { GAME_DATE: '2026-01-01', MATCHUP: 'LAL @ BOS', PTS: 25, POTENTIAL_AST: 8 },
+    { GAME_DATE: '2026-01-02', MATCHUP: 'LAL @ OKC', PTS: 10, POTENTIAL_AST: null },
+    { GAME_DATE: '2026-01-05', MATCHUP: 'LAL @ MIA', PTS: 16, POTENTIAL_AST: 20 },
+  ]);
+  fireEvent.click(screen.getByRole('button', { name: /\+ Own stat line/ }));
+  fireEvent.change(screen.getByLabelText('Stat'), { target: { value: 'POTENTIAL_AST' } });
+  expect(screen.getByText('8–20')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Add stat filter' }));
+  expect(screen.getByText('Potential assists 8–20')).toBeVisible();
+  apply();
+  expect(patch()).toEqual({ player_name: 'LeBron James', 'self_filters[POTENTIAL_AST]': '8,20' });
+});
+
+test('Own stat line offers Rebound chances and emits its range', () => {
+  renderPanel({}, [
+    { GAME_DATE: '2026-01-01', MATCHUP: 'LAL @ BOS', PTS: 25, REB_CHANCES: 6 },
+    { GAME_DATE: '2026-01-05', MATCHUP: 'LAL @ MIA', PTS: 16, REB_CHANCES: 15 },
+  ]);
+  fireEvent.click(screen.getByRole('button', { name: /\+ Own stat line/ }));
+  fireEvent.change(screen.getByLabelText('Stat'), { target: { value: 'REB_CHANCES' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Add stat filter' }));
+  expect(screen.getByText('Rebound chances 6–15')).toBeVisible();
+  apply();
+  expect(patch()).toEqual({ player_name: 'LeBron James', 'self_filters[REB_CHANCES]': '6,15' });
 });
 
 describe.each([

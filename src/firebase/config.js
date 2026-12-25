@@ -1,6 +1,9 @@
+// Firebase configuration
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 
+// Firebase configuration object
+// These will be set via environment variables
 const firebaseConfig = {
   apiKey: process.env.REACT_APP_FIREBASE_API_KEY,
   authDomain: process.env.REACT_APP_FIREBASE_AUTH_DOMAIN,
@@ -40,6 +43,7 @@ if (hasValidFirebaseConfig) {
     auth = getAuth(app);
     googleProvider = new GoogleAuthProvider();
 
+    // Optional: Configure Google provider
     googleProvider.addScope('email');
     googleProvider.addScope('profile');
   } catch (error) {

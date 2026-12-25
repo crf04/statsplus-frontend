@@ -15,6 +15,9 @@ const porAtInd = {
     ],
   },
   home: { tricode: 'IND', postedPlayerCount: 0, injured: [] },
+  // A game's Matchup Score rows are no longer the ticker's to show.
+  effects: [{ canonicalId: 1, name: 'Pascal Siakam', value: 0.13, thin: false }],
+  leaders: [{ canonicalId: 1, name: 'Pascal Siakam', market: 'AST', value: -0.13, thin: false }],
 };
 
 const renderTicker = (games) =>
@@ -88,4 +91,12 @@ test('the cell says each team aloud: count, then who is out', () => {
   expect(cellOf('POR at IND').getAttribute('aria-label')).toMatch(
     /\. POR 8 with lines, Lillard Out, Walker Jr. Doubtful, Sharpe Questionable\. IND 0 with lines, no one out\.$/,
   );
+});
+
+test('no Matchup Score rows are shown', () => {
+  renderTicker([porAtInd]);
+
+  const cell = cellOf('POR at IND');
+  expect(cell.textContent).not.toMatch(/Siakam|AST|%/);
+  expect(cell.getAttribute('aria-label')).not.toMatch(/Siakam|%/);
 });

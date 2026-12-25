@@ -32,6 +32,13 @@ describe('linkPreviewFor', () => {
     ).toBe('Vs bottom 8 Transition D, vs top 10 Spot-Up D. Explore on CourtAI.');
   });
 
+  test('describes a bare player link as every logged game', () => {
+    expect(linkPreviewFor(new URLSearchParams('player_name=Stephen+Curry'))).toEqual({
+      title: 'Stephen Curry Game Logs | CourtAI',
+      description: 'Every logged game. Explore on CourtAI.',
+    });
+  });
+
   test('has nothing to say without a player', () => {
     expect(linkPreviewFor(new URLSearchParams(''))).toBeNull();
     expect(linkPreviewFor(new URLSearchParams('browse&season_filter=2024-25'))).toBeNull();

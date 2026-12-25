@@ -1,4 +1,10 @@
-import { expect, installApiContract, RATE_LIMITED, test } from '../fixtures/courtai';
+import {
+  backtestSummary,
+  expect,
+  installApiContract,
+  RATE_LIMITED,
+  test,
+} from '../fixtures/courtai';
 import { setTargetThreshold } from '../fixtures/targetControls';
 
 const card = (page, title) => page.getByRole('article', { name: title });
@@ -375,6 +381,20 @@ test('Target defaults follow each Qualifier base and keep their declared order',
   }
 });
 
+test('Target fixture summaries omit unavailable stat pairs', () => {
+  const players = [
+    { season_averages: { FG2A: 5 }, games: [{ stats: { FG2A: null } }] },
+    { season_averages: { FG2A: null }, games: [{ stats: { FG2A: 10 } }] },
+    { season_averages: { FG2A: 5 }, games: [{ stats: { FG2A: 7 } }] },
+  ];
+
+  expect(backtestSummary(players, ['FG2A'])).toEqual({
+    players: 3,
+    games: 3,
+    columns: { FG2A: { mean_difference: 2, over_average_share: 1 } },
+  });
+});
+
 test('@critical the Lab reads on change and the workbench preserves its evidence and log handoff', async ({
   authenticatedPage: page,
 }) => {
@@ -469,6 +489,25 @@ test('the Lab opens on the newest offered season, falls back when refused, and a
   await expect(summaryItem(lab, 'Player-games')).toHaveText(/^4 player-games$/);
   await expect.poll(() => previews.at(-1)).toMatchObject({ opponent: 'ATL', season: '2025-26' });
 
+  // Only an omitted season is the default; 2024-25 and an explicit null are refused.
+  const preview = (body) =>
+    page.evaluate(async (data) => {
+      const response = await fetch('/api/user/targets/preview', {
+        method: 'POST',
+        headers: {
+          authorization: 'Bearer courtai-e2e-token',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify(data),
+      });
+      const json = await response.json();
+      return [response.status, json.season_reason ?? json.error?.code];
+    }, body);
+  const { season: _picked, ...omitted } = previews.at(-1);
+  expect(await preview(omitted)).toEqual([200, 'default']);
+  expect(await preview({ ...omitted, season: '2024-25' })).toEqual([400, 'invalid_input']);
+  expect(await preview({ ...omitted, season: null })).toEqual([400, 'invalid_input']);
+
   await saveTarget(page);
   await expect(
     card(page, 'ATL vs At-rim assists ≥ 30%').getByRole('region', { name: 'Backtest' }),
@@ -476,6 +515,17 @@ test('the Lab opens on the newest offered season, falls back when refused, and a
   await expect(card(page, 'ATL vs At-rim assists ≥ 30%')).not.toContainText(
     /default season|has played/,
   );
+  const batch = (query) =>
+    page.evaluate(async (path) => {
+      const response = await fetch(path, {
+        headers: { authorization: 'Bearer courtai-e2e-token' },
+      });
+      const json = await response.json();
+      return [response.status, json.backtests?.map((item) => item.status) ?? json.error?.code];
+    }, `/api/user/targets/backtests${query}`);
+  expect(await batch('')).toEqual([200, ['ok']]);
+  expect(await batch('?season=2026-27')).toEqual([503, 'season_unavailable']);
+  expect(await batch('?season=2024-25')).toEqual([400, 'invalid_input']);
 });
 
 // A backend that lists no Evidence seasons (production until
@@ -976,6 +1026,7 @@ test('@critical target context follows the selected defense and survives context
   expect(summary.y + summary.height).toBeLessThan(games.y);
   expect(summary.x + summary.width).toBeGreaterThanOrEqual(games.x + games.width);
   expect(games.x).toBeGreaterThan(form.x);
+  await expect(page.getByRole('navigation', { name: /prototype/i })).toHaveCount(0);
 });
 
 test('a rate-limited Backtest read shows the backend message on its card, without retrying', async ({

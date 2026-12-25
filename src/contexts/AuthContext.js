@@ -5,12 +5,14 @@ import {
   signOut,
   onAuthStateChanged,
   onIdTokenChanged,
+  getIdToken,
   getIdTokenResult,
 } from 'firebase/auth';
 import { clearRevisitCaches } from '../revisitCache';
 import { auth, googleProvider } from '../firebase/config';
 import { subscribeWaitlisted } from '../utils/waitlistSignal';
 
+// Create the Auth Context
 const AuthContext = createContext();
 
 const E2E_AUTH_STORAGE_KEY = 'courtai:e2e-authenticated';
@@ -36,6 +38,7 @@ const getE2EAdmin = () =>
     ? window.localStorage.getItem(E2E_ADMIN_STORAGE_KEY) === 'true'
     : false;
 
+// Custom hook to use the Auth Context
 export function useAuth() {
   const context = useContext(AuthContext);
   if (context === undefined) {
@@ -44,6 +47,7 @@ export function useAuth() {
   return context;
 }
 
+// AuthProvider component
 export function AuthProvider({ children, authClient = auth, authProvider = googleProvider }) {
   const [currentUser, setCurrentUser] = useState(getInitialUser);
   const currentUserRef = useRef(getInitialUser());
@@ -168,6 +172,7 @@ export function AuthProvider({ children, authClient = auth, authProvider = googl
     }
   };
 
+  // Sign out
   const logout = async () => {
     clearRevisitCaches();
     setWaitlist(null);
@@ -190,6 +195,21 @@ export function AuthProvider({ children, authClient = auth, authProvider = googl
     }
   };
 
+  // Get the current user's ID token
+  const getToken = async () => {
+    if (isE2EMode && currentUser) return 'courtai-e2e-token';
+
+    if (currentUser) {
+      try {
+        return await getIdToken(currentUser);
+      } catch (error) {
+        console.error('Error getting token:', error);
+        return null;
+      }
+    }
+    return null;
+  };
+
   useEffect(
     () =>
       subscribeWaitlisted((message, account) => {
@@ -198,6 +218,7 @@ export function AuthProvider({ children, authClient = auth, authProvider = googl
     [],
   );
 
+  // Listen for authentication state changes
   useEffect(() => {
     if (isE2EMode) {
       setLoading(false);
@@ -277,6 +298,7 @@ export function AuthProvider({ children, authClient = auth, authProvider = googl
     waitlist,
     signInWithGoogle,
     logout,
+    getToken,
     isAuthenticated: !!currentUser,
     isAdmin: adminState.isAdmin,
     adminLoading: adminState.loading,

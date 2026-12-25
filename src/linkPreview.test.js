@@ -81,6 +81,28 @@ describe('applyLinkPreview', () => {
     expect(html).not.toContain('CourtAI helps explore');
   });
 
+  // `$1`, `$&`, `` $` `` and `$'` are patterns in a string passed to replace().
+  test.each(['Dončić over $10.5 points', '$1 $2 $& $$', "before $` after $'"])(
+    'writes %s as plain text and changes nothing else',
+    (text) => {
+      const written = applyLinkPreview(indexHtml, { title: text, description: text });
+      const head = new DOMParser().parseFromString(written, 'text/html');
+
+      expect(head.title).toBe(text);
+      for (const selector of [
+        'meta[name="description"]',
+        'meta[property="og:title"]',
+        'meta[property="og:description"]',
+        'meta[name="twitter:title"]',
+        'meta[name="twitter:description"]',
+      ]) {
+        expect(head.querySelector(selector).content).toBe(text);
+      }
+      const untouched = new DOMParser().parseFromString(indexHtml, 'text/html');
+      expect(head.querySelectorAll('*')).toHaveLength(untouched.querySelectorAll('*').length);
+    },
+  );
+
   test('leaves the rest of the document alone', () => {
     expect(html).toContain('<script type="module" src="/src/index.js"></script>');
     expect(html).toContain(

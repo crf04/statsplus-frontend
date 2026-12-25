@@ -16,6 +16,13 @@ jest.mock('./utils/axiosConfig', () => ({
   },
 }));
 
+const renderPrompt = (onFiltersApplied = jest.fn()) =>
+  render(
+    <MemoryRouter>
+      <NaturalLanguageQuery onFiltersApplied={onFiltersApplied} />
+    </MemoryRouter>,
+  );
+
 describe('NaturalLanguageQuery', () => {
   beforeEach(() => {
     apiClient.post.mockReset();
@@ -25,11 +32,7 @@ describe('NaturalLanguageQuery', () => {
     apiClient.post.mockResolvedValue({ data: { confidence: 0 } });
     const onFiltersApplied = jest.fn(() => ({ ok: false, reason: 'empty' }));
 
-    render(
-      <MemoryRouter>
-        <NaturalLanguageQuery onFiltersApplied={onFiltersApplied} />
-      </MemoryRouter>,
-    );
+    renderPrompt(onFiltersApplied);
     const input = screen.getByRole('textbox');
     fireEvent.change(input, { target: { value: 'an unsupported query' } });
     fireEvent.submit(input.closest('form'));
@@ -47,11 +50,7 @@ describe('NaturalLanguageQuery', () => {
     });
     const onFiltersApplied = jest.fn(() => ({ ok: true }));
 
-    render(
-      <MemoryRouter>
-        <NaturalLanguageQuery onFiltersApplied={onFiltersApplied} />
-      </MemoryRouter>,
-    );
+    renderPrompt(onFiltersApplied);
     const input = screen.getByRole('textbox');
     fireEvent.change(input, { target: { value: 'jokic against the blazers' } });
     fireEvent.submit(input.closest('form'));
@@ -67,11 +66,7 @@ describe('NaturalLanguageQuery', () => {
   test('gives natural-language parsing a cold-start-safe timeout', async () => {
     apiClient.post.mockResolvedValue({ data: { confidence: 0 } });
 
-    render(
-      <MemoryRouter>
-        <NaturalLanguageQuery onFiltersApplied={jest.fn()} />
-      </MemoryRouter>,
-    );
+    renderPrompt();
     const input = screen.getByRole('textbox');
     fireEvent.change(input, { target: { value: 'LeBron last 10 games' } });
     fireEvent.submit(input.closest('form'));
@@ -88,11 +83,7 @@ describe('NaturalLanguageQuery', () => {
     apiClient.post.mockResolvedValue({ data: { player_name: 'LeBron James' } });
     const onFiltersApplied = jest.fn(() => ({ ok: true }));
 
-    render(
-      <MemoryRouter>
-        <NaturalLanguageQuery onFiltersApplied={onFiltersApplied} />
-      </MemoryRouter>,
-    );
+    renderPrompt(onFiltersApplied);
     const input = screen.getByRole('textbox');
 
     fireEvent.change(input, { target: { value: 'LeBron this year' } });
@@ -111,11 +102,7 @@ describe('NaturalLanguageQuery', () => {
       .mockImplementationOnce(() => new Promise((resolve) => (resolveSecond = resolve)));
     const onFiltersApplied = jest.fn(() => ({ ok: true }));
 
-    render(
-      <MemoryRouter>
-        <NaturalLanguageQuery onFiltersApplied={onFiltersApplied} />
-      </MemoryRouter>,
-    );
+    renderPrompt(onFiltersApplied);
     const input = screen.getByRole('textbox');
 
     fireEvent.change(input, { target: { value: 'LeBron this year' } });
@@ -171,11 +158,7 @@ describe('NaturalLanguageQuery', () => {
   });
 
   test('points to the Connect page from above the headline', () => {
-    render(
-      <MemoryRouter>
-        <NaturalLanguageQuery onFiltersApplied={jest.fn()} />
-      </MemoryRouter>,
-    );
+    renderPrompt();
 
     const pill = screen.getByRole('link', { name: 'New Ask CourtAI in Claude, ChatGPT or Gemini' });
     expect(pill).toHaveAttribute('href', '/connect');
@@ -184,11 +167,7 @@ describe('NaturalLanguageQuery', () => {
   });
 
   test('offers a deterministic door beside the query prompt', () => {
-    render(
-      <MemoryRouter>
-        <NaturalLanguageQuery onFiltersApplied={jest.fn()} />
-      </MemoryRouter>,
-    );
+    renderPrompt();
 
     expect(screen.getByRole('button', { name: /browse without a query/i })).toBeInTheDocument();
   });
@@ -204,11 +183,7 @@ describe('NaturalLanguageQuery', () => {
   });
 
   test('teaches the query language on the page instead of behind a dialog', () => {
-    render(
-      <MemoryRouter>
-        <NaturalLanguageQuery onFiltersApplied={jest.fn()} />
-      </MemoryRouter>,
-    );
+    renderPrompt();
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /narrow it down/i })).toBeInTheDocument();

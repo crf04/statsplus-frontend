@@ -3,22 +3,9 @@ import App from './App';
 import config, { getApiUrl } from './config';
 import apiClient from './utils/axiosConfig';
 import { homeGet } from './home/publicHomeFixtures';
+import { mockAuth } from './contexts/signedOutAuthFixture';
 
-const mockAuth = {
-  currentUser: null,
-  loading: false,
-  error: null,
-  signInWithGoogle: jest.fn(),
-  logout: jest.fn(),
-  getToken: jest.fn(),
-  isAuthenticated: false,
-  waitlist: null,
-};
-
-jest.mock('./contexts/AuthContext', () => ({
-  AuthProvider: ({ children }) => children,
-  useAuth: () => mockAuth,
-}));
+jest.mock('./contexts/AuthContext', () => jest.requireActual('./contexts/signedOutAuthFixture'));
 
 jest.mock('./utils/axiosConfig', () => ({
   __esModule: true,

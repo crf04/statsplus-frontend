@@ -40,12 +40,6 @@ jest.mock('../savedFilterSetsApi', () => {
 });
 const { store } = jest.requireMock('../savedFilterSetsApi');
 
-global.ResizeObserver = class {
-  observe() {}
-  disconnect() {}
-};
-window.matchMedia = () => ({ matches: false });
-
 const SETS = [
   { id: 1, name: 'Reaves away', queryString: 'player_name=Austin+Reaves&location_filter=Away' },
   { id: 2, name: 'LeBron last 10', queryString: 'player_name=LeBron+James&game_filter=10' },

@@ -8,13 +8,6 @@ jest.mock('./contexts/AuthContext', () => ({
   useAuth: () => ({ isAuthenticated: true, loading: false }),
 }));
 jest.mock('./seasonsApi', () => ({ fetchSeasons: jest.fn() }));
-global.ResizeObserver = class {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-};
-window.matchMedia = () => ({ matches: false });
-
 beforeEach(() => {
   fetchSeasons.mockReset();
   fetchSeasons.mockRejectedValue(new Error('offline'));

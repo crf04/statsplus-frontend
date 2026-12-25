@@ -3,6 +3,7 @@ import { StrictMode } from 'react';
 import userEvent from '@testing-library/user-event';
 import App from '../App';
 import { decodeReport } from '../reportsApi';
+import { mockAuth } from '../contexts/signedOutAuthFixture';
 
 /*
  * Report edits (crf04/statsplus#377): the author's Notes and the "Edited"
@@ -10,21 +11,7 @@ import { decodeReport } from '../reportsApi';
  * edit with one PUT and shows the report the server returns.
  */
 
-const mockAuth = {
-  currentUser: null,
-  loading: false,
-  error: null,
-  signInWithGoogle: jest.fn(),
-  logout: jest.fn(),
-  getToken: jest.fn(),
-  isAuthenticated: false,
-  isAdmin: false,
-  waitlist: null,
-};
-jest.mock('../contexts/AuthContext', () => ({
-  AuthProvider: ({ children }) => children,
-  useAuth: () => mockAuth,
-}));
+jest.mock('../contexts/AuthContext', () => jest.requireActual('../contexts/signedOutAuthFixture'));
 
 const mockGet = jest.fn();
 const mockPut = jest.fn();

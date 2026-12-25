@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import App from '../App';
 import { decodeReport } from '../reportsApi';
 import blockFixture from '../../e2e/fixtures/report-blocks.json';
+import { mockAuth } from '../contexts/signedOutAuthFixture';
 
 /*
  * Block documents (crf04/statsplus#380): a report written as an ordered list
@@ -9,21 +10,7 @@ import blockFixture from '../../e2e/fixtures/report-blocks.json';
  * blocks and reorders or removes their cards by block id.
  */
 
-const mockAuth = {
-  currentUser: null,
-  loading: false,
-  error: null,
-  signInWithGoogle: jest.fn(),
-  logout: jest.fn(),
-  getToken: jest.fn(),
-  isAuthenticated: false,
-  isAdmin: false,
-  waitlist: null,
-};
-jest.mock('../contexts/AuthContext', () => ({
-  AuthProvider: ({ children }) => children,
-  useAuth: () => mockAuth,
-}));
+jest.mock('../contexts/AuthContext', () => jest.requireActual('../contexts/signedOutAuthFixture'));
 
 const mockGet = jest.fn();
 const mockPut = jest.fn();

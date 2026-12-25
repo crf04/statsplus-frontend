@@ -345,13 +345,7 @@ beforeEach(() => {
 });
 
 test('links every displayed player name to that player’s game logs', async () => {
-  render(
-    <MemoryRouter initialEntries={['/matchups/game-1']}>
-      <Routes>
-        <Route path="/matchups/:gameId" element={<MatchupDetailPage />} />
-      </Routes>
-    </MemoryRouter>,
-  );
+  renderMatchup();
 
   const lebronCard = await screen.findByRole('article', { name: 'LeBron James player' });
   const reavesCard = screen.getByRole('article', { name: 'Austin Reaves player' });
@@ -366,13 +360,7 @@ test('links every displayed player name to that player’s game logs', async () 
 });
 
 test('shows the matchup-detail preseason caveat only for preseason games', async () => {
-  const regular = render(
-    <MemoryRouter initialEntries={['/matchups/game-1']}>
-      <Routes>
-        <Route path="/matchups/:gameId" element={<MatchupDetailPage />} />
-      </Routes>
-    </MemoryRouter>,
-  );
+  const regular = renderMatchup();
   await screen.findByRole('heading', { name: 'What BOS allows' });
   expect(screen.queryByRole('note', { name: 'Preseason matchup caveat' })).not.toBeInTheDocument();
   regular.unmount();
@@ -383,13 +371,7 @@ test('shows the matchup-detail preseason caveat only for preseason games', async
       game: { ...matchup.game, preseason: true },
     }),
   );
-  render(
-    <MemoryRouter initialEntries={['/matchups/game-1']}>
-      <Routes>
-        <Route path="/matchups/:gameId" element={<MatchupDetailPage />} />
-      </Routes>
-    </MemoryRouter>,
-  );
+  renderMatchup();
 
   expect(await screen.findByRole('note', { name: 'Preseason matchup caveat' })).toHaveTextContent(
     'Preseason matchup — current-season samples may be limited.',
@@ -592,13 +574,7 @@ test('explains a withheld Last-15 window in a sentence instead of a raw reason',
     unavailableReason: 'insufficient_governed_games',
   };
   fetchMatchup.mockResolvedValueOnce(fetched(candidate));
-  render(
-    <MemoryRouter initialEntries={['/matchups/game-1']}>
-      <Routes>
-        <Route path="/matchups/:gameId" element={<MatchupDetailPage />} />
-      </Routes>
-    </MemoryRouter>,
-  );
+  renderMatchup();
   await screen.findByRole('heading', { name: 'What BOS allows' });
   await pickMarket('All');
   await userEvent.click(screen.getByRole('button', { name: 'L15' }));
@@ -617,13 +593,7 @@ test('explains a Last-15 window still on the previous season in a sentence', asy
     unavailableReason: 'window_not_ready',
   };
   fetchMatchup.mockResolvedValueOnce(fetched(candidate));
-  render(
-    <MemoryRouter initialEntries={['/matchups/game-1']}>
-      <Routes>
-        <Route path="/matchups/:gameId" element={<MatchupDetailPage />} />
-      </Routes>
-    </MemoryRouter>,
-  );
+  renderMatchup();
   await screen.findByRole('heading', { name: 'What BOS allows' });
   await pickMarket('All');
   await userEvent.click(screen.getByRole('button', { name: 'L15' }));
@@ -959,13 +929,7 @@ test('a late selection response cannot replace a newer player selection', async 
   fetchMatchupSelection.mockImplementation((_gameId, playerId) =>
     playerId === 2544 ? first : Promise.resolve(austin),
   );
-  render(
-    <MemoryRouter initialEntries={['/matchups/game-1?player=2544']}>
-      <Routes>
-        <Route path="/matchups/:gameId" element={<MatchupDetailPage />} />
-      </Routes>
-    </MemoryRouter>,
-  );
+  renderMatchup('/matchups/game-1?player=2544');
   await screen.findByRole('tab', { name: 'LeBron James' });
   await userEvent.click(
     within(screen.getByRole('article', { name: 'Austin Reaves player' })).getByRole('button', {
@@ -1349,13 +1313,7 @@ test('labels the historical explainer with completed-season context', async () =
 });
 
 test('does not label the explainer in current mode', async () => {
-  render(
-    <MemoryRouter initialEntries={['/matchups/game-1?player=2544']}>
-      <Routes>
-        <Route path="/matchups/:gameId" element={<MatchupDetailPage />} />
-      </Routes>
-    </MemoryRouter>,
-  );
+  renderMatchup('/matchups/game-1?player=2544');
 
   await screen.findByRole('tab', { name: 'LeBron James' });
   expect(screen.queryByText(/completed-season context/)).not.toBeInTheDocument();
@@ -1363,13 +1321,7 @@ test('does not label the explainer in current mode', async () => {
 
 test('selection request errors replace loading with an honest alert', async () => {
   fetchMatchupSelection.mockRejectedValueOnce(new Error('selection failed'));
-  render(
-    <MemoryRouter initialEntries={['/matchups/game-1?player=2544']}>
-      <Routes>
-        <Route path="/matchups/:gameId" element={<MatchupDetailPage />} />
-      </Routes>
-    </MemoryRouter>,
-  );
+  renderMatchup('/matchups/game-1?player=2544');
   expect(await screen.findByRole('alert')).toHaveTextContent('Unable to load selection logs');
   expect(screen.queryByText('Loading selection logs…')).not.toBeInTheDocument();
 });

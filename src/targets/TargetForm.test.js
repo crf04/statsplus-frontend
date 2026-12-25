@@ -13,12 +13,14 @@ const target = {
     { base: 'shot_zones', sliceKey: 'Corner 3', comparator: 'at_or_above', threshold: 0.4 },
   ],
 };
-function Form() {
-  const [draft, setDraft] = useState(targetToDraft(target));
+// Holds the draft as the pages do; `onDraft` sees each version of it.
+function Form({ initial = targetToDraft(target), onDraft }) {
+  const [draft, setDraft] = useState(initial);
+  onDraft?.(draft);
   return (
     <TargetForm
       draft={draft}
-      onChange={(patch) => setDraft({ ...draft, ...patch })}
+      onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
       onSubmit={() => {}}
     />
   );
@@ -123,18 +125,7 @@ test.each(['', '-1', 'abc', '1000.01', '1e9'])(
 test('toggling a Position, then a Season average row, edits the draft the way a user does', () => {
   fetchDietBaselines.mockResolvedValue({ shares: {} });
   let latest;
-  function Probe() {
-    const [draft, setDraft] = useState(targetToDraft(target));
-    latest = draft;
-    return (
-      <TargetForm
-        draft={draft}
-        onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
-        onSubmit={() => {}}
-      />
-    );
-  }
-  render(<Probe />);
+  render(<Form onDraft={(draft) => (latest = draft)} />);
   const big = screen.getByRole('button', { name: 'Big' });
   expect(big).toHaveAttribute('aria-pressed', 'false');
   fireEvent.click(big);
@@ -183,17 +174,7 @@ test('an Average threshold of 1000 keeps the draft saveable and the field says i
   expect(describeDraft(draft).valid).toBe(true);
   expect(targetDraftToRequest(draft).qualifiers[2].threshold).toBe(1000);
   fetchDietBaselines.mockResolvedValue({ shares: {} });
-  function Stored() {
-    const [current, setCurrent] = useState(draft);
-    return (
-      <TargetForm
-        draft={current}
-        onChange={(patch) => setCurrent({ ...current, ...patch })}
-        onSubmit={() => {}}
-      />
-    );
-  }
-  render(<Stored />);
+  render(<Form initial={draft} />);
   expect(screen.getByLabelText('Qualifier 2 threshold')).toHaveAttribute('max', '1000');
 });
 
@@ -206,17 +187,7 @@ test('a Qualifier of a base this page does not know opens read-only and is saved
     ],
   };
   fetchDietBaselines.mockResolvedValue({ shares: {} });
-  function Stored() {
-    const [draft, setDraft] = useState(targetToDraft(stored));
-    return (
-      <TargetForm
-        draft={draft}
-        onChange={(patch) => setDraft({ ...draft, ...patch })}
-        onSubmit={() => {}}
-      />
-    );
-  }
-  render(<Stored />);
+  render(<Form initial={targetToDraft(stored)} />);
   expect(screen.getByLabelText('Qualifier 1, read-only')).toHaveTextContent('Contested ≤ 12.3%');
   expect(screen.queryByLabelText('Qualifier 1 slice')).not.toBeInTheDocument();
   // The known row beside it is still editable.
@@ -246,32 +217,20 @@ test('the ten Qualifier limit counts the Position, in the draft and in the contr
   ).toBe(true);
 
   fetchDietBaselines.mockResolvedValue({ shares: {} });
-  function Draft({ positions, rows }) {
-    const [draft, setDraft] = useState({
-      ...targetToDraft(target),
-      positions,
-      qualifiers: manyRows(rows),
-    });
-    return (
-      <TargetForm
-        draft={draft}
-        onChange={(patch) => setDraft({ ...draft, ...patch })}
-        onSubmit={() => {}}
-      />
-    );
-  }
+  const renderDraft = (positions, rows) =>
+    render(<Form initial={{ ...targetToDraft(target), positions, qualifiers: manyRows(rows) }} />);
   // Nine rows and a Position is ten: no more rows.
-  const { unmount } = render(<Draft positions={['Big']} rows={9} />);
+  const { unmount } = renderDraft(['Big'], 9);
   fireEvent.click(screen.getByRole('button', { name: '+ and' }));
   expect(screen.getByRole('button', { name: 'a Qualifier' })).toBeDisabled();
   unmount();
   // Ten rows and no Position: the Position cannot be added, but can be left alone.
-  const second = render(<Draft positions={[]} rows={10} />);
+  const second = renderDraft([], 10);
   for (const group of ['Guard', 'Wing', 'Big'])
     expect(screen.getByRole('button', { name: group })).toBeDisabled();
   second.unmount();
   // Eight rows and a Position leaves room for one more.
-  render(<Draft positions={['Big']} rows={8} />);
+  renderDraft(['Big'], 8);
   fireEvent.click(screen.getByRole('button', { name: '+ and' }));
   expect(screen.getByRole('button', { name: 'a Qualifier' })).toBeEnabled();
 });
@@ -285,18 +244,7 @@ jest.mock('./opponentContextApi', () => ({
 test('a Season average row offers the play-by-play stats by name, each with its unit', () => {
   fetchDietBaselines.mockResolvedValue({ shares: {} });
   let latest;
-  function Probe() {
-    const [draft, setDraft] = useState(targetToDraft(target));
-    latest = draft;
-    return (
-      <TargetForm
-        draft={draft}
-        onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
-        onSubmit={() => {}}
-      />
-    );
-  }
-  render(<Probe />);
+  render(<Form onDraft={(draft) => (latest = draft)} />);
   fireEvent.change(screen.getByLabelText('Qualifier 1 diet base'), {
     target: { value: 'season_average' },
   });

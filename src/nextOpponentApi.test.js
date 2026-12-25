@@ -23,27 +23,7 @@ const response = {
 };
 
 test('decodes a scheduled opponent and preserves the direct reduced-population rank', () => {
-  expect(decodeNextOpponent(response)).toEqual({
-    next_game: {
-      game_id: '0022600001',
-      date: '2026-10-22',
-      opponent: 'CHA',
-      opponent_name: 'Charlotte Hornets',
-      home: false,
-    },
-    opponent_ranks: [
-      {
-        group: 'Play type',
-        label: 'Transition',
-        value: 1.17,
-        vs_league_pct: 17,
-        most_rank: 19,
-        ranked_teams: 20,
-        team_filter: 'Transition',
-        unit: 'league_ratio',
-      },
-    ],
-  });
+  expect(decodeNextOpponent(response)).toEqual(response);
   expect(decodeNextOpponent({ next_game: null, opponent_ranks: [] })).toEqual({
     next_game: null,
     opponent_ranks: [],
@@ -53,18 +33,7 @@ test('decodes a scheduled opponent and preserves the direct reduced-population r
 test('passes each rank family and markets through', () => {
   const rank = { ...response.opponent_ranks[0], family: 'play-type:transition', markets: ['PTS'] };
   expect(decodeNextOpponent({ ...response, opponent_ranks: [rank] }).opponent_ranks).toEqual([
-    {
-      group: 'Play type',
-      label: 'Transition',
-      value: 1.17,
-      vs_league_pct: 17,
-      most_rank: 19,
-      ranked_teams: 20,
-      team_filter: 'Transition',
-      unit: 'league_ratio',
-      family: 'play-type:transition',
-      markets: ['PTS'],
-    },
+    rank,
   ]);
 });
 
@@ -82,18 +51,7 @@ test('decodes Defensive rating, whose unit is a rating', () => {
     vs_league_pct: -1.1,
   };
   expect(decodeNextOpponent({ ...response, opponent_ranks: [drtg] }).opponent_ranks).toEqual([
-    {
-      family: 'defensive-rating',
-      group: 'General',
-      label: 'Defensive rating',
-      markets: ['PTS'],
-      most_rank: 20,
-      ranked_teams: 30,
-      team_filter: 'DRTG',
-      unit: 'rating',
-      value: 111.7,
-      vs_league_pct: -1.1,
-    },
+    drtg,
   ]);
 });
 
@@ -103,16 +61,7 @@ test.each([
 ])('drops malformed family and markets but keeps the rank', (extra) => {
   const rank = { ...response.opponent_ranks[0], ...extra };
   expect(decodeNextOpponent({ ...response, opponent_ranks: [rank] }).opponent_ranks).toEqual([
-    {
-      group: 'Play type',
-      label: 'Transition',
-      value: 1.17,
-      vs_league_pct: 17,
-      most_rank: 19,
-      ranked_teams: 20,
-      team_filter: 'Transition',
-      unit: 'league_ratio',
-    },
+    response.opponent_ranks[0],
   ]);
 });
 

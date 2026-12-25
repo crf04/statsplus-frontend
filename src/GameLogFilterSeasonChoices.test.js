@@ -1,12 +1,11 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter, useLocation } from 'react-router-dom';
-import GameLogFilter from './GameLogFilter';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { apiClient } from './config';
 import { fetchGameLogsData } from './gameLogsApi';
+import { renderAt, url } from './gameLogFilterHarness';
 import { fetchSeasons } from './seasonsApi';
 import { SeasonUnavailableError } from './servingSeason';
 import { fetchSavedFilterSets } from './savedFilterSetsApi';
-import { publishedOnlySeasons } from './seasonChoicesFixture';
+import { publishedOnlySeasons, unpublishedSeasons } from './seasonChoicesFixture';
 
 jest.mock('./config', () => ({
   apiClient: { get: jest.fn() },
@@ -55,55 +54,11 @@ jest.mock('./GameLogsTable', () => ({
 }));
 jest.mock('./PlayerStatsCards', () => ({ __esModule: true, default: () => null }));
 
-global.ResizeObserver = class {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-};
-window.matchMedia = () => ({ matches: false });
-
-const LocationProbe = () => {
-  const location = useLocation();
-  return <output data-testid="location">{location.pathname + location.search}</output>;
-};
-const renderAt = (entry) =>
-  render(
-    <MemoryRouter initialEntries={[entry]}>
-      <GameLogFilter />
-      <LocationProbe />
-    </MemoryRouter>,
-  );
-const url = () => screen.getByTestId('location').textContent;
 const optionLabels = (select) =>
   within(select)
     .getAllByRole('option')
     .map((o) => o.textContent);
 
-const family = (season) => ({ servedSeason: season, state: 'serving', reason: null });
-const withChoices = {
-  seasons: ['2025-26', '2024-25'],
-  defaultSeason: '2025-26',
-  choices: [
-    {
-      season: '2026-27',
-      mode: 'unpublished',
-      families: { game_logs: family('2026-27') },
-      teamGames: { min: 2, max: 4 },
-    },
-    {
-      season: '2025-26',
-      mode: 'published',
-      families: { game_logs: family('2025-26') },
-      teamGames: null,
-    },
-    {
-      season: '2024-25',
-      mode: 'retained',
-      families: { game_logs: family('2024-25') },
-      teamGames: null,
-    },
-  ],
-};
 const logs = { gameLogs: [{ GAME_DATE: '2026-10-22' }], averages: [], playerId: 2544 };
 const refusal = () =>
   new SeasonUnavailableError({
@@ -129,7 +84,7 @@ beforeEach(() => {
   jest.useFakeTimers({ now: new Date('2026-10-27T16:00:00Z'), advanceTimers: true });
   apiClient.get.mockImplementation(() => new Promise(() => {}));
   fetchGameLogsData.mockResolvedValue(logs);
-  fetchSeasons.mockResolvedValue(withChoices);
+  fetchSeasons.mockResolvedValue(unpublishedSeasons);
 });
 afterEach(() => {
   jest.useRealTimers();
@@ -172,7 +127,7 @@ test('an unchanged apply while /seasons is pending waits for the season', async 
   await act(async () => {});
   expect(requests()).toEqual([]);
 
-  await act(async () => answerSeasons(withChoices));
+  await act(async () => answerSeasons(unpublishedSeasons));
   await screen.findByText('Game list of 1');
   expect(requests()).toEqual([{ player_name: 'LeBron James', season_filter: '2026-27' }]);
 });
@@ -386,7 +341,7 @@ describe('the next-opponent read', () => {
     await act(async () => {});
     expect(nextOpponentParams()).toEqual([]);
 
-    await act(async () => answerSeasons(withChoices));
+    await act(async () => answerSeasons(unpublishedSeasons));
     await screen.findByText('Game list of 1');
     expect(nextOpponentParams()).toEqual([{ player_name: 'LeBron James', season: '2026-27' }]);
   });

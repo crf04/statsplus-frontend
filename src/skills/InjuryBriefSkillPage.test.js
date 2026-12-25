@@ -3,19 +3,7 @@ import path from 'node:path';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import App from '../App';
 
-jest.mock('../contexts/AuthContext', () => ({
-  AuthProvider: ({ children }) => children,
-  useAuth: () => ({
-    currentUser: null,
-    loading: false,
-    error: null,
-    signInWithGoogle: jest.fn(),
-    logout: jest.fn(),
-    getToken: jest.fn(),
-    isAuthenticated: false,
-    isAdmin: false,
-  }),
-}));
+jest.mock('../contexts/AuthContext', () => jest.requireActual('../contexts/signedOutAuthFixture'));
 
 const openSkillPage = async () => {
   window.history.pushState({}, '', '/skills/injury-brief');

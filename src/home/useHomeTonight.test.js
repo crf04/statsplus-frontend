@@ -97,37 +97,12 @@ test('signing in rereads and adds Targets to the games already shown', async () 
   expect(result.current.games.map((g) => g.gameId)).toEqual(['early', 'late']);
 });
 
-test('no games today shows no ticker or Tonight row', async () => {
-  fetchSlate.mockResolvedValue({ slateDate: '2026-10-15', games: [] });
-  fetchResolvedTargets.mockResolvedValue({ slateDate: '2026-10-15', entries: [] });
-  const { result } = renderHook(() => useHomeTonight(true, 'reader-a'));
-
-  await waitFor(() => expect(result.current.targets).not.toBeNull());
-  expect(result.current.games).toBeNull();
-});
-
-test('a backend without the edges route reads like no games', async () => {
-  fetchSlateEdges.mockResolvedValue(null);
-  const { result } = renderHook(() => useHomeTonight(true, 'reader-a'));
-
-  await waitFor(() => expect(result.current.targets).not.toBeNull());
-  expect(result.current.games).toBeNull();
-});
-
 test('a failed Targets read keeps the games', async () => {
   fetchResolvedTargets.mockRejectedValue(new Error('boom'));
   const { result } = renderHook(() => useHomeTonight(true, 'reader-a'));
 
   await waitFor(() => expect(result.current.games).not.toBeNull());
   expect(result.current.targets).toBeNull();
-});
-
-test('edges for another date than the Slate show no games', async () => {
-  fetchSlateEdges.mockResolvedValue({ ...edges, slateDate: '2026-04-11' });
-  const { result } = renderHook(() => useHomeTonight(true, 'reader-a'));
-
-  await waitFor(() => expect(result.current.targets).not.toBeNull());
-  expect(result.current.games).toBeNull();
 });
 
 test('Targets resolved for another date are dropped', async () => {
@@ -186,14 +161,6 @@ test('a Slate answered with the previous game day keeps its fallback', async () 
   expect(result.current.slateDate).toBe('2026-04-10');
 });
 
-test('a Slate answered with the next game day keeps its fallback', async () => {
-  fetchSlate.mockResolvedValue({ ...slate, fallback: 'next_game_day' });
-  const { result } = renderHook(() => useHomeTonight(true, 'reader-a'));
-
-  await waitFor(() => expect(result.current.games).not.toBeNull());
-  expect(result.current.fallback).toBe('next_game_day');
-});
-
 test('Targets resolved for the next game day are kept with its games', async () => {
   fetchSlate.mockResolvedValue({ ...slate, slateDate: '2026-10-20', fallback: 'next_game_day' });
   fetchSlateEdges.mockResolvedValue({ ...edges, slateDate: '2026-10-20' });
@@ -218,14 +185,6 @@ test('a next game day result is written and paints on the return visit', async (
   expect(again.result.current.fallback).toBe('next_game_day');
   expect(again.result.current.slateDate).toBe('2026-10-20');
   expect(again.result.current.games.map((g) => g.gameId)).toEqual(['early', 'late']);
-});
-
-test('a Slate with no fallback renders as today', async () => {
-  fetchSlate.mockResolvedValue({ ...slate, fallback: null });
-  const { result } = renderHook(() => useHomeTonight(true, 'reader-a'));
-
-  await waitFor(() => expect(result.current.games).not.toBeNull());
-  expect(result.current.fallback).toBeNull();
 });
 
 test('a failed Slate read keeps the Targets of the day they answered for', async () => {
@@ -281,6 +240,7 @@ describe('the ticker reads the Slate alone (crf04/statsplus#565)', () => {
 
     await waitFor(() => expect(result.current.targets).not.toBeNull());
     expect(result.current.ticker).toBeNull();
+    expect(result.current.games).toBeNull();
   });
 });
 

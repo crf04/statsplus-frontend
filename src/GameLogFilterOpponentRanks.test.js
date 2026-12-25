@@ -28,13 +28,6 @@ jest.mock('./OpposingTeamProfile', () => ({ __esModule: true, default: () => nul
 jest.mock('./GameLogsTable', () => ({ __esModule: true, default: () => null }));
 jest.mock('./PlayerStatsCards', () => ({ __esModule: true, default: () => null }));
 
-global.ResizeObserver = class {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-};
-window.matchMedia = () => ({ matches: false });
-
 const GAME_LOGS = {
   game_logs: [
     { GAME_DATE: '2026-01-05', MATCHUP: 'GSW vs. BOS', MIN: 34, PTS: 31, REB: 6, FGA: 20, FG3A: 9 },

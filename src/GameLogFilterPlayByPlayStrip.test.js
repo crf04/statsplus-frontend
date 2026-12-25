@@ -30,13 +30,6 @@ jest.mock('./OpposingTeamProfile', () => ({ __esModule: true, default: () => nul
 jest.mock('./PlayerStatsCards', () => ({ __esModule: true, default: () => null }));
 jest.mock('./PerformanceAverages', () => ({ __esModule: true, default: () => null }));
 
-global.ResizeObserver = class {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-};
-window.matchMedia = () => ({ matches: false });
-
 const pbp = {
   PBP_SHOT_QUALITY: 0.52,
   PBP_SELF_FG_PCT: 0.4,

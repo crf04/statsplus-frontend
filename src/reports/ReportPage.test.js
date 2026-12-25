@@ -4,21 +4,9 @@ import { decodeReport } from '../reportsApi';
 import { themeStore } from '../theme/useTheme';
 import { fitScale } from './ReportCard';
 import { cardLabel } from './reportText';
+import { mockAuth } from '../contexts/signedOutAuthFixture';
 
-const mockAuth = {
-  currentUser: null,
-  loading: false,
-  error: null,
-  signInWithGoogle: jest.fn(),
-  logout: jest.fn(),
-  getToken: jest.fn(),
-  isAuthenticated: false,
-  isAdmin: false,
-};
-jest.mock('../contexts/AuthContext', () => ({
-  AuthProvider: ({ children }) => children,
-  useAuth: () => mockAuth,
-}));
+jest.mock('../contexts/AuthContext', () => jest.requireActual('../contexts/signedOutAuthFixture'));
 
 const mockGet = jest.fn();
 const mockDelete = jest.fn();

@@ -3,20 +3,7 @@ import App from '../App';
 import { homeGet } from '../home/publicHomeFixtures';
 import { entry, researchPage } from './researchFixtures';
 
-jest.mock('../contexts/AuthContext', () => ({
-  AuthProvider: ({ children }) => children,
-  useAuth: () => ({
-    currentUser: null,
-    loading: false,
-    error: null,
-    signInWithGoogle: jest.fn(),
-    logout: jest.fn(),
-    getToken: jest.fn(),
-    isAuthenticated: false,
-    isAdmin: false,
-    waitlist: null,
-  }),
-}));
+jest.mock('../contexts/AuthContext', () => jest.requireActual('../contexts/signedOutAuthFixture'));
 
 const mockGet = jest.fn();
 jest.mock('../utils/axiosConfig', () => ({

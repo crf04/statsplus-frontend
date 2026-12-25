@@ -4,6 +4,7 @@ import GameLogFilter from './GameLogFilter';
 import { apiClient } from './config';
 import { fetchGameLogsData } from './gameLogsApi';
 import { fetchSeasons } from './seasonsApi';
+import { unpublishedSeasons } from './seasonChoicesFixture';
 
 // The real Player Profile, so its own read is observed while /seasons is pending.
 jest.mock('./config', () => ({
@@ -31,31 +32,6 @@ jest.mock('./PerformanceAverages', () => ({ __esModule: true, default: () => nul
 jest.mock('./GameLogsTable', () => ({ __esModule: true, default: () => null }));
 jest.mock('./PlayerStatsCards', () => ({ __esModule: true, default: () => null }));
 
-global.ResizeObserver = class {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-};
-window.matchMedia = () => ({ matches: false });
-
-const withChoices = {
-  seasons: ['2025-26', '2024-25'],
-  defaultSeason: '2025-26',
-  choices: [
-    {
-      season: '2026-27',
-      mode: 'unpublished',
-      families: { game_logs: { servedSeason: '2026-27', state: 'serving', reason: null } },
-      teamGames: { min: 2, max: 4 },
-    },
-    {
-      season: '2025-26',
-      mode: 'published',
-      families: { game_logs: { servedSeason: '2025-26', state: 'serving', reason: null } },
-      teamGames: null,
-    },
-  ],
-};
 // The Opposing Team Profile's read.
 const opponentRequests = () =>
   apiClient.get.mock.calls
@@ -110,7 +86,7 @@ test('while /seasons is pending the Player Profile neither reads nor shows, then
   expect(profileRequests()).toEqual([]);
   expect(screen.queryByText('Player Profile')).toBeNull();
 
-  await act(async () => answerSeasons(withChoices));
+  await act(async () => answerSeasons(unpublishedSeasons));
   await screen.findByText('Player Profile');
   await waitFor(() => expect(profileRequests()).not.toEqual([]));
   await act(async () => {});
@@ -145,7 +121,7 @@ test('while /seasons is pending the Opposing Team Profile neither reads nor show
   expect(teamStatsPaths()).toEqual([]);
   expect(screen.queryByText('Opposing Team Profile')).toBeNull();
 
-  await act(async () => answerSeasons(withChoices));
+  await act(async () => answerSeasons(unpublishedSeasons));
   await screen.findByText('Opposing Team Profile');
   await waitFor(() => expect(opponentRequests()).not.toEqual([]));
   await act(async () => {});
@@ -187,7 +163,7 @@ test('a link that names its season still waits for /seasons, then each profile r
   expect(profileRequests()).toEqual([]);
   expect(teamStatsPaths()).toEqual([]);
 
-  await act(async () => answerSeasons(withChoices));
+  await act(async () => answerSeasons(unpublishedSeasons));
   await screen.findByText('Opposing Team Profile');
   await waitFor(() => expect(opponentRequests()).not.toEqual([]));
   await act(async () => {});
@@ -200,7 +176,7 @@ test('a link that names its season still waits for /seasons, then each profile r
 });
 
 test('after signing out no profile read carries the signed-in Evidence season', async () => {
-  fetchSeasons.mockResolvedValue(withChoices);
+  fetchSeasons.mockResolvedValue(unpublishedSeasons);
   const page = () => (
     <MemoryRouter initialEntries={['/?player_name=LeBron+James']}>
       <GameLogFilter />

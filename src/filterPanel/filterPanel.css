@@ -1,5 +1,3 @@
-/* Filter Set panel styles ported from the frozen J design. */
-
 .fp {
   background: var(--ct-surface);
   border: 1px solid var(--ct-line);
@@ -119,39 +117,6 @@
   box-shadow: inset 0 0 0 1px var(--ct-gold-fg-45);
 }
 
-.fp-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 10px 0 0;
-}
-.fp-chip {
-  display: inline-flex;
-  align-items: center;
-  height: 28px;
-  border-radius: 999px;
-  border: 1px solid;
-  font-size: 13px;
-  line-height: 1;
-  max-width: 100%;
-}
-.fp-chip-body {
-  padding: 0 2px 0 11px;
-  background: none;
-  border: 0;
-  color: inherit;
-  font: inherit;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.fp-chip-body b {
-  font-family: var(--ct-mono);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  margin-right: 3px;
-}
 .fp-chip-x {
   width: 26px;
   height: 26px;
@@ -165,22 +130,6 @@
 .fp-chip-x:hover {
   opacity: 1;
 }
-.fp-chip-gold {
-  background: var(--ct-gold-soft);
-  border-color: var(--ct-gold-fg-35);
-  color: var(--ct-x-f1cf96);
-}
-.fp-chip-hit {
-  background: var(--ct-hit-soft);
-  border-color: var(--ct-hit-fg-40);
-  color: var(--ct-x-9fdcbc);
-}
-.fp-chip-miss {
-  background: var(--ct-miss-soft);
-  border-color: var(--ct-miss-fg-45);
-  color: var(--ct-x-f0a8a8);
-}
-
 .fp-btn-primary {
   width: 100%;
   height: 44px;
@@ -233,15 +182,6 @@
   text-decoration: underline;
 }
 
-.fp-field {
-  display: grid;
-  gap: 6px;
-  margin-top: 14px;
-}
-.fp-field > span {
-  font-size: 13px;
-  color: var(--ct-dim);
-}
 .fp-rowlabel {
   display: flex;
   justify-content: space-between;
@@ -265,19 +205,6 @@
   font-size: 10.5px;
   color: var(--ct-dim);
   opacity: 0.8;
-}
-.fp-suffix {
-  position: relative;
-}
-.fp-suffix em {
-  position: absolute;
-  right: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--ct-dim);
-  font-style: normal;
-  font-size: 13px;
-  pointer-events: none;
 }
 .fp-note {
   font-size: 12.5px;
@@ -542,13 +469,11 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
-.fpb-quick,
-.fpc-quick {
+.fpb-quick {
   display: flex;
   gap: 6px;
 }
-.fpb-quick button,
-.fpc-quick button {
+.fpb-quick button {
   min-width: 44px;
   height: 36px;
   border: 1px solid var(--ct-line);
@@ -558,8 +483,7 @@
   font-family: var(--ct-mono);
   font-size: 13px;
 }
-.fpb-quick button.is-on,
-.fpc-quick button.is-on {
+.fpb-quick button.is-on {
   background: var(--ct-x-2c2517);
   color: var(--ct-gold-hover);
   border-color: var(--ct-gold-fg-55);
@@ -567,9 +491,6 @@
 .fpb-quick .fp-input {
   flex: 1;
   height: 36px;
-}
-.fpc-quick button {
-  flex: 1;
 }
 .fpb-teams {
   display: grid;
@@ -703,17 +624,11 @@
     scrollbar-width: thin;
     scrollbar-color: var(--ct-overlay-bg-16) transparent;
   }
-  .fp-pinned .fpb-foot,
-  .fp-pinned .fpc-apply {
+  .fp-pinned .fpb-foot {
     flex: 0 0 auto;
     margin-top: 0;
     padding-top: 14px;
     border-top: 1px solid var(--ct-line);
-  }
-  .fp-pinned.fp-c .fpc-apply {
-    margin-top: 12px;
-    padding-top: 0;
-    border-top: 0;
   }
   .fp-pinned .fp-scroll {
     padding-bottom: 14px;
@@ -744,30 +659,6 @@
     padding-top: 4px;
   }
 }
-.fpx-count-text {
-  font-size: 13px;
-  color: var(--ct-dim);
-}
-.fpx-count-text b {
-  font-family: var(--ct-mono);
-  font-size: 15px;
-  color: var(--ct-text);
-}
-.fpx-count-text .is-thin {
-  color: var(--ct-gold-hover);
-}
-.fpx-count-bar {
-  height: 3px;
-  margin-top: 7px;
-  border-radius: 2px;
-  background: var(--ct-overlay-bg-7);
-  overflow: hidden;
-}
-.fpx-count-bar i {
-  display: block;
-  height: 100%;
-  background: var(--ct-gold-fill);
-}
 .fpx-list {
   display: grid;
 }
@@ -783,40 +674,6 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ct-dim);
-}
-.fpx-opp {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  height: 42px;
-}
-.fpx-opp > div {
-  display: grid;
-  gap: 1px;
-}
-.fpx-opp b {
-  font-size: 13.5px;
-  font-weight: 600;
-}
-.fpx-opp span {
-  font-family: var(--ct-mono);
-  font-size: 11.5px;
-  color: var(--ct-dim);
-}
-.fpx-opp .fp-btn-ghost {
-  height: 32px;
-  padding: 0 10px;
-  font-size: 12.5px;
-}
-
-/* ---- I: next opponent's extreme ranks --------------------------------- */
-
-@media (min-width: 768px) {
-  .fp-pinned .fp-scroll .fp-filler.is-expanded {
-    flex: none;
-    overflow: visible;
-  }
 }
 .fpx-ext-head {
   width: 100%;

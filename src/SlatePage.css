@@ -32,15 +32,6 @@
   text-transform: uppercase;
 }
 
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 /* One segmented pill rather than three loose boxes under a caption: the
    arrows and the field are the same control and should read as one. */
 

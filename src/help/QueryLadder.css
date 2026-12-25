@@ -22,12 +22,6 @@
   margin: 0;
 }
 
-.query-ladder-sub {
-  font-size: 13px;
-  color: var(--ct-dim);
-  margin: 0;
-}
-
 .query-ladder-rungs {
   list-style: none;
   margin: 0;
@@ -126,10 +120,6 @@
   .query-ladder-button {
     gap: 12px;
     padding: 14px 8px;
-  }
-
-  .query-ladder-rung:not(:last-child)::after {
-    left: 19px;
   }
 }
 

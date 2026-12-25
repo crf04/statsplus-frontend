@@ -260,7 +260,6 @@
 .operations-status-warning,
 .operations-status-stale,
 .operations-status-missing,
-.operations-status-degraded,
 .operations-status-running {
   border-color: var(--ct-gold-fg-65);
   color: var(--ct-gold);
@@ -274,7 +273,6 @@
 }
 
 .operations-status-superseded,
-.operations-status-inactive,
 .operations-status-unavailable,
 .operations-status-queued {
   color: var(--ct-slate);
@@ -378,13 +376,6 @@
   display: block;
   overflow-wrap: anywhere;
   font-size: 0.86rem;
-}
-
-.operations-counts {
-  color: var(--ct-dim);
-  font-family: var(--ct-mono);
-  font-size: 0.72rem;
-  text-align: right;
 }
 
 .operations-card-grid-compact {
@@ -560,11 +551,6 @@
   .operations-list-row {
     align-items: start;
     flex-wrap: wrap;
-  }
-
-  .operations-counts {
-    width: 100%;
-    text-align: left;
   }
 }
 

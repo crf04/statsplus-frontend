@@ -1,9 +1,10 @@
 // Everything the connector can do, one real prompt and one real answer each.
 // Answers are production connector results captured 2026-10-19 and re-checked
 // 2026-10-20 on the completed 2025-26 season; Season stats, Board, Defense
-// ranks and Publish report were captured 2026-11-09. `card` marks answers drawn
-// as a card where the chat app supports it; `writes` marks the three
-// create-only tools. Detroit on/off uses the Dec 15 recording from the demo.
+// ranks and Publish report were captured 2026-11-09, Edit Target and Delete
+// Target 2026-12-25. `card` marks answers drawn as a card where the chat app
+// supports it; `writes` marks the tools that change your account. Detroit on/off
+// uses the Dec 15 recording from the demo.
 
 export const GROUPS = [
   { id: 'night', label: 'Read a night' },
@@ -226,8 +227,27 @@ export const CAPABILITIES = [
     title: 'Keep an idea as a Target',
     what: 'Save a Backtest you like to your account, to check on every Slate in the web app.',
     prompt: 'Save that as a Target.',
+    answer: 'Created in your account, with a link to open it.',
+    writes: true,
+  },
+  {
+    group: 'ideas',
+    tool: 'Edit Target',
+    title: 'Change a saved Target',
+    what: 'Change one Target’s note, stat columns, Qualifiers or Conditions. Anything you don’t name stays as it was.',
+    prompt: 'Add a rebounds column to my NOP vs Big Target.',
     answer:
-      'Created in your account, with a link to open it. It only creates; it never edits or deletes.',
+      'Stat columns were PTS and PTS/36; now PTS, PTS/36, REB and REB/36, still graded by PTS.',
+    writes: true,
+  },
+  {
+    group: 'ideas',
+    tool: 'Delete Target',
+    title: 'Delete a Target',
+    what: 'Delete one Target at a time, after checking its title. When you could mean more than one, it lists them and asks first.',
+    prompt: 'Delete my NOP vs Big Target.',
+    answer:
+      'Deleted “NOP vs Big”. There is no undo, but the answer gives its rule, columns and note so you can save it again.',
     writes: true,
   },
   {

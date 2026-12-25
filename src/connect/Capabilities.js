@@ -55,7 +55,7 @@ const Capabilities = () => {
                     <span className="guide-chip">{c.tool}</span>
                     {c.card && <span className="cap-tag">Card</span>}
                     {c.writes && (
-                      <span className="cap-tag cap-tag-writes">Saves to your account</span>
+                      <span className="cap-tag cap-tag-writes">Changes your account</span>
                     )}
                   </p>
                   <h4 className="cap-title">{c.title}</h4>

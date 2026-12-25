@@ -252,7 +252,7 @@ test('Gemini starter examples copy the chart request and switch back with the ap
   expect(ask.getByText("Show Cade Cunningham's assists matchup against Charlotte.")).toBeVisible();
 });
 
-test('All opens on the first two jobs, and Show all reveals all 25 capabilities', async () => {
+test('All opens on the first two jobs, and Show all reveals all 27 capabilities', async () => {
   await renderConnectRoute();
 
   const tools = within(screen.getByRole('region', { name: 'Everything it can do' }));
@@ -263,9 +263,9 @@ test('All opens on the first two jobs, and Show all reveals all 25 capabilities'
   expect(cardTitles()).toHaveLength(8);
   expect(cardTitles()[0]).toBe('Scan a whole night');
 
-  fireEvent.click(tools.getByRole('button', { name: 'Show all 25 (17 more)' }));
+  fireEvent.click(tools.getByRole('button', { name: 'Show all 27 (19 more)' }));
 
-  expect(cardTitles()).toHaveLength(25);
+  expect(cardTitles()).toHaveLength(27);
   expect(tools.queryByRole('button', { name: /^Show all/ })).not.toBeInTheDocument();
 
   fireEvent.click(tools.getByRole('button', { name: /^Check the history/ }));
@@ -276,6 +276,22 @@ test('All opens on the first two jobs, and Show all reveals all 25 capabilities'
   );
   expect(cardTitles()).toHaveLength(6);
   expect(cardTitles()).toContain('A whole past season');
+});
+
+test('Build and keep ideas says what the connector changes in your account', async () => {
+  await renderConnectRoute();
+
+  const tools = within(screen.getByRole('region', { name: 'Everything it can do' }));
+  fireEvent.click(tools.getByRole('button', { name: /^Build and keep ideas/ }));
+  const card = (title) =>
+    within(tools.getByRole('heading', { level: 4, name: title }).closest('li'));
+
+  expect(card('Change a saved Target').getByText('Edit Target')).toBeVisible();
+  expect(card('Change a saved Target').getByText('Changes your account')).toBeVisible();
+  expect(card('Delete a Target').getByText('Delete Target')).toBeVisible();
+  expect(card('Delete a Target').getByText('Changes your account')).toBeVisible();
+  expect(card('Keep game-log filters').getByText(/it never edits or deletes\./)).toBeVisible();
+  expect(tools.queryByText(/Saves to your account/)).not.toBeInTheDocument();
 });
 
 test('the recorded runs stay folded until opened', async () => {

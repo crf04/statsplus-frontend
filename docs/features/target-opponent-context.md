@@ -7,10 +7,9 @@ matching opponent rank and percentage difference. The backtest summary and hit
 grid sit below the form, with game rows beside it on desktop and below on phones.
 There is no full team-stat browsing panel or prototype switcher.
 
-The visual studies remain on `prototype/targets-team-context` at `75faa9d`.
-`feature/target-opponent-context` contains the production implementation; no query
-parameter is needed. Saved targets, notes, conditions, stat preferences, Save,
-Revert, Delete, and preview continue through the existing production APIs.
+The visual studies are at commit `75faa9d`, from pull request #120. Saved targets,
+notes, conditions, stat preferences, Save, Revert, Delete, and preview continue
+through the existing production APIs.
 
 ## Opponent reads
 
@@ -48,32 +47,3 @@ This shipped with its backend prerequisites; a frontend served against an older
 backend shows the affected context as unavailable.
 The production frontend retains its normal same-origin API routing; the local
 read-only API used for verification is not shipped in frontend code.
-
-## Verification
-
-- Frontend: lint, Prettier, unit/API/hook tests, production build, and browser
-  journeys. New tests cover every qualifier mapping, total-attempt rank semantics,
-  cancellation and stale-response suppression, deduplicated reads, retries, and
-  real Save/preview behavior when context is unavailable.
-- Backend: combined-volume rank regression over asymmetric two-/three-point
-  attempts, existing contract compatibility tests, full gate with branch coverage,
-  repeatable migrations, and demo database validation.
-- Coordination: endpoint/catalogue contract check and shared tests.
-- Live authenticated normal-route edit/create captures use production data at
-  desktop and phone widths, including real minutes-preview updates. Additive
-  backend fields were served by the actual local service against a read-only
-  production database; other traffic went to Railway. No account records were
-  created, changed, or deleted during live screenshot QA.
-
-[Edit desktop](target-opponent-context/edit-desktop.png) ·
-[Edit phone](target-opponent-context/edit-phone.png) ·
-[Create desktop](target-opponent-context/create-desktop.png) ·
-[Create phone](target-opponent-context/create-phone.png)
-
-Final implementation validation: 717 frontend tests and 108 browser tests passed
-(2 browser tests skipped), alongside lint, formatting, and production build.
-Backend gate: 4,762 tests and 62 subtests passed with 84.76% branch coverage;
-repeatable migrations and demo validation passed. Coordination gate passed.
-Independent Claude review verified the mapping, cancellation, retry, color
-boundaries, and transient stale-opponent guard with mutation checks; all material
-findings were resolved and temporary mutations restored before the final gate.

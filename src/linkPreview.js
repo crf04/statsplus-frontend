@@ -84,7 +84,7 @@ const escapeHtml = (value) =>
 const replaceContent = (html, attribute, name, value) =>
   html.replace(
     new RegExp(`(<meta\\s+${attribute}="${name}"\\s+content=")[^"]*(")`),
-    `$1${escapeHtml(value)}$2`,
+    (_tag, before, after) => `${before}${escapeHtml(value)}${after}`,
   );
 
 const metaTags = (attribute, entries) =>
@@ -103,7 +103,11 @@ const replaceTag = (html, attribute, name, replacement) =>
  * `preview.image`, an absolute URL, replaces the logo and the small card.
  */
 export const applyLinkPreview = (html, preview) => {
-  let next = html.replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(preview.title)}</title>`);
+  // Every replacement is a function: replace() reads `$` patterns in a string one.
+  let next = html.replace(
+    /<title>[^<]*<\/title>/,
+    () => `<title>${escapeHtml(preview.title)}</title>`,
+  );
   next = replaceContent(next, 'name', 'description', preview.description);
   next = replaceContent(next, 'property', 'og:title', preview.title);
   next = replaceContent(next, 'property', 'og:description', preview.description);

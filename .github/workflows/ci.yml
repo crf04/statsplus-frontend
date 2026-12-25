@@ -10,7 +10,11 @@ on:
   push:
     branches: [main, master]
     paths:
+      # Every file in the node_modules cache key, or a change to one of them
+      # leaves master without the cache pull requests restore.
       - package-lock.json
+      - package.json
+      - .npmrc
       - .github/workflows/ci.yml
   pull_request:
 

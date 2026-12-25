@@ -4,6 +4,7 @@ import { resetSeasonsCache } from '../../seasonsApi';
 import { payload as matchupPayload } from '../../matchups/matchupPayloadFixture';
 import { partialPoolSlatePayload } from '../../slatePartialPoolFixture';
 import { mockAuth } from '../../contexts/signedOutAuthFixture';
+import '../../layoutStubs';
 
 /*
  * Report Builder Cards (crf04/statsplus#382): the author picks a card tool,

@@ -3,6 +3,7 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import GameLogFilter from './GameLogFilter';
+import './layoutStubs';
 
 export const LocationProbe = () => {
   const { pathname, search } = useLocation();

@@ -49,11 +49,3 @@ jest.mock('firebase/auth', () => ({
 if (typeof performance.getEntriesByType !== 'function') {
   performance.getEntriesByType = () => [];
 }
-
-// jsdom has neither; the filter panel measures itself with both.
-global.ResizeObserver = class {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-};
-global.matchMedia = () => ({ matches: false });

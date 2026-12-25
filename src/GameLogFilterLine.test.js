@@ -3,6 +3,7 @@ import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import GameLogFilter from './GameLogFilter';
 import { apiClient } from './config';
 import { decodeGameLogsResponse, fetchGameLogsData } from './gameLogsApi';
+import './layoutStubs';
 
 // The Workspace waits for /seasons before reading; only the Published Season is offered.
 jest.mock('./seasonsApi', () => ({

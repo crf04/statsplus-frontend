@@ -7,6 +7,7 @@ import {
   fetchSavedFilterSets,
   renameSavedFilterSet,
 } from '../savedFilterSetsApi';
+import '../layoutStubs';
 
 let mockAuth;
 jest.mock('../contexts/AuthContext', () => ({ useAuth: () => mockAuth }));

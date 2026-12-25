@@ -5,6 +5,7 @@ import { apiClient } from './config';
 import { fetchGameLogsData } from './gameLogsApi';
 import { fetchSeasons } from './seasonsApi';
 import { unpublishedSeasons } from './seasonChoicesFixture';
+import './layoutStubs';
 
 // The real Player Profile, so its own read is observed while /seasons is pending.
 jest.mock('./config', () => ({

@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import GameLogFilter from './GameLogFilter';
 import { apiClient } from './config';
+import './layoutStubs';
 
 jest.mock('react-chartjs-2', () => ({ Bar: () => null }));
 jest.mock('./chartSetup', () => ({}));

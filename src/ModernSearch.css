@@ -15,13 +15,7 @@
   justify-content: flex-start;
   padding: 88px 16px 48px;
   z-index: 1000;
-  font-family:
-    'Barlow',
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    system-ui,
-    sans-serif;
+  font-family: var(--ct-sans);
   overflow-y: auto;
   overflow-x: hidden;
 }
@@ -332,12 +326,14 @@
     0 24px 60px var(--ct-shadow-55);
 }
 
-.landing-input-wrapper:focus-within .landing-search-icon {
+.landing-input-wrapper:focus-within .landing-search-icon,
+.compact-input-wrapper:focus-within .compact-search-icon {
   opacity: 1;
   transform: scale(1.05);
 }
 
-.landing-search-icon {
+.landing-search-icon,
+.compact-search-icon {
   color: var(--ct-gold);
   margin-right: 12px;
   flex-shrink: 0;
@@ -353,13 +349,7 @@
   color: var(--ct-text-max) !important;
   font-size: 19px;
   font-weight: 500;
-  font-family:
-    'Barlow',
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    system-ui,
-    sans-serif;
+  font-family: var(--ct-sans);
   padding: 10px 12px 10px 0;
   min-width: 0;
   flex: 1;
@@ -368,16 +358,10 @@
   text-align: left;
 }
 
-.landing-search-input::placeholder {
+.landing-search-input::placeholder,
+.compact-search-input::placeholder {
   color: var(--ct-text-fg-45);
   font-weight: 500;
-}
-
-.landing-search-input:focus {
-  color: var(--ct-text-max) !important;
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
 }
 
 .landing-search-button {
@@ -545,13 +529,7 @@
   border-radius: 16px;
   padding: 16px;
   backdrop-filter: blur(20px);
-  font-family:
-    'Barlow',
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    system-ui,
-    sans-serif;
+  font-family: var(--ct-sans);
   position: absolute;
   top: 0;
   left: 50%;
@@ -635,49 +613,16 @@
     0 8px 25px var(--ct-shadow-30);
 }
 
-.compact-input-wrapper:focus-within .compact-search-icon {
-  opacity: 1;
-  transform: scale(1.05);
-}
-
-.compact-search-icon {
-  color: var(--ct-gold);
-  margin-right: 12px;
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  opacity: 0.9;
-  transition: all 0.3s ease;
-}
-
 .compact-search-input {
   background: transparent !important;
   border: none !important;
   color: var(--ct-text-max) !important;
   font-size: 15px;
   font-weight: 500;
-  font-family:
-    'Barlow',
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    system-ui,
-    sans-serif;
+  font-family: var(--ct-sans);
   padding: 12px 14px;
   flex: 1;
   outline: none !important;
-  box-shadow: none !important;
-}
-
-.compact-search-input::placeholder {
-  color: var(--ct-text-fg-45);
-  font-weight: 500;
-}
-
-.compact-search-input:focus {
-  color: var(--ct-text-max) !important;
-  background: transparent !important;
-  border: none !important;
   box-shadow: none !important;
 }
 
@@ -773,13 +718,7 @@
   color: var(--ct-text-2);
   font-size: 13px;
   font-weight: 600;
-  font-family:
-    'Barlow',
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    system-ui,
-    sans-serif;
+  font-family: var(--ct-sans);
 }
 
 .compact-confidence-badge {
@@ -862,22 +801,14 @@
   }
 }
 
+.landing-search-input.loading,
 .compact-search-input.loading {
   color: var(--ct-overlay-fg-70) !important;
   position: relative;
 }
 
-.landing-search-input.loading {
-  color: var(--ct-overlay-fg-70) !important;
-  position: relative;
-}
-
+.landing-input-wrapper:has(.landing-search-input.loading),
 .compact-input-wrapper:has(.compact-search-input.loading) {
-  animation: loadingGlow 2s ease-in-out infinite;
-  position: relative;
-}
-
-.landing-input-wrapper:has(.landing-search-input.loading) {
   animation: loadingGlow 2s ease-in-out infinite;
   position: relative;
 }

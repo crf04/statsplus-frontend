@@ -25,7 +25,7 @@ const HomeResearch = () => {
   if (!latest.length) return null;
   return (
     <section className="home-research" aria-labelledby="home-research-title">
-      <div className="home-research-head">
+      <div className="home-col-head home-research-head">
         <h2 id="home-research-title">Research</h2>
         <Link to="/research">
           All research <ArrowRight size={13} aria-hidden="true" />

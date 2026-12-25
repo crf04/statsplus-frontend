@@ -60,7 +60,8 @@
   gap: 14px;
   padding: 14px 0 0;
 }
-.target-comparator-toggle {
+.target-comparator-toggle,
+.target-minutes-mark {
   flex: 0 0 34px;
   border: 1px solid var(--ct-gold);
   border-radius: var(--ct-radius-ctl);
@@ -256,13 +257,6 @@
   flex: 1;
 }
 .target-minutes-mark {
-  flex: 0 0 34px;
-  border: 1px solid var(--ct-gold);
-  border-radius: var(--ct-radius-ctl);
-  padding: 4px 8px;
-  background: var(--ct-gold-soft);
-  color: var(--ct-gold);
-  font: 700 0.85rem var(--ct-mono);
   text-align: center;
 }
 /* What the floor cost, beside the control that set it. */

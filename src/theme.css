@@ -118,8 +118,7 @@
 .App h2,
 .App h3,
 .App h4,
-.App h5,
-.card-title {
+.App h5 {
   font-family: var(--ct-display);
   font-weight: 600;
   letter-spacing: 0.015em;
@@ -154,8 +153,7 @@
 
 /* ---------- bootstrap controls, re-grounded ---------- */
 .form-control,
-.form-select,
-.input-group .form-control {
+.form-select {
   background-color: var(--ct-surface-2);
   border: 1px solid var(--ct-line);
   border-radius: var(--ct-radius-ctl);
@@ -175,8 +173,7 @@
 }
 
 /* primary action */
-.btn-primary,
-.btn-warning {
+.btn-primary {
   background: var(--ct-gold-fill);
   border-color: var(--ct-gold-fill);
   color: var(--ct-on-gold);
@@ -184,15 +181,13 @@
   border-radius: var(--ct-radius-ctl);
 }
 
-.btn-primary:hover,
-.btn-warning:hover {
+.btn-primary:hover {
   background: var(--ct-gold-fill-hover);
   border-color: var(--ct-gold-fill-hover);
   color: var(--ct-on-gold);
 }
 
-.btn-primary:active,
-.btn-warning:active {
+.btn-primary:active {
   background: var(--ct-gold-fill-press) !important;
   border-color: var(--ct-gold-fill-press) !important;
   color: var(--ct-on-gold) !important;
@@ -207,52 +202,16 @@
 }
 
 /* ---------- game logs table ---------- */
-.table-header-row {
-  background: var(--ct-surface-2);
-  border-bottom: 1px solid var(--ct-line-strong);
-}
-
 .table-header-cell {
   font-family: var(--ct-mono);
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--ct-dim);
-  border-right: 1px solid var(--ct-line);
-}
-
-.table-header-cell:hover {
-  background: var(--ct-gold-soft);
-  color: var(--ct-gold);
 }
 
 .table-header-cell.sorted {
-  background: transparent;
   box-shadow: inset 0 -2px 0 var(--ct-gold);
-  color: var(--ct-gold);
-}
-
-.sort-arrow {
-  color: inherit;
-  opacity: 0.8;
-}
-
-.table-row.even,
-.table-row.odd {
-  background: transparent;
-}
-
-.table-row {
-  border-bottom: 1px solid var(--ct-line);
-}
-
-.table-row:hover {
-  background: var(--ct-gold-bg-5);
 }
 
 /* badges (applied filters) */
-.badge.bg-primary,
-.badge.bg-info {
+.badge.bg-primary {
   background: var(--ct-gold-soft) !important;
   color: var(--ct-gold) !important;
   border: 1px solid var(--ct-gold);

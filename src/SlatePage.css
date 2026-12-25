@@ -45,16 +45,10 @@
   overflow: hidden;
 }
 
-.date-controls button,
-.date-controls input {
+.date-controls button {
   min-height: 40px;
   border: 0;
   background: transparent;
-  color: var(--ct-text);
-  font-size: 0.86rem;
-}
-
-.date-controls button {
   width: 38px;
   color: var(--ct-dim);
   cursor: pointer;
@@ -77,26 +71,7 @@
   border-left: 1px solid var(--ct-line);
 }
 
-.date-controls input {
-  padding: 0 12px;
-  font-family: var(--ct-mono);
-  font-variant-numeric: tabular-nums;
-}
-
-/* The native picker indicator is near-invisible on a dark surface. */
-
-.date-controls input::-webkit-calendar-picker-indicator {
-  cursor: pointer;
-  filter: invert(1);
-  opacity: 0.45;
-}
-
-.date-controls input::-webkit-calendar-picker-indicator:hover {
-  opacity: 0.9;
-}
-
-.date-controls button:focus-visible,
-.date-controls input:focus-visible {
+.date-controls button:focus-visible {
   outline: 2px solid var(--ct-gold);
   outline-offset: -2px;
 }
@@ -161,10 +136,6 @@
   background: var(--ct-surface);
 }
 
-.signed-out-slate .text-center {
-  text-align: left;
-}
-
 .empty-slate-jumps {
   display: flex;
   flex-wrap: wrap;
@@ -217,22 +188,9 @@
     flex: 1;
   }
 
-  .date-controls input {
-    width: 100%;
-  }
-
   .slate-status {
     align-items: flex-start;
     flex-direction: column;
     gap: 5px;
-  }
-
-  /* Stacked, the note's full-width basis would become a full height and push
-     the ages into a second column off the screen. */
-  .freshness {
-    align-items: flex-start;
-    flex-direction: column;
-    flex-wrap: nowrap;
-    gap: 4px;
   }
 }

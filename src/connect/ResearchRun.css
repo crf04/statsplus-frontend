@@ -66,16 +66,8 @@
   font-size: 22px;
 }
 
-.rr-tally .rr-kept strong {
-  color: rgb(var(--rr-kept));
-}
-
-.rr-tally .rr-mixed strong {
-  color: rgb(var(--rr-mixed));
-}
-
-.rr-tally .rr-dropped strong {
-  color: rgb(var(--rr-dropped));
+.rr-tally [class] strong {
+  color: rgb(var(--rr-v));
 }
 
 .rr-trace {
@@ -167,18 +159,6 @@
   background: var(--ct-x-120f0a);
 }
 
-.rr-item-kept {
-  --rr-v: var(--rr-kept);
-}
-
-.rr-item-mixed {
-  --rr-v: var(--rr-mixed);
-}
-
-.rr-item-dropped {
-  --rr-v: var(--rr-dropped);
-}
-
 .rr-item-head {
   display: flex;
   flex-wrap: wrap;
@@ -192,7 +172,7 @@
   margin-left: 0;
 }
 
-.rr-item-dropped .rr-item-head strong {
+.rr-item.rr-dropped .rr-item-head strong {
   color: var(--ct-dim);
   text-decoration: line-through;
   text-decoration-color: rgb(var(--rr-dropped) / calc(0.7 * var(--ct-k-accent-fg)));

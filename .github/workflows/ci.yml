@@ -69,19 +69,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9]
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22.22.3
 
       - name: Restore node_modules
         id: node-modules
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: node_modules
           key: node-modules-runner-${{ runner.os }}-node22.22.3-${{ hashFiles('package-lock.json', 'package.json', '.npmrc') }}
@@ -100,7 +100,7 @@ jobs:
 
       - name: Upload browser test blob report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: playwright-blob-${{ matrix.shard }}
           path: blob-report/
@@ -109,7 +109,7 @@ jobs:
 
       - name: Upload browser test failure evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: playwright-test-results-${{ matrix.shard }}
           path: test-results/
@@ -127,16 +127,16 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22.22.3
 
       - name: Restore node_modules
         id: node-modules
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: node_modules
           key: node-modules-playwright-container-${{ runner.os }}-node22.22.3-${{ hashFiles('package-lock.json', 'package.json', '.npmrc') }}
@@ -150,7 +150,7 @@ jobs:
 
       - name: Upload browser test blob report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: playwright-blob-pixels
           path: blob-report/
@@ -159,7 +159,7 @@ jobs:
 
       - name: Upload browser test failure evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: playwright-test-results-pixels
           path: test-results/
@@ -225,7 +225,7 @@ jobs:
       - name: Require every shard blob report
         run: |
           ls all-blob-reports
-          test "$(find all-blob-reports -name '*.zip' | wc -l)" -eq 8
+          test "$(find all-blob-reports -name '*.zip' | wc -l)" -eq 10
 
       # The container checks the repository out at another path, so the merge
       # needs the test directory named.

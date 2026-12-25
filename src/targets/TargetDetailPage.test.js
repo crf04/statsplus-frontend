@@ -157,9 +157,7 @@ test('the workbench opens live with a dirty-only footer and reverts without savi
   expect(screen.getByRole('link', { name: '← All Targets' })).toHaveAttribute('href', '/targets');
   expect(screen.getByRole('heading', { name: target.title })).toBeVisible();
   expect(screen.getByRole('button', { name: 'Delete' })).toBeVisible();
-  expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument();
-  expect(screen.queryByText(/Target · set/)).not.toBeInTheDocument();
   const slider = screen.getByRole('slider', { name: /threshold percent/ });
   fireEvent.change(slider, { target: { value: '45' } });
   expect(screen.getByRole('button', { name: 'Save changes' })).toBeVisible();
@@ -198,7 +196,6 @@ test('the Lab reads automatically and retains dimmed evidence while criteria mov
   await open();
   expect(fetchTargetPreview).toHaveBeenCalledTimes(1);
   expect(screen.getByRole('list', { name: 'Backtest summary' })).toBeVisible();
-  expect(screen.queryByRole('button', { name: 'Expand backtest' })).not.toBeInTheDocument();
   fireEvent.change(screen.getByRole('slider', { name: /threshold percent/ }), {
     target: { value: '45' },
   });

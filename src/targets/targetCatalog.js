@@ -115,8 +115,6 @@ export const NBA_TEAM_TRICODES = [
 
 export const findTargetBase = (base) => TARGET_BASES.find((entry) => entry.key === base);
 
-export const targetBaseLabel = (base) => findTargetBase(base)?.label || base;
-
 export const targetSliceLabel = (base, sliceKey) =>
   (TARGET_SLICES[base] || []).find(([key]) => key === sliceKey)?.[1] || sliceKey;
 

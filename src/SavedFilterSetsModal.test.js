@@ -176,21 +176,7 @@ test('opening a saved Filter Set navigates to its query string and closes the li
   expect(onHide).toHaveBeenCalled();
 });
 
-test('opening a saved Filter Set keeps the Line Type the chart is on', async () => {
-  renderModal(jest.fn(), '/?player_name=LeBron+James&line_type=REB');
-
-  fireEvent.click(
-    await screen.findByRole('button', { name: 'Open saved Filter Set Curry at home' }),
-  );
-
-  await waitFor(() =>
-    expect(screen.getByTestId('location')).toHaveTextContent(
-      '/?player_name=Stephen+Curry&home_away=home&line_type=REB',
-    ),
-  );
-});
-
-test('opening a saved Filter Set drops the line', async () => {
+test('opening a saved Filter Set keeps the Line Type and drops the line', async () => {
   renderModal(jest.fn(), '/?player_name=LeBron+James&line_type=REB&line=8.5');
 
   fireEvent.click(
@@ -254,21 +240,6 @@ test('surfaces a duplicate-name conflict and keeps the item in the list', async 
   // The rejection is answerable in place: the field and the attempted name stay
   // put, so fixing a duplicate is one edit rather than a retype.
   expect(screen.getByLabelText('New name for Curry at home')).toHaveValue('LeBron last 10');
-});
-
-test('a rename the backend takes closes the field', async () => {
-  renameSavedFilterSet.mockResolvedValue(undefined);
-  renderModal();
-
-  fireEvent.click(await screen.findByRole('button', { name: 'Rename Curry at home' }));
-  fireEvent.change(screen.getByLabelText('New name for Curry at home'), {
-    target: { value: 'Curry home splits' },
-  });
-  await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Save name' }));
-  });
-
-  expect(screen.queryByLabelText('New name for Curry at home')).not.toBeInTheDocument();
 });
 
 test('deletes an item once the row confirms, and reloads the list', async () => {

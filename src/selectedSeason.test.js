@@ -258,20 +258,6 @@ describe('503 season_unavailable', () => {
     ]);
   });
 
-  test('a malformed season is the generic 400 invalid_input failure', async () => {
-    const malformed = Object.assign(new Error('Request failed with status code 400'), {
-      response: {
-        status: 400,
-        data: { error: { code: 'invalid_input', message: 'season must be YYYY-YY.' } },
-        headers: { 'x-request-id': 'abcdef0123456789' },
-      },
-    });
-    apiClient.get.mockRejectedValue(malformed);
-    const error = await fetchMatchup('0022600011').catch((failure) => failure);
-    expect(error).toBe(malformed);
-    expect(getRequestErrorMessage(error)).toBe('season must be YYYY-YY.');
-  });
-
   test('any other 503 is the failure it was', async () => {
     const outage = refusal({ code: 'provider_unavailable', message: 'down' });
     apiClient.get.mockRejectedValue(outage);

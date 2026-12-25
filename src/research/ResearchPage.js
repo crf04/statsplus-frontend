@@ -18,11 +18,6 @@ const List = ({ entries, label, featured = false }) => (
   </ul>
 );
 
-/*
- * The feed (`/research`) and an author's page (`/research/@handle`): Featured
- * on top of the feed's first page, then 20 listed reports at a time, newest
- * first, with Load more while the API hands back a cursor.
- */
 /* An active account starts a Report here (crf04/statsplus#382); a waitlisted one cannot publish. */
 const WriteReport = () => {
   if (useAdmission().status !== 'active') return null;

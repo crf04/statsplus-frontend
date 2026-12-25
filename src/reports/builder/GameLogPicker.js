@@ -73,7 +73,6 @@ const PlayerPanel = ({ filters, setFilters, playerList, season }) => {
     selectedPlayer: player,
     appliedFilters: filters,
     seasonGameLogs: season.data?.gameLogs ?? NO_GAMES,
-    seasonGameLogsLoading: season.status === 'loading',
     seasonGameLogsFailed: season.status === 'failed',
     onOpenSelfFilters: noSeason,
     onSeasonChange: (choice) =>

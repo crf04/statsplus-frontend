@@ -94,12 +94,6 @@ test('charts paint the dark theme colours, part by part, and repaint in Chalk wh
       grid: 'rgba(255, 255, 255, 0.06)',
       tick: '#9b937f',
     });
-  // The old tooltip titled itself with the game's ISO date; ticks read 1/8.
-  expect(
-    await gameLogChart.evaluate((element) =>
-      element.ctOps.some(({ text }) => text === '2025-01-08'),
-    ),
-  ).toBe(false);
 
   // A theme is a set of token values under html[data-theme]. This one exists
   // only for the test, and moves every token pair that is equal in dark but

@@ -169,7 +169,6 @@ const GameLogFilter = ({ notice = null }) => {
   // controls offer stats and slider bounds from, so it must never be a filtered
   // result set: ranges taken from one cannot be widened back out.
   const [seasonGameLogs, setSeasonGameLogs] = useState({ player: null, gameLogs: [] });
-  const [seasonGameLogsLoading, setSeasonGameLogsLoading] = useState(false);
   const [seasonGameLogsFailed, setSeasonGameLogsFailed] = useState(false);
   const [currentQuery, setCurrentQuery] = useState(''); // Track the current search query
   const [gameLogsError, setGameLogsError] = useState(null);
@@ -338,7 +337,6 @@ const GameLogFilter = ({ notice = null }) => {
   const clearSeasonGameLogs = useCallback(() => {
     seasonRequestRef.current.controller?.abort();
     seasonRequestRef.current = { player: null, controller: null };
-    setSeasonGameLogsLoading(false);
     setSeasonGameLogsFailed(false);
     setSeasonGameLogs({ player: null, gameLogs: [] });
   }, []);
@@ -357,7 +355,6 @@ const GameLogFilter = ({ notice = null }) => {
     seasonRequestRef.current.controller?.abort();
     const controller = new AbortController();
     seasonRequestRef.current = { player, season, controller };
-    setSeasonGameLogsLoading(true);
     setSeasonGameLogsFailed(false);
 
     // Only the request still on the ref may report anything. Comparing the
@@ -372,7 +369,6 @@ const GameLogFilter = ({ notice = null }) => {
     )
       .then((data) => {
         if (!isCurrentRequest()) return;
-        setSeasonGameLogsLoading(false);
         setSeasonGameLogs({ player, season, gameLogs: data.gameLogs });
       })
       .catch((error) => {
@@ -381,7 +377,6 @@ const GameLogFilter = ({ notice = null }) => {
         // than offering nothing forever. A cancelled request was superseded
         // deliberately and has nothing to report.
         seasonRequestRef.current = { player: null, controller: null };
-        setSeasonGameLogsLoading(false);
         setSeasonGameLogsFailed(!isRequestCancelled(error));
       });
   }, [access.reads, awaitingPageSeason, requestFilters.player_name, requestFilters.season_filter]);
@@ -900,7 +895,6 @@ const GameLogFilter = ({ notice = null }) => {
         </div>
       )}
 
-      {/* Player Stats Cards - positioned between search and main content */}
       {inWorkspace && (
         <Container fluid className="workspace-toolbar pt-2 pb-1">
           <div className="d-flex justify-content-between align-items-center mb-2">
@@ -985,7 +979,6 @@ const GameLogFilter = ({ notice = null }) => {
         </Container>
       )}
 
-      {/* Only show main content after landing page */}
       {inWorkspace && !isRefusedLink && (
         // Hidden rather than unmounted while loading, so every section reads at
         // once instead of each waiting for the one before it to appear.
@@ -1034,7 +1027,6 @@ const GameLogFilter = ({ notice = null }) => {
                 pageSeason={pageSeason}
                 selectedPlayer={selectedPlayer}
                 seasonGameLogs={playerSeasonGameLogs}
-                seasonGameLogsLoading={seasonGameLogsLoading}
                 seasonGameLogsFailed={seasonGameLogsFailed}
                 onOpenSelfFilters={loadSeasonGameLogs}
                 appliedFilters={appliedFilters}

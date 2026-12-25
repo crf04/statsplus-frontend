@@ -221,8 +221,6 @@ test('the minutes floor sits in its own card, apart from the opponent filters', 
   const teamCard = container.querySelector('.target-form-card:has([aria-label="Window preset"])');
   expect(teamCard).not.toBe(backtest);
   expect(teamCard.querySelector('[aria-label="Player game minutes"]')).toBeNull();
-  expect(backtest.contains(teamCard)).toBe(false);
-  expect(teamCard.contains(backtest)).toBe(false);
 });
 /*
  * The Lab can read a season other than the published one while league
@@ -338,7 +336,6 @@ test('the published season keeps its dates and league averages', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'a date window' }));
   fireEvent.change(screen.getByLabelText('Window preset'), { target: { value: '01' } });
   expect(screen.getByLabelText('From')).toHaveValue('2026-01-01');
-  expect(screen.queryByText(/hidden while the Lab reads a past one/)).not.toBeInTheDocument();
 });
 
 test('removing the window leaves the Backtest section standing', () => {

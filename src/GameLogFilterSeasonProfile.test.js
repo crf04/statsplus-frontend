@@ -20,10 +20,6 @@ let mockSignedIn = true;
 jest.mock('./contexts/AuthContext', () => ({
   useAuth: () => ({ isAuthenticated: mockSignedIn, loading: false }),
 }));
-const teamStatsRequests = () =>
-  apiClient.get.mock.calls
-    .filter(([path]) => path === '/api/team_stats')
-    .map(([, options]) => options.params);
 jest.mock('./savedFilterSetsApi', () => ({
   fetchSavedFilterSets: jest.fn(() => Promise.resolve([])),
   subscribeSavedFilterSets: jest.fn(() => () => {}),

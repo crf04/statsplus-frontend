@@ -699,8 +699,6 @@ const decodeBacktestBody = (payload, target) => {
   ) {
     throw createInvalidResponseError();
   }
-  // Which season was read, and why. The reason is absent from a backend
-  // deployed before it existed; a reason with no season says nothing.
   if (!validSeasonMetadata(payload)) throw createInvalidResponseError();
   const statColumns = payload.stat_columns.map(requireString);
   return {
@@ -884,9 +882,7 @@ export const fetchTargetBacktests = async ({ signal, season } = {}) => {
 export const fetchTargetPreview = async ({
   opponent,
   qualifiers,
-  note,
   conditions,
-  statPreferences,
   season,
   signal,
 } = {}) => {
@@ -895,11 +891,7 @@ export const fetchTargetPreview = async ({
     {
       opponent,
       qualifiers: qualifiers.map(encodeQualifier),
-      note,
       ...(conditions !== undefined ? { conditions: encodeConditions(conditions) } : {}),
-      ...(statPreferences !== undefined
-        ? { stat_preferences: encodeStatPreferences(statPreferences) }
-        : {}),
       ...(season !== undefined ? { season } : {}),
     },
     { signal, timeout: TARGET_READ_TIMEOUT },

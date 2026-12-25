@@ -76,9 +76,6 @@ export const bookName = (provider) =>
   BOOK_NAMES[provider] || provider.charAt(0).toUpperCase() + provider.slice(1);
 export const bookMark = (provider) => BOOK_MARKS[provider] || provider.slice(0, 2).toUpperCase();
 
-// A Matchup Score reads as a signed whole percent wherever it is shown.
-export const formatScorePercent = (value) => `${value >= 0 ? '+' : ''}${Math.round(value * 100)}%`;
-
 /*
  * Defense Sheet slices in plain English. The wire names a slice by its
  * provider key (`Arc3Assists`, `OffRebound`); a reader should not have to

@@ -102,7 +102,7 @@ const hueFamily = ([, a, b]) => {
 const rounded = (alpha) => Math.round(alpha * 1000) / 1000;
 
 // [r, g, b, a] in dark → [r, g, b, a] in Chalk. `role` is 'text' (glyphs,
-// lines), 'fill' or 'shadow', as the prototype's.
+// lines) or 'fill', as the prototype's.
 export const chalk = ([r, g, b, alpha], role) => {
   const lab = rgbToLab([r, g, b]);
   if (chroma(lab) < NEUTRAL_CHROMA) {
@@ -115,7 +115,6 @@ export const chalk = ([r, g, b, alpha], role) => {
           rounded(Math.min(1, alpha * (role === 'fill' ? 0.55 : LINE_BOOST))),
         ];
       }
-      if (role === 'shadow') return [r, g, b, rounded(alpha * 0.35)];
       // A nearly opaque dark ground (a sticky header over content) turns light.
       if (alpha >= 0.6) return [...labToRgb(curve(lab[0])), alpha];
       // Dark washes and scrims stay dark.

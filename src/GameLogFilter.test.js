@@ -93,10 +93,6 @@ jest.mock('./OpposingTeamProfile', () => ({
     );
   },
 }));
-jest.mock('./PerformanceAverages', () => {
-  const { default: ActualPerformanceAverages } = jest.requireActual('./PerformanceAverages');
-  return { __esModule: true, default: ActualPerformanceAverages };
-});
 jest.mock('./ChartComponent', () => ({
   __esModule: true,
   default: ({ postedLine }) => {

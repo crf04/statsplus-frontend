@@ -14,7 +14,7 @@ import { InjuriesPicker, OnOffPicker } from './TeamPickers';
  * can be inserted; a refusal says why and inserts nothing.
  */
 
-const PICKERS = {
+export const PICKERS = {
   query_game_logs: {
     label: 'Game logs',
     Picker: GameLogPicker,

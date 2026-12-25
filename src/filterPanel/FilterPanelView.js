@@ -1,5 +1,4 @@
 import { playByPlayFilterLabels } from '../playByPlay';
-// The Filter Set sentence and inline editors, from the frozen J design.
 import { useState } from 'react';
 import { opponentFilterRankLabel } from '../opponentFilters';
 import { TEAM_CODES } from '../targets/opponentContextApi';

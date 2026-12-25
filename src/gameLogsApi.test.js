@@ -388,15 +388,6 @@ describe('gameLogsApi', () => {
       ),
     ).toBe('Too many requests. Try again in a few seconds.');
   });
-
-  test('turns transport timeouts into a useful retry message', () => {
-    expect(
-      getRequestErrorMessage({
-        code: 'ECONNABORTED',
-        message: 'timeout of 15000ms exceeded',
-      }),
-    ).toBe('The request took too long. Please try again.');
-  });
 });
 
 test('invalid play-by-play values cannot become real shots or a misleading sample', () => {

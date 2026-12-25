@@ -22,10 +22,6 @@
   outline: none;
 }
 
-.connect-lede {
-  margin-bottom: 0;
-}
-
 .connect-eyebrow {
   margin: 0 0 10px;
   color: var(--ct-gold);

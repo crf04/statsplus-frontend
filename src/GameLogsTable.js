@@ -88,7 +88,6 @@ const GameLogsTable = ({
     setSortDirection('desc');
   }
 
-  // Calculate player averages for relative comparison
   const playerAverages = React.useMemo(() => {
     if (!gameLogs || gameLogs.length === 0) return {};
 
@@ -218,7 +217,6 @@ const GameLogsTable = ({
     );
   }
 
-  // Define simplified columns that will fit on one row
   const standardColumns = [
     { key: 'GAME_DATE', label: 'Date', width: '60px' },
     { key: 'MATCHUP', label: 'OPP', width: '50px' },

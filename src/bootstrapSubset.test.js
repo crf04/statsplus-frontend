@@ -278,11 +278,6 @@ const COMPONENT_CLASSES = {
     ...(attrs.isValid ? ['is-valid'] : []),
     ...(attrs.isInvalid ? ['is-invalid'] : []),
   ],
-  InputGroup: (attrs) => [
-    'input-group',
-    ...valuesOf(attrs.size, ['sm', 'lg']).map((size) => `input-group-${size}`),
-    ...(attrs.hasValidation ? ['has-validation'] : []),
-  ],
   ListGroup: (attrs) => [
     'list-group',
     ...valuesOf(attrs.variant, ['flush']).map((variant) => `list-group-${variant}`),
@@ -311,14 +306,12 @@ const COMPONENT_CLASSES = {
     ...(typeof attrs.fullscreen === 'string' ? [`modal-fullscreen-${attrs.fullscreen}`] : []),
   ],
   'Modal.Body': () => ['modal-body'],
-  'Modal.Footer': () => ['modal-footer'],
   'Modal.Header': (attrs) => [
     'modal-header',
     ...(attrs.closeButton ? ['btn-close'] : []),
     ...valuesOf(attrs.closeVariant, ['white']).map((variant) => `btn-close-${variant}`),
   ],
   'Modal.Title': () => ['modal-title'],
-  OverlayTrigger: () => [],
   Row: (attrs) => ['row', ...gridClasses('row-cols', attrs)],
   Spinner: (attrs) => {
     const animations = valuesOf(attrs.animation, ['border', 'grow'], 'border');
@@ -346,14 +339,6 @@ const COMPONENT_CLASSES = {
     'btn-group',
     ...(attrs.vertical ? ['btn-group-vertical'] : []),
     ...valuesOf(attrs.size, ['sm', 'lg']).map((size) => `btn-group-${size}`),
-  ],
-  Tooltip: () => [
-    'tooltip',
-    'tooltip-arrow',
-    'tooltip-inner',
-    'fade',
-    'show',
-    ...['top', 'bottom', 'start', 'end', 'auto'].map((direction) => `bs-tooltip-${direction}`),
   ],
 };
 

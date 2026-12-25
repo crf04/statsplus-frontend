@@ -417,10 +417,6 @@
   margin: 0;
 }
 
-.home-signup .text-center {
-  text-align: left;
-}
-
 @media (max-width: 760px) {
   .home-tonight {
     grid-template-columns: minmax(0, 1fr);

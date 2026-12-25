@@ -10,6 +10,12 @@ const describeSample = ({ filtered, season }) => {
   return Number.isInteger(season) ? `${filtered} of ${season} ${noun}` : `${filtered} ${noun}`;
 };
 
+// The backend sends usage as 0-100 and every other rate as 0-1.
+const formatRate = (statName, value) => {
+  const rate = toFiniteNumber(value);
+  return formatPercent(statName === 'USG_PCT' && rate !== null ? rate / 100 : rate, 1);
+};
+
 const PerformanceAverages = ({ averages, appliedFilters, sampleSize = null }) => {
   const [activeCategory, setActiveCategory] = useState('Shooting');
   // An empty season has no averages to compare against, so there is no sample
@@ -81,7 +87,7 @@ const PerformanceAverages = ({ averages, appliedFilters, sampleSize = null }) =>
     const CompactStatCard = ({ statName, filteredVal, seasonVal }) => {
       const per36Filtered = calculatePer36(filteredVal, displayFilteredAvg.MIN);
       const per36Season = calculatePer36(seasonVal, displaySeasonAvg.MIN);
-      const isPercentage = statName === 'FG_PCT';
+      const isPercentage = statName.endsWith('_PCT');
       const comparisonFiltered = isPercentage ? filteredVal : per36Filtered;
       const comparisonSeason = isPercentage ? seasonVal : per36Season;
 
@@ -99,13 +105,11 @@ const PerformanceAverages = ({ averages, appliedFilters, sampleSize = null }) =>
                 className="compact-value-filtered"
                 style={{ color: getStatColor(comparisonFiltered, comparisonSeason) }}
               >
-                {isPercentage
-                  ? formatPercent(comparisonFiltered, 1)
-                  : formatNumber(per36Filtered, 1)}
+                {isPercentage ? formatRate(statName, filteredVal) : formatNumber(per36Filtered, 1)}
               </span>
               <span className="compact-versus">vs</span>
               <span className="compact-value-season">
-                {isPercentage ? formatPercent(comparisonSeason, 1) : formatNumber(per36Season, 1)}
+                {isPercentage ? formatRate(statName, seasonVal) : formatNumber(per36Season, 1)}
               </span>
             </div>
           </div>
@@ -154,7 +158,6 @@ const PerformanceAverages = ({ averages, appliedFilters, sampleSize = null }) =>
         numericOrZero(displaySeasonAvg.AST) + numericOrZero(displaySeasonAvg.REB);
     }
 
-    // Consolidated stat categories with subcategories
     const statCategories = {
       Shooting: {
         Scoring: ['PTS'],
@@ -193,7 +196,6 @@ const PerformanceAverages = ({ averages, appliedFilters, sampleSize = null }) =>
       },
     };
 
-    // Get subcategories for active category
     const activeSubcategories = statCategories[activeCategory] || {};
 
     const renderSubcategory = (subcategoryName, subcategoryStats) => {
@@ -221,7 +223,6 @@ const PerformanceAverages = ({ averages, appliedFilters, sampleSize = null }) =>
 
     return (
       <div className="per36-categories">
-        {/* Category Toggle Buttons */}
         <div className="category-toggles-wrapper">
           <ToggleButtonGroup
             type="radio"
@@ -244,7 +245,6 @@ const PerformanceAverages = ({ averages, appliedFilters, sampleSize = null }) =>
           </ToggleButtonGroup>
         </div>
 
-        {/* Active Category with Subcategories */}
         <div className="active-category">
           {Object.entries(activeSubcategories).map(([subcategoryName, subcategoryStats]) =>
             renderSubcategory(subcategoryName, subcategoryStats),

@@ -99,13 +99,11 @@ const NaturalLanguageQuery = ({
   const navigate = useNavigate();
   const wasInWorkspace = useRef(inWorkspace);
 
-  // Combined loading state: true if either NL query or game logs are loading
   const isLoading = loading || gameLogsLoading;
   const searchRef = useRef(null);
   const inputRef = useRef(null);
   const queryRequestRef = useRef({ id: 0, controller: null });
 
-  // Close search when clicking outside
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (searchRef.current && !searchRef.current.contains(event.target)) {
@@ -200,7 +198,6 @@ const NaturalLanguageQuery = ({
 
     if (application?.reason === 'empty') return;
 
-    // Update parent with the successful query
     if (onQueryUpdate) {
       onQueryUpdate(submitted);
     }

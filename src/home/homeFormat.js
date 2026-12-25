@@ -1,6 +1,3 @@
-/*
- * Small formatting shared by the home page's ticker and Tonight row.
- */
 // A value that rounds to zero reads "0%", never "−0%".
 export const signedPercent = (value, digits = 0) => {
   const shown = Math.abs(value * 100).toFixed(digits);

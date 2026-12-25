@@ -132,7 +132,6 @@ const useFilterPanel = ({
   pageSeason,
   selectedPlayer,
   seasonGameLogs,
-  seasonGameLogsLoading,
   seasonGameLogsFailed,
   onOpenSelfFilters,
   appliedFilters,
@@ -664,7 +663,6 @@ const useFilterPanel = ({
     removeSelfFilter,
     activeSelfFilters,
     columnRanges,
-    seasonGameLogsLoading,
     seasonGameLogsFailed,
     // season
     seasons: seasonOptions,

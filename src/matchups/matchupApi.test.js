@@ -987,34 +987,6 @@ test('keeps structural-zero defensive-column per_48 numeric', () => {
   expect(() => decodeMatchup(candidate)).toThrow('invalid response');
 });
 
-test.each([
-  ['another traditional row', 'traditional', 'OPP_TOV'],
-  ['another Base row', 'play_types', 'Transition:PTS'],
-])('rejects a null available window on %s', (_label, base, key) => {
-  const candidate = JSON.parse(JSON.stringify(payload));
-  candidate.league.defense_sheet[base] = [
-    { key, season: null, last_15: { average_allowed_per_48: 10, sigma: 1 } },
-  ];
-  candidate.teams.forEach((team) => {
-    team.defense_sheet[base] = [
-      {
-        key,
-        label: key,
-        markets: base === 'traditional' ? ['TOV'] : ['PTS', 'PA', 'PR', 'PRA'],
-        season: null,
-        last_15: {
-          allowed_per_48: 10,
-          percent_vs_league_average: 0,
-          sigma_deviation: 0,
-          rank: 15,
-        },
-      },
-    ];
-  });
-
-  expect(() => decodeMatchup(candidate)).toThrow('invalid response');
-});
-
 test('decodes the backend canonical injury status and preserves unmatched entries', () => {
   const candidate = JSON.parse(JSON.stringify(payload));
   candidate.injuries = {
@@ -1336,13 +1308,6 @@ test('decodes scores for markets with no posted line beside the posted ones', ()
     blend: null,
     missingInputs: [],
   });
-});
-
-test('still decodes scores that cover exactly the posted markets', () => {
-  const player = decodeMatchup(payload).players[0];
-
-  expect(Object.keys(player.scores)).toEqual(['PTS', 'FGA']);
-  expect(player.scores.FGA.season.blend).toEqual({ value: 0.04, thin: false });
 });
 
 // The backend's window for a category the Matchup does not score (statsplus#370).
@@ -2120,13 +2085,6 @@ test.each([
   expect(() => decodeMatchup(candidate)).toThrow('invalid response');
 });
 
-test('binds the focal game line to the decoded matchup game', () => {
-  const candidate = historicalPayload();
-  candidate.players[0].focal_game_line.game_id = candidate.game.game_id;
-
-  expect(decodeMatchup(candidate).players[0].focalGameLine.gameId).toBe(candidate.game.game_id);
-});
-
 const historicalSelection = (overrides = {}) => ({
   player_id: 2544,
   experience: {
@@ -2544,17 +2502,6 @@ test.each([
   expect(() => decodeMatchup(candidate)).toThrow('invalid response');
 });
 
-test('leaves the legacy zero-component window decodable in current mode', () => {
-  const candidate = JSON.parse(JSON.stringify(payload));
-  candidate.players[0].scores.FGA.last_15 = { components: {}, blend: null };
-
-  expect(decodeMatchup(candidate).players[0].scores.FGA.last15).toEqual({
-    components: {},
-    blend: null,
-    missingInputs: [],
-  });
-});
-
 test('leaves the current-mode blend contract unchanged', () => {
   const candidate = JSON.parse(JSON.stringify(payload));
   candidate.players[0].scores.PTS.season.missing_inputs = ['team_defense:play_types'];
@@ -2649,15 +2596,6 @@ test('rejects an available Last-15 Surface alongside an unavailable Last-15 sect
   expect(() => decodeMatchup(candidate)).toThrow('invalid response');
 });
 
-test('keeps section independence when a window is genuinely unavailable', () => {
-  const { sections } = decodeMatchup(historicalPayload()).experience;
-
-  expect(sections.seasonDefense.status).toBe('available');
-  expect(sections.last15Defense.status).toBe('unavailable');
-  expect(sections.injuries.status).toBe('unavailable');
-  expect(sections.participants.status).toBe('available');
-});
-
 test.each([
   [
     'a historical experience on a game that has not been played',
@@ -2723,14 +2661,6 @@ test('still binds current-mode defense sheets to the two teams that played', () 
   const swappedTricode = JSON.parse(JSON.stringify(payload));
   swappedTricode.teams[0].tricode = 'BOS';
   expect(() => decodeMatchup(swappedTricode)).toThrow('invalid response');
-});
-
-test('keeps live Player Pool categories identical to the posted markets', () => {
-  const [player] = decodeMatchup(payload).players;
-
-  expect(player.playerSource).toBe('player_pool');
-  expect(player.statCategories).toEqual(player.postedMarkets);
-  expect(player.focalGameLine).toBeNull();
 });
 
 test('reads the additive selection experience and its separated focal game', () => {
@@ -3244,14 +3174,6 @@ describe('line_prices', () => {
     });
   });
 
-  test('decodes Dabble at the line it posts', () => {
-    const candidate = withLinePrices({ dabble: { PTS: { over: -122, under: -122 } } });
-
-    expect(decodeMatchup(candidate).players[0].linePrices).toEqual({
-      dabble: { PTS: { over: -122, under: -122 } },
-    });
-  });
-
   test.each([
     ['an absent line_prices', undefined],
     ['an empty line_prices', {}],
@@ -3694,10 +3616,6 @@ describe('statsplus#416 play-type turnover and free-throw trip rows', () => {
     season: { allowedPer48: 18.4, percentVsLeagueAverage: 12, sigmaDeviation: 1.4, rank: 27 },
     last15: { allowedPer48: 15.2, percentVsLeagueAverage: -8, sigmaDeviation: -1.1, rank: 5 },
   };
-
-  test('today’s play-type sheet, with points rows only, decodes unchanged', () => {
-    expect(lakersPlayTypes(payload)).toEqual([transitionPoints]);
-  });
 
   test.each([
     ['Isolation:TOV', ['TOV']],

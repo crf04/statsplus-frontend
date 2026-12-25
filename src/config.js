@@ -1,5 +1,3 @@
-import { API_TIMEOUT } from './apiSettings';
-
 const trimTrailingSlashes = (value) => value.replace(/\/+$/, '');
 const configuredApiBaseUrl = trimTrailingSlashes((process.env.REACT_APP_API_BASE_URL || '').trim());
 const apiBaseUrl =
@@ -61,19 +59,9 @@ const config = {
   },
 
   // Application settings
-  APP_NAME: process.env.REACT_APP_NAME || 'NBA Game Logs',
   APP_VERSION: process.env.REACT_APP_VERSION || '1.0.0',
   // The deployed commit (first seven characters), when the build knows it.
   APP_COMMIT: process.env.APP_COMMIT_SHA || '',
-  ENVIRONMENT: process.env.REACT_APP_ENVIRONMENT || 'development',
-
-  // Feature flags
-  ENABLE_ANALYTICS: process.env.REACT_APP_ENABLE_ANALYTICS === 'true',
-  ENABLE_ERROR_REPORTING: process.env.REACT_APP_ENABLE_ERROR_REPORTING === 'true',
-  DEBUG: process.env.REACT_APP_DEBUG === 'true',
-
-  // Timeouts
-  API_TIMEOUT,
 };
 
 // Helper function to build full API URLs

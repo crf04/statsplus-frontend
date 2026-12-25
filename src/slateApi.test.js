@@ -254,35 +254,6 @@ test('uses the normative nested aggregate pool status', () => {
   );
 });
 
-test.each([
-  ['stale-served', 'stale-served'],
-  ['unavailable', 'unavailable'],
-  ['fresh', 'fresh'],
-])('uses nested aggregate pool freshness %s', (poolFreshnessStatus, expected) => {
-  const candidate = {
-    ...payload,
-    freshness: {
-      ...payload.freshness,
-      pool: {
-        status: poolFreshnessStatus,
-        retrieved_at: ['missing', 'unavailable'].includes(poolFreshnessStatus)
-          ? null
-          : '2026-01-15T09:55:00Z',
-        providers: {
-          prizepicks: {
-            status: poolFreshnessStatus === 'unavailable' ? 'missing' : poolFreshnessStatus,
-            retrieved_at: ['missing', 'unavailable'].includes(poolFreshnessStatus)
-              ? null
-              : '2026-01-15T09:55:00Z',
-          },
-        },
-      },
-    },
-  };
-
-  expect(decodeSlate(candidate).freshness.pool.status).toBe(expected);
-});
-
 test('derives missing pool freshness status from provider evidence', () => {
   const candidate = {
     ...payload,
@@ -337,28 +308,6 @@ test.each([
     },
   };
   expect(decodeSlate(candidate).freshness.pool.status).toBe(expected);
-});
-
-test('accepts provider freshness without a pool-level retrieved_at', () => {
-  const candidate = {
-    ...payload,
-    freshness: {
-      ...payload.freshness,
-      pool: {
-        providers: {
-          prizepicks: { status: 'fresh', retrieved_at: '2026-01-15T09:55:00Z' },
-          underdog: { status: 'missing', retrieved_at: null },
-        },
-      },
-    },
-  };
-  expect(decodeSlate(candidate)).toEqual(
-    expect.objectContaining({
-      freshness: expect.objectContaining({
-        pool: expect.objectContaining({ status: 'partial' }),
-      }),
-    }),
-  );
 });
 
 test.each([

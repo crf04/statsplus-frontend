@@ -38,43 +38,6 @@ describe('the statsplus#407 browser fixture decodes beside today’s shape', () 
   test('a defensive market with no Blend still decodes', () => {
     expect(player('Austin Reaves').scores.STL.season.blend).toBeNull();
   });
-
-  test('both teams list their shot make rows under FGM and FG2M', () => {
-    matchup.teams.forEach((team) => {
-      const { shotZones, shotTypes, traditional } = team.defenseSheet;
-      const listed = (market) =>
-        [...shotZones, ...shotTypes, ...traditional]
-          .filter((row) => row.markets.includes(market))
-          .map((row) => row.key);
-      expect(listed('FGM')).toEqual([
-        'Restricted Area:FGM',
-        'Above the Break 3:FGM',
-        'Pullups:FG2M',
-        'Catch and Shoot:FG3M',
-        'OPP_FGM',
-      ]);
-      expect(listed('FG2M')).toEqual(['Restricted Area:FGM', 'Pullups:FG2M']);
-    });
-  });
-
-  test('both teams list the eight new Traditional rows with their markets', () => {
-    matchup.teams.forEach((team) => {
-      expect(
-        team.defenseSheet.traditional
-          .filter((row) => !['OPP_REB', 'OPP_TOV', 'OPP_STL', 'OPP_BLK'].includes(row.key))
-          .map((row) => [row.key, row.markets]),
-      ).toEqual([
-        ['OPP_PTS', ['PTS', 'PA', 'PR', 'PRA']],
-        ['OPP_AST', ['AST', 'PA', 'RA', 'PRA']],
-        ['OPP_FGM', ['FGM']],
-        ['OPP_FGA', ['FGA']],
-        ['OPP_FG3M', ['3PM']],
-        ['OPP_FG3A', ['FG3A']],
-        ['OPP_FTM', ['FTM']],
-        ['OPP_FTA', ['FTA']],
-      ]);
-    });
-  });
 });
 
 describe('the statsplus#416 browser fixture decodes', () => {

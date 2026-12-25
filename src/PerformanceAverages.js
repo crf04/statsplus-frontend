@@ -154,7 +154,6 @@ const PerformanceAverages = ({ averages, appliedFilters, sampleSize = null }) =>
         numericOrZero(displaySeasonAvg.AST) + numericOrZero(displaySeasonAvg.REB);
     }
 
-    // Consolidated stat categories with subcategories
     const statCategories = {
       Shooting: {
         Scoring: ['PTS'],
@@ -193,7 +192,6 @@ const PerformanceAverages = ({ averages, appliedFilters, sampleSize = null }) =>
       },
     };
 
-    // Get subcategories for active category
     const activeSubcategories = statCategories[activeCategory] || {};
 
     const renderSubcategory = (subcategoryName, subcategoryStats) => {
@@ -221,7 +219,6 @@ const PerformanceAverages = ({ averages, appliedFilters, sampleSize = null }) =>
 
     return (
       <div className="per36-categories">
-        {/* Category Toggle Buttons */}
         <div className="category-toggles-wrapper">
           <ToggleButtonGroup
             type="radio"
@@ -244,7 +241,6 @@ const PerformanceAverages = ({ averages, appliedFilters, sampleSize = null }) =>
           </ToggleButtonGroup>
         </div>
 
-        {/* Active Category with Subcategories */}
         <div className="active-category">
           {Object.entries(activeSubcategories).map(([subcategoryName, subcategoryStats]) =>
             renderSubcategory(subcategoryName, subcategoryStats),

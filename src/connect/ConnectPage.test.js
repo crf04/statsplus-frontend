@@ -204,10 +204,6 @@ test('the page shows the real card and a guide of six lessons, each linked from 
       screen.getByRole('region', { name: title }),
     );
   });
-
-  // The lessons replace the old tool list and notes.
-  expect(screen.queryByRole('region', { name: 'What you can ask' })).not.toBeInTheDocument();
-  expect(screen.queryByRole('region', { name: 'Good to know' })).not.toBeInTheDocument();
 });
 
 test('a Copy button puts exactly its prompt on the clipboard', async () => {

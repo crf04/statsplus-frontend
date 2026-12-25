@@ -8,7 +8,7 @@ import { Count } from '../ReportEditor';
 import { FAILED, HANDLE_ERRORS, HandleChooser, LISTING_ERRORS } from '../ReportListing';
 import { cardLabel } from '../reportText';
 import { cardRefusal, previewCardRetrying, publishCardReport, waitFor } from './cardsApi';
-import CardPicker, { refusalText, STILL_FETCHING, Unpublishable } from './CardPicker';
+import CardPicker, { PICKERS, refusalText, STILL_FETCHING, Unpublishable } from './CardPicker';
 import {
   BLOCK_TYPES,
   blockCalls,
@@ -41,14 +41,6 @@ const TYPE_LABEL = {
   sources: 'Sources',
   card: 'Card',
   cards: 'Card row',
-};
-
-const TOOL_LABEL = {
-  query_game_logs: 'Game logs',
-  get_matchup: 'Matchup',
-  get_rotation: 'Rotation',
-  get_on_off: 'On/off',
-  get_injuries: 'Injuries',
 };
 
 /*
@@ -99,8 +91,8 @@ const CardSlot = ({ call, dispatch, remove }) => {
       ) : (
         <div className="report-build-card-stale">
           <p>
-            {TOOL_LABEL[call.tool]} card. Previews aren’t kept when the page reloads; CourtAI draws
-            it again when you publish.
+            {PICKERS[call.tool].label} card. Previews aren’t kept when the page reloads; CourtAI
+            draws it again when you publish.
           </p>
           <button
             type="button"

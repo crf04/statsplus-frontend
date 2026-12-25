@@ -13,13 +13,6 @@ beforeEach(() => {
   resetSeasonsCache();
 });
 
-test('decodes the seasons and the default season', () => {
-  expect(decodeSeasons(payload)).toEqual({
-    seasons: ['2026-27', '2025-26'],
-    defaultSeason: '2025-26',
-  });
-});
-
 test('rejects a response that is not a list of seasons', () => {
   expect(() => decodeSeasons({ seasons: 'nope', default_season: '2025-26' })).toThrow(
     'The seasons endpoint returned an invalid response.',

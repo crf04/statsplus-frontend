@@ -23,24 +23,6 @@ const games = [
     away: { tricode: 'MIA' },
     home: { tricode: 'WAS' },
     scheduledAt: '2026-04-10T23:00:00Z',
-    effects: [
-      {
-        canonicalId: 1,
-        name: 'Kel’el Ware',
-        tricode: 'MIA',
-        seasonScoring: 11,
-        value: 0.11,
-        thin: false,
-      },
-      {
-        canonicalId: 2,
-        name: 'Wendell Carter Jr.',
-        tricode: 'WAS',
-        seasonScoring: 12,
-        value: -0.08,
-        thin: false,
-      },
-    ],
     scores: new Map([
       [10, 0.04],
       [11, -0.07],

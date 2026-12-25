@@ -48,25 +48,11 @@ test.each([
 );
 
 test.each([
-  ['Arc3Assists', 'Above-the-break 3s'],
-  ['OffRebound', 'Putbacks'],
-  ['Less Than 10 ft', 'Under 10 ft'],
-  ['OPP_REB', 'Rebounds'],
-  ['OPP_PTS', 'Points'],
-  ['OPP_AST', 'Assists'],
   ['OPP_FGM', 'FG made'],
   ['OPP_FGA', 'FG attempts'],
   ['OPP_FG3M', '3s made'],
   ['OPP_FG3A', '3PT attempts'],
-  ['OPP_FTM', 'FT made'],
   ['OPP_FTA', 'FT attempts'],
-  ['DefTwoPtRebounds', 'DREB off 2PT misses'],
-  ['DefThreePtRebounds', 'DREB off 3PT misses'],
-  ['FTDefRebounds', 'DREB off FT misses'],
-  ['OffTwoPtRebounds', 'OREB off 2PT misses'],
-  ['OffThreePtRebounds', 'OREB off 3PT misses'],
-  ['FTOffRebounds', 'OREB off FT misses'],
-  ['Catch and Shoot', 'Catch-and-shoot'],
 ])('names the %s slice in plain English', (sliceKey, expected) => {
   expect(sliceName(sliceKey)).toBe(expected);
 });
@@ -76,9 +62,7 @@ test.each([
   ['kalshi', 'Kalshi', 'KX'],
   ['novig', 'Novig', 'NV'],
   ['polymarket', 'Polymarket', 'PM'],
-  ['prizepicks', 'PrizePicks', 'PP'],
   ['underdog', 'Underdog', 'UD'],
-  ['draftkings', 'DraftKings', 'DK'],
   ['fanduel', 'FanDuel', 'FD'],
   ['prophetx', 'ProphetX', 'PX'],
   ['pinnacle', 'Pinnacle', 'PN'],

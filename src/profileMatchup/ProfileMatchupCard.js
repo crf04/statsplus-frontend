@@ -286,7 +286,7 @@ const ComboMarket = ({ reading, market }) => {
   const total = market.score;
   const max = Math.max(
     ...stats.flatMap((stat) => [Math.abs(stat.value), ...stat.bases.map((b) => Math.abs(b.value))]),
-    total === null ? 0 : Math.abs(total),
+    Math.abs(total),
     1e-6,
   );
 
@@ -376,14 +376,12 @@ const ComboMarket = ({ reading, market }) => {
             </section>
           );
         })}
-        {total !== null && (
-          <div className="pmc-w3-total">
-            <span />
-            <span className="pmc-w3-name">{market.market} score</span>
-            <Bar value={total} max={max} />
-            <span className={`pmc-val ${tone(total)}`}>{scoreText(total)}</span>
-          </div>
-        )}
+        <div className="pmc-w3-total">
+          <span />
+          <span className="pmc-w3-name">{market.market} score</span>
+          <Bar value={total} max={max} />
+          <span className={`pmc-val ${tone(total)}`}>{scoreText(total)}</span>
+        </div>
       </div>
       <p className="pmc-foot">Bars are each Base&apos;s share of the {market.market} score.</p>
     </>

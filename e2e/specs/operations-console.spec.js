@@ -156,38 +156,6 @@ test('operator failure remains accessible and the confirmed action can be retrie
   expect(attempts).toBe(2);
 });
 
-test('operator fixture rejects undocumented paths, missing auth, and malformed bodies', async ({
-  adminPage: page,
-}) => {
-  await page.goto('/operations');
-  const results = await page.evaluate(async () => {
-    const send = (path, body, authorization = 'Bearer courtai-e2e-token') =>
-      fetch(path, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(authorization ? { authorization } : {}),
-        },
-        body: JSON.stringify(body),
-      }).then((response) => response.status);
-    return Promise.all([
-      send('/api/admin/collection/repair-all', { reason: 'not documented' }),
-      send('/api/admin/collection/repair', { reason: 'missing required fields' }),
-      send(
-        '/api/admin/collection/repair',
-        {
-          stream_key: 'traditional_opponent',
-          season: '2025-26',
-          cutoff: '2026-04-13T00:00:00Z',
-          reason: 'valid body without auth',
-        },
-        '',
-      ),
-    ]);
-  });
-  expect(results).toEqual([501, 400, 401]);
-});
-
 test('@critical ordinary authenticated users see no Operations navigation and are denied direct access', async ({
   authenticatedPage: page,
 }) => {

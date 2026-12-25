@@ -4,7 +4,6 @@ import { Container, Spinner } from 'react-bootstrap';
 const ProtectedRoute = ({ children }) => {
   const { loading, error } = useAuth();
 
-  // Show loading spinner while checking authentication
   if (loading) {
     return (
       <Container

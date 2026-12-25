@@ -22,12 +22,6 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-/*
- * TargetsPage passes keepPrevious the way TargetDetailPage already does, so
- * that a reload does not blank the list while it is in flight. This proves
- * the option actually does that for the list read, the same read the Targets
- * page uses.
- */
 test('a reload with keepPrevious keeps the previous list on screen while it is in flight', async () => {
   const firstBatch = [target(1, 'A')];
   const secondBatch = [target(1, 'A'), target(2, 'B')];

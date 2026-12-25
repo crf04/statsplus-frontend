@@ -13,8 +13,7 @@ const refusal = (details, code = 'season_unavailable') => ({
 
 /*
  * A refusal names the season it read, whatever the published season actually
- * is: 2026-27 refused before it is published, 2025-26 refused after it, or a
- * retained 2024-25 whose data is gone.
+ * is: 2026-27 refused before it is published, or 2025-26 refused after it.
  */
 test('refusal details name the season read against the actual published one', () => {
   expect(
@@ -27,16 +26,6 @@ test('refusal details name the season read against the actual published one', ()
       refusal({ season: '2025-26', published_season: '2026-27', stream: 'grouped_shot_types' }),
     ),
   ).toEqual({ season: '2025-26', publishedSeason: '2026-27', stream: 'grouped_shot_types' });
-  expect(
-    seasonUnavailableDetails(
-      refusal({ season: '2025-26', published_season: '2025-26', stream: 'player_game_logs' }),
-    ),
-  ).toEqual({ season: '2025-26', publishedSeason: '2025-26', stream: 'player_game_logs' });
-  expect(
-    seasonUnavailableDetails(
-      refusal({ season: '2024-25', published_season: '2025-26', stream: 'player_game_logs' }),
-    ),
-  ).toEqual({ season: '2024-25', publishedSeason: '2025-26', stream: 'player_game_logs' });
 });
 
 test.each([

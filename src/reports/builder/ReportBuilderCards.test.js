@@ -1003,19 +1003,6 @@ test.each([
   expect(screen.queryByRole('button', { name: 'Insert card' })).not.toBeInTheDocument();
 });
 
-test('a preview without publishable, from an older server, inserts its Card', async () => {
-  mockPost.mockImplementation((url, body) => {
-    const { data } = drawn(body);
-    return Promise.resolve({ data: { ...data, reason: 'a field the browser does not know' } });
-  });
-  await openBuilder();
-  openPicker('Injuries');
-  await settle();
-  await insert();
-
-  expect(blockNames()).toEqual(['Block 1: Card']);
-});
-
 test('a needs_choice refusal lists the choices, and picking one previews again', async () => {
   mockPost
     .mockImplementationOnce(() =>

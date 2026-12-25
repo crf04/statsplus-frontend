@@ -32,13 +32,6 @@ describe('QueryReferencePage', () => {
     expect(screen.queryByText(/sheet:/)).not.toBeInTheDocument();
   });
 
-  test('no longer lists Play type volume', () => {
-    renderPage();
-
-    expect(screen.queryByRole('heading', { name: 'Play type volume' })).not.toBeInTheDocument();
-    expect(screen.queryByText(/Possessions/)).not.toBeInTheDocument();
-  });
-
   test('documents the stat threshold its stacked examples use', () => {
     renderPage();
 

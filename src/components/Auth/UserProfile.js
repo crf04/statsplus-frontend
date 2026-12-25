@@ -13,7 +13,6 @@ const UserProfile = () => {
     return null;
   }
 
-  // Get user initials from display name or email
   const getInitials = (user) => {
     if (user.displayName) {
       return user.displayName
@@ -23,7 +22,6 @@ const UserProfile = () => {
         .join('');
     }
 
-    // Fallback to email initials
     if (user.email) {
       const emailParts = user.email.split('@')[0];
       return (

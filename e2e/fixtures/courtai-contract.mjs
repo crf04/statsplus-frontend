@@ -3095,7 +3095,7 @@ const backtestPlayer = (target, statColumns, player, backtestSeason) => {
  * each player's own season average and the share of games at or above it. A
  * market with no game to average has no figure.
  */
-export const backtestSummary = (players, statColumns, playersWithoutPosition) => {
+const backtestSummary = (players, statColumns, playersWithoutPosition) => {
   const games = players.flatMap((player) => player.games.map((game) => ({ player, game })));
   return {
     ...(playersWithoutPosition !== undefined

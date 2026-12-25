@@ -1,5 +1,3 @@
-// Ported from e2e/specs/connect.spec.js, retired 2026-10-16 (see MIGRATION.md).
-// Titles are the source titles, in source order.
 import { expect } from 'e2e';
 import { signedInTest, signedOutTest } from './support/courtai.ts';
 

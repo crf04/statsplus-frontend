@@ -30,11 +30,6 @@
       "reason": "Google mark: brand colours Google's sign-in guidelines fix."
     },
     {
-      "path": "src/utils.js",
-      "match": "rgb(",
-      "reason": "RankCube encodes the rank as red and green channels computed per rank."
-    },
-    {
       "path": "src/matchups/MatchupDetailPage.css",
       "match": "hsl(calc",
       "reason": "Rank hue computed from --rank, not a palette colour."

@@ -116,8 +116,9 @@ test.each([
 
   const heading = await screen.findByRole('heading', { level: 1, name: title });
   expect(heading).toBeVisible();
-  // A client-side route change moves no focus on its own; the page takes it.
-  expect(heading).toHaveFocus();
+  // A client-side route change moves no focus on its own; the page takes it,
+  // in an effect that can run after the heading is found.
+  await waitFor(() => expect(heading).toHaveFocus());
   expect(screen.getByText('Effective October 19, 2026')).toBeInTheDocument();
   if (path === '/privacy') {
     expect(

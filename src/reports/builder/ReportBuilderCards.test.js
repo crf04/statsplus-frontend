@@ -203,8 +203,14 @@ const blockNames = () => blocks().map((block) => block.getAttribute('aria-label'
 const choose = (label, value) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
+// Searched inside its toolbar: jsdom walks the whole page to find each control's
+// label, so a page-wide search of a 120-block report takes seconds.
+const addCardButton = () =>
+  within(screen.getByRole('group', { name: 'Add a block' })).getByRole('button', {
+    name: 'Add card',
+  });
 const openPicker = (card) => {
-  fireEvent.click(screen.getByRole('button', { name: 'Add card' }));
+  fireEvent.click(addCardButton());
   const picker = screen.getByRole('region', { name: 'Add a card' });
   if (card) fireEvent.click(within(picker).getByRole('radio', { name: card }));
   return picker;
@@ -1356,22 +1362,18 @@ test('a report holds at most 120 blocks and 48 Cards', async () => {
     cards.map((_, i) => injuriesCall(i + 1)),
   );
   await openBuilder();
-  openPicker('Injuries');
+  const picker = within(openPicker('Injuries'));
   await settle();
-  await screen.findByRole('button', { name: 'Insert card' });
+  const insertCard = await picker.findByRole('button', { name: 'Insert card' });
 
-  expect(
-    within(screen.getByRole('region', { name: 'Add a card' })).getByText(
-      'A report holds at most 120 blocks.',
-    ),
-  ).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Insert card' })).toBeDisabled();
-  choose('Place', 'b1');
-  await insert();
+  expect(picker.getByText('A report holds at most 120 blocks.')).toBeInTheDocument();
+  expect(insertCard).toBeDisabled();
+  fireEvent.change(picker.getByLabelText('Place'), { target: { value: 'b1' } });
+  fireEvent.click(picker.getByRole('button', { name: 'Insert card' }));
 
   expect(blocks()).toHaveLength(120);
   expect(blockNames()[0]).toBe('Block 1: Card row');
-  expect(screen.getByRole('button', { name: 'Add card' })).toBeDisabled();
+  expect(addCardButton()).toBeDisabled();
   expect(screen.getByText('A report holds at most 48 cards.')).toBeInTheDocument();
 });
 

@@ -71,7 +71,7 @@ afterEach(() => {
   jest.clearAllMocks();
 });
 
-test('while /seasons is pending the Player Profile neither reads nor shows, then reads 2026-27 once', async () => {
+test('while /seasons is pending neither profile reads or shows, then each reads 2026-27 once', async () => {
   let answerSeasons;
   fetchSeasons.mockReturnValue(new Promise((resolve) => (answerSeasons = resolve)));
   render(
@@ -84,47 +84,19 @@ test('while /seasons is pending the Player Profile neither reads nor shows, then
   );
   await act(async () => {});
   expect(profileRequests()).toEqual([]);
+  expect(teamStatsPaths()).toEqual([]);
   expect(screen.queryByText('Player Profile')).toBeNull();
+  expect(screen.queryByText('Opposing Team Profile')).toBeNull();
 
   await act(async () => answerSeasons(unpublishedSeasons));
   await screen.findByText('Player Profile');
+  await screen.findByText('Opposing Team Profile');
   await waitFor(() => expect(profileRequests()).not.toEqual([]));
+  await waitFor(() => expect(opponentRequests()).not.toEqual([]));
   await act(async () => {});
   expect(profileRequests()).toEqual([
     { player_name: 'LeBron James', opponent: 'ATL', season: '2026-27' },
   ]);
-});
-
-test('a signed-out reader, who never reads /seasons, still sees the Player Profile', async () => {
-  mockSignedIn = false;
-  render(
-    <MemoryRouter initialEntries={['/?player_name=LeBron+James']}>
-      <GameLogFilter />
-    </MemoryRouter>,
-  );
-  expect(await screen.findByText('Player Profile')).toBeInTheDocument();
-  expect(fetchSeasons).not.toHaveBeenCalled();
-});
-
-test('while /seasons is pending the Opposing Team Profile neither reads nor shows, then reads 2026-27 once', async () => {
-  let answerSeasons;
-  fetchSeasons.mockReturnValue(new Promise((resolve) => (answerSeasons = resolve)));
-  render(
-    <MemoryRouter initialEntries={['/?player_name=LeBron+James']}>
-      <GameLogFilter />
-    </MemoryRouter>,
-  );
-  await waitFor(() =>
-    expect(apiClient.get.mock.calls.map(([path]) => path)).toContain('/api/players'),
-  );
-  await act(async () => {});
-  expect(teamStatsPaths()).toEqual([]);
-  expect(screen.queryByText('Opposing Team Profile')).toBeNull();
-
-  await act(async () => answerSeasons(unpublishedSeasons));
-  await screen.findByText('Opposing Team Profile');
-  await waitFor(() => expect(opponentRequests()).not.toEqual([]));
-  await act(async () => {});
   expect(opponentRequests()).toEqual([
     { category: 'Traditional', team: 'Atlanta Hawks', date: null, season: '2026-27' },
   ]);
@@ -132,7 +104,7 @@ test('while /seasons is pending the Opposing Team Profile neither reads nor show
 
 // Signed out there is no next opponent, so the card reads the first team, and
 // with no season choice it sends no season (OpposingTeamProfile.test.js).
-test('a signed-out reader, who never reads /seasons, still sees the Opposing Team Profile', async () => {
+test('a signed-out reader, who never reads /seasons, still sees both profiles', async () => {
   mockSignedIn = false;
   render(
     <MemoryRouter initialEntries={['/?player_name=LeBron+James']}>
@@ -140,6 +112,7 @@ test('a signed-out reader, who never reads /seasons, still sees the Opposing Tea
     </MemoryRouter>,
   );
   expect(await screen.findByText('Opposing Team Profile')).toBeInTheDocument();
+  expect(await screen.findByText('Player Profile')).toBeInTheDocument();
   await waitFor(() => expect(opponentRequests()).not.toEqual([]));
   await act(async () => {});
   expect(fetchSeasons).not.toHaveBeenCalled();

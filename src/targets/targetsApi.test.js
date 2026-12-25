@@ -742,10 +742,6 @@ test('decodes the backtest to the rows the table reads, in the backend order', (
       },
     ],
   });
-  expect(decodeBacktest(wireBacktest).players.map((player) => player.name)).toEqual([
-    'LeBron James',
-    'Jayson Tatum',
-  ]);
 
   // Nobody qualifying, or nobody having faced the opponent, is a backtest with
   // no players rather than a refusal.
@@ -1196,13 +1192,13 @@ const wireConditions = {
   to: null,
   player_minutes: 10,
 };
+const conditions = {
+  from: wireConditions.from,
+  to: wireConditions.to,
+  defender: { playerId: 27, comparator: 'under', minutes: 8 },
+  playerMinutes: 10,
+};
 test('Conditions and games considered survive every Target read without fabricating legacy counts', () => {
-  const conditions = {
-    from: wireConditions.from,
-    to: wireConditions.to,
-    defender: { playerId: 27, comparator: 'under', minutes: 8 },
-    playerMinutes: 10,
-  };
   expect(
     decodeTargets({ targets: [{ ...wireTarget, conditions: wireConditions }] })[0].conditions,
   ).toEqual(conditions);
@@ -1260,12 +1256,6 @@ test('Conditions patch independently and explicit null clears without touching c
   apiClient.patch.mockResolvedValue({ data: { success: true } });
   await updateTarget({ id: 7, conditions: null });
   expect(apiClient.patch).toHaveBeenLastCalledWith('/api/user/targets/7', { conditions: null });
-  const conditions = {
-    from: wireConditions.from,
-    to: wireConditions.to,
-    defender: { playerId: 27, comparator: 'under', minutes: 8 },
-    playerMinutes: 10,
-  };
   await updateTarget({ id: 7, conditions });
   expect(apiClient.patch).toHaveBeenLastCalledWith('/api/user/targets/7', {
     conditions: wireConditions,
@@ -1524,21 +1514,6 @@ test('an Average threshold is a plain number, not a share', () => {
   expect(target.qualifiers).toEqual([
     { base: 'season_average', stat: 'PTS/36', comparator: 'at_or_above', threshold: 17.5 },
   ]);
-  // The 0–1 limit still holds for a Diet share.
-  expect(() =>
-    decodeTargets({
-      targets: [{ ...wireTarget, qualifiers: [{ ...wireDietQualifier, threshold: 17.5 }] }],
-    }),
-  ).toThrow(/invalid response/i);
-});
-
-test.each([
-  ['an infinite threshold', { ...wireAverageQualifier, threshold: Infinity }],
-  ['a threshold that is not a number', { ...wireAverageQualifier, threshold: NaN }],
-])('refuses an Average Qualifier with %s', (_, qualifier) => {
-  expect(() => decodeTargets({ targets: [{ ...wireTarget, qualifiers: [qualifier] }] })).toThrow(
-    /invalid response/i,
-  );
 });
 
 test.each([
@@ -1548,7 +1523,9 @@ test.each([
   ['groups that are not a list', { base: 'position', groups: 'Big' }],
   ['an unknown stat', { ...wireAverageQualifier, stat: 'XYZ' }],
   ['a negative threshold', { ...wireAverageQualifier, threshold: -1 }],
-  ['a threshold that is not a number', { ...wireAverageQualifier, threshold: '0.3' }],
+  ['a threshold sent as text', { ...wireAverageQualifier, threshold: '0.3' }],
+  ['an infinite threshold', { ...wireAverageQualifier, threshold: Infinity }],
+  ['a threshold that is not a number', { ...wireAverageQualifier, threshold: NaN }],
   ['an unknown comparator', { ...wireAverageQualifier, comparator: 'equal' }],
 ])('refuses a Qualifier with %s', (_, qualifier) => {
   expect(() => decodeTargets({ targets: [{ ...wireTarget, qualifiers: [qualifier] }] })).toThrow(

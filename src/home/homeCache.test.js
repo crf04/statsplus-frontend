@@ -1,8 +1,6 @@
 import { render, renderHook, screen, waitFor, act, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
 import { useHomeTonight } from './useHomeTonight';
-import HomeTicker from './HomeTicker';
-import HomeTonight from './HomeTonight';
+import { Home } from './homeHarness';
 import { fetchSlate } from '../slateApi';
 import { fetchSlateEdges } from '../slateEdgesApi';
 import { fetchResolvedTargets } from '../targets/targetsApi';
@@ -40,28 +38,6 @@ const stored = {
   },
   slateDate: '2026-04-10',
   fallback: null,
-};
-
-// The page as the home route draws it from the hook's state.
-const Home = ({ account = null }) => {
-  const tonight = useHomeTonight(true, account);
-  return (
-    <MemoryRouter>
-      {tonight.ticker && (
-        <HomeTicker slateDate={tonight.ticker.slateDate} games={tonight.ticker.games} />
-      )}
-      {tonight.games && (
-        <HomeTonight
-          games={tonight.games}
-          spotlight={tonight.spotlight}
-          targets={tonight.targets}
-          slateDate={tonight.slateDate}
-          onUseQuery={() => {}}
-        />
-      )}
-      <output>{tonight.targets ? `targets:${tonight.targets.total}` : 'no targets'}</output>
-    </MemoryRouter>
-  );
 };
 
 const game = (gameId) => ({
@@ -185,23 +161,6 @@ test('a targets field in the stored entry never reaches state or the page', () =
   expect(screen.queryByText('targets:9')).not.toBeInTheDocument();
 });
 
-test('a fresh Slate for a new day with Edges for the cached day clears the old day', async () => {
-  window.localStorage.setItem(CACHE_KEY, JSON.stringify(stored));
-  fetchSlate.mockResolvedValue({ slateDate: '2026-04-11', games: [game('n')], fallback: null });
-  fetchSlateEdges.mockResolvedValue({
-    slateDate: '2026-04-10',
-    games: [],
-    spotlight: { best: null, toughest: null },
-  });
-  render(<Home />);
-
-  // The new day's games replace the cached day's, which leaves with its Tonight.
-  expect(await screen.findByRole('link', { name: /^A at B Matchup/ })).toBeInTheDocument();
-  expect(screen.queryByRole('link', { name: /^LAL at BOS Matchup/ })).not.toBeInTheDocument();
-  expect(screen.queryByRole('article', { name: 'Best: Austin Reaves' })).not.toBeInTheDocument();
-  expect(window.localStorage.getItem(CACHE_KEY)).toBeNull();
-});
-
 test('a fresh empty Slate clears the cached day, and Targets for its date still show', async () => {
   window.localStorage.setItem(CACHE_KEY, JSON.stringify(stored));
   fetchSlate.mockResolvedValue({ slateDate: '2026-04-11', games: [], fallback: null });
@@ -263,31 +222,6 @@ test('the previous account Targets that answer after a switch never render', asy
   expect(screen.getByText('no targets')).toBeInTheDocument();
 });
 
-test('an empty Slate for the cached day clears it even when Edges fail', async () => {
-  window.localStorage.setItem(CACHE_KEY, JSON.stringify(stored));
-  fetchSlate.mockResolvedValue({ slateDate: '2026-04-10', games: [], fallback: null });
-  fetchSlateEdges.mockRejectedValue(new Error('boom'));
-  render(<Home />);
-
-  await waitFor(() =>
-    expect(screen.queryByRole('navigation', { name: "Today's games" })).not.toBeInTheDocument(),
-  );
-  expect(window.localStorage.getItem(CACHE_KEY)).toBeNull();
-});
-
-test('a cache for another day is not kept when Edges fail', async () => {
-  window.localStorage.setItem(CACHE_KEY, JSON.stringify(stored));
-  fetchSlate.mockResolvedValue({ slateDate: '2026-04-11', games: [game('n')], fallback: null });
-  fetchSlateEdges.mockRejectedValue(new Error('boom'));
-  render(<Home />);
-
-  // The new day's games replace the cached day's, which leaves with its Tonight.
-  expect(await screen.findByRole('link', { name: /^A at B Matchup/ })).toBeInTheDocument();
-  expect(screen.queryByRole('link', { name: /^LAL at BOS Matchup/ })).not.toBeInTheDocument();
-  expect(screen.queryByRole('article', { name: 'Best: Austin Reaves' })).not.toBeInTheDocument();
-  expect(window.localStorage.getItem(CACHE_KEY)).toBeNull();
-});
-
 test('a same-day cache with a non-empty Slate stays when Edges fail', async () => {
   window.localStorage.setItem(CACHE_KEY, JSON.stringify(stored));
   fetchSlate.mockResolvedValue({ slateDate: '2026-04-10', games: [game('n')], fallback: null });
@@ -299,17 +233,31 @@ test('a same-day cache with a non-empty Slate stays when Edges fail', async () =
   expect(window.localStorage.getItem(CACHE_KEY)).not.toBeNull();
 });
 
+const newDay = { slateDate: '2026-04-11', games: [game('n')], fallback: null };
+const emptyDay = { slateDate: '2026-04-10', games: [], fallback: null };
+const failed = () => Promise.reject(new Error('boom'));
+const cachedDayEdges = () =>
+  Promise.resolve({
+    slateDate: '2026-04-10',
+    games: [],
+    spotlight: { best: null, toughest: null },
+  });
 test.each([
-  ['a Slate for a new day', { slateDate: '2026-04-11', games: [game('n')], fallback: null }, 1],
-  ['an empty Slate for the cached day', { slateDate: '2026-04-10', games: [], fallback: null }, 0],
-])('%s clears the cached day while Edges are still pending', async (_label, slate, cells) => {
+  ['a Slate for a new day', 'are pending', newDay, pending, 1],
+  ['a Slate for a new day', 'fail', newDay, failed, 1],
+  ['a Slate for a new day', 'answer for the cached day', newDay, cachedDayEdges, 1],
+  ['an empty Slate for the cached day', 'are pending', emptyDay, pending, 0],
+  ['an empty Slate for the cached day', 'fail', emptyDay, failed, 0],
+])('%s clears the cached day when Edges %s', async (_slate, _edges, slate, edges, cells) => {
   window.localStorage.setItem(CACHE_KEY, JSON.stringify(stored));
   fetchSlate.mockResolvedValue(slate);
+  fetchSlateEdges.mockImplementation(edges);
   render(<Home />);
 
   await waitFor(() =>
     expect(screen.queryByRole('link', { name: /^LAL at BOS Matchup/ })).not.toBeInTheDocument(),
   );
+  await act(async () => {});
   expect(screen.queryAllByRole('link', { name: /^A at B Matchup/ })).toHaveLength(cells);
   expect(screen.queryByRole('article', { name: 'Best: Austin Reaves' })).not.toBeInTheDocument();
   expect(window.localStorage.getItem(CACHE_KEY)).toBeNull();

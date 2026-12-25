@@ -22,22 +22,23 @@ const sourcedLine = decodePosted({
   },
 });
 
-const renderSelector = (props) =>
-  render(
-    <PlayerSelector
-      selectedPlayer="Stephen Curry"
-      setSelectedPlayer={() => {}}
-      lineType="PTS"
-      setLineType={() => {}}
-      lineValue=""
-      onTypeLineValue={() => {}}
-      lineSource={null}
-      onChooseSource={() => {}}
-      playerList={[]}
-      postedLine={null}
-      {...props}
-    />,
-  );
+const selectorAt = (props) => (
+  <PlayerSelector
+    selectedPlayer="Stephen Curry"
+    setSelectedPlayer={() => {}}
+    lineType="PTS"
+    setLineType={() => {}}
+    lineValue=""
+    onTypeLineValue={() => {}}
+    lineSource={null}
+    onChooseSource={() => {}}
+    playerList={[]}
+    postedLine={slate}
+    {...props}
+  />
+);
+
+const renderSelector = (props) => render(selectorAt(props));
 
 const group = () => screen.getByRole('group', { name: 'Posted Lines:' });
 
@@ -133,20 +134,7 @@ test('tapping a best price picks its source, keeping the chosen one among a tie'
   });
   fireEvent.click(screen.getByRole('button', { name: 'Best Under 27.5 −122, Dabble' }));
   fireEvent.click(screen.getByRole('button', { name: 'Best Over 26.5 −138, BetRivers, Caesars' }));
-  rerender(
-    <PlayerSelector
-      selectedPlayer="Stephen Curry"
-      setSelectedPlayer={() => {}}
-      lineType="PTS"
-      setLineType={() => {}}
-      lineValue=""
-      onTypeLineValue={() => {}}
-      lineSource="book:caesars"
-      onChooseSource={(id) => chosen.push(id)}
-      playerList={[]}
-      postedLine={slate}
-    />,
-  );
+  rerender(selectorAt({ lineSource: 'book:caesars', onChooseSource: (id) => chosen.push(id) }));
   fireEvent.click(screen.getByRole('button', { name: 'Best Over 26.5 −138, BetRivers, Caesars' }));
   expect(chosen).toEqual(['provider:dabble', 'book:betrivers', 'book:caesars']);
 });
@@ -179,22 +167,6 @@ test('tapping anywhere on an odds-table row picks its source', () => {
   fireEvent.click(within(table).getByRole('button', { name: /^Caesars/ }));
   expect(chosen).toEqual(['book:draftkings', 'book:caesars']);
 });
-
-const selectorAt = (props) => (
-  <PlayerSelector
-    selectedPlayer="Stephen Curry"
-    setSelectedPlayer={() => {}}
-    lineType="PTS"
-    setLineType={() => {}}
-    lineValue=""
-    onTypeLineValue={() => {}}
-    lineSource={null}
-    onChooseSource={() => {}}
-    playerList={[]}
-    postedLine={slate}
-    {...props}
-  />
-);
 
 // A refetch clears the posted lines while it loads; an open table stays open
 // through it, and closes for another player or Line Type.

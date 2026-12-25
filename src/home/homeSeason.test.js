@@ -1,8 +1,5 @@
 import { render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
-import { useHomeTonight } from './useHomeTonight';
-import HomeTicker from './HomeTicker';
-import HomeTonight from './HomeTonight';
+import { Home } from './homeHarness';
 import { apiClient } from '../config';
 
 jest.mock('../config', () => ({
@@ -17,28 +14,6 @@ jest.mock('../config', () => ({
 jest.mock('../contexts/AuthContext', () => ({
   useAuth: () => ({ currentUser: null, isAuthenticated: false, loading: false }),
 }));
-
-// The home page as the home route draws it, signed out unless given an account.
-const Home = ({ account = null }) => {
-  const tonight = useHomeTonight(true, account);
-  return (
-    <MemoryRouter>
-      {tonight.ticker && (
-        <HomeTicker slateDate={tonight.ticker.slateDate} games={tonight.ticker.games} />
-      )}
-      {tonight.games && (
-        <HomeTonight
-          games={tonight.games}
-          spotlight={tonight.spotlight}
-          targets={tonight.targets}
-          slateDate={tonight.slateDate}
-          trailing={tonight.trailing}
-          onUseQuery={() => {}}
-        />
-      )}
-    </MemoryRouter>
-  );
-};
 
 const team = (team_id, tricode) => ({
   team_id,

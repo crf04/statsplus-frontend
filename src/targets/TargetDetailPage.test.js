@@ -121,10 +121,18 @@ const beforeNewSeason = () => {
   jest.setSystemTime(new Date('2026-04-09T18:00:00Z'));
   fetchSeasons.mockResolvedValue(unpublishedSeasons);
 };
-const open = async () => {
-  renderDetail();
+const open = async (...args) => {
+  const view = renderDetail(...args);
   await screen.findByLabelText('Qualifier 1 threshold percent');
   await act(async () => jest.advanceTimersByTime(600));
+  return view;
+};
+const twentyFiveGames = () => {
+  const games = Array.from({ length: 25 }, (_, i) => ({
+    gameDate: `2026-01-${String(i + 1).padStart(2, '0')}`,
+    stats: { PTS: 30, '3PM': 0 },
+  }));
+  return { ...backtest, today: null, players: [{ ...backtest.players[0], games }] };
 };
 test('a newly composed valid Target retains its initial typing debounce', async () => {
   render(
@@ -274,15 +282,7 @@ test('a late superseded preview never replaces the latest evidence', async () =>
   expect(screen.getByText('Nobody qualifying has faced OKC yet.')).toBeVisible();
 });
 test('games page newest first and the selected summary column grades both surfaces', async () => {
-  const games = Array.from({ length: 25 }, (_, i) => ({
-    gameDate: `2026-01-${String(i + 1).padStart(2, '0')}`,
-    stats: { PTS: 30, '3PM': 0 },
-  }));
-  fetchTargetPreview.mockResolvedValue({
-    ...backtest,
-    today: null,
-    players: [{ ...backtest.players[0], games }],
-  });
+  fetchTargetPreview.mockResolvedValue(twentyFiveGames());
   await open();
   const rows = screen.getByRole('region', { name: 'Backtest games' });
   expect(within(rows).getAllByRole('listitem')).toHaveLength(12);
@@ -300,15 +300,7 @@ test('games page newest first and the selected summary column grades both surfac
 });
 
 test('Conditions dirty the workbench, ride the preview and survive Save without resetting its lens or paging', async () => {
-  const games = Array.from({ length: 25 }, (_, i) => ({
-    gameDate: `2026-01-${String(i + 1).padStart(2, '0')}`,
-    stats: { PTS: 30, '3PM': 0 },
-  }));
-  fetchTargetPreview.mockResolvedValue({
-    ...backtest,
-    today: null,
-    players: [{ ...backtest.players[0], games }],
-  });
+  fetchTargetPreview.mockResolvedValue(twentyFiveGames());
   await open();
   fireEvent.click(screen.getByRole('button', { name: /^3PM/ }));
   fireEvent.click(screen.getByRole('button', { name: 'Show all 25 games' }));
@@ -362,9 +354,7 @@ test('the stat picker persists its lens separately from criteria and reads it ba
   fetchTargets.mockResolvedValue([
     { ...target, statPreferences: { columns: ['PTS'], gradedBy: 'PTS' } },
   ]);
-  const view = renderDetail();
-  await act(async () => {});
-  await act(async () => jest.advanceTimersByTime(600));
+  const view = await open();
   fireEvent.click(screen.getByRole('button', { name: 'stats ▾' }));
   expect(screen.getByRole('group', { name: 'Box score' })).toBeVisible();
   expect(screen.getByRole('group', { name: 'Per 36 minutes' })).toBeVisible();
@@ -395,9 +385,7 @@ test('the stat picker persists its lens separately from criteria and reads it ba
   fetchTargets.mockResolvedValue([
     { ...target, statPreferences: { columns: ['PTS/36'], gradedBy: 'PTS/36' } },
   ]);
-  renderDetail();
-  await act(async () => {});
-  await act(async () => jest.advanceTimersByTime(600));
+  await open();
   expect(screen.getByRole('list', { name: /graded by PTS\/36/ })).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument();
 });
@@ -411,9 +399,7 @@ test('route cleanup flushes the newest preference and serializes changes across 
         finishFirst = resolve;
       }),
   );
-  const view = renderDetail();
-  await act(async () => {});
-  await act(async () => jest.advanceTimersByTime(600));
+  const view = await open();
   fireEvent.click(screen.getByRole('button', { name: /^3PM / }));
   // Leave before the debounce: the write starts and remembers the original id.
   view.unmount();
@@ -423,9 +409,7 @@ test('route cleanup flushes the newest preference and serializes changes across 
     statPreferences: { columns: ['PTS', '3PM'], gradedBy: '3PM' },
     expectedUserId: 'stat-navigation-reader',
   });
-  renderDetail();
-  await act(async () => {});
-  await act(async () => jest.advanceTimersByTime(600));
+  await open();
   expect(screen.getByRole('button', { name: /^3PM / })).toHaveAttribute('aria-pressed', 'true');
   fireEvent.click(screen.getByRole('button', { name: /^PTS / }));
   await act(async () => jest.advanceTimersByTime(400));
@@ -439,9 +423,7 @@ test('route cleanup flushes the newest preference and serializes changes across 
 test('a failed stats save is retryable without changing criteria', async () => {
   auth.currentUser = { uid: 'stat-retry-reader' };
   updateTarget.mockRejectedValueOnce(new Error('Stats could not save.'));
-  renderDetail();
-  await act(async () => {});
-  await act(async () => jest.advanceTimersByTime(600));
+  await open();
   fireEvent.click(screen.getByRole('button', { name: /^3PM / }));
   await act(async () => jest.advanceTimersByTime(400));
   expect(screen.getByRole('alert')).toHaveTextContent('Stats could not save.');
@@ -454,9 +436,7 @@ test('a failed stats save is retryable without changing criteria', async () => {
 
 test('criteria save remounts do not reset a pending grading choice', async () => {
   auth.currentUser = { uid: 'stat-criteria-reader' };
-  renderDetail();
-  await act(async () => {});
-  await act(async () => jest.advanceTimersByTime(600));
+  await open();
   fireEvent.click(screen.getByRole('button', { name: /^3PM / }));
   fireEvent.change(screen.getByLabelText('Why · optional'), {
     target: { value: 'Updated note' },
@@ -474,24 +454,18 @@ test('criteria save remounts do not reset a pending grading choice', async () =>
 
 test('another account never sees the previous account’s optimistic grading', async () => {
   auth.currentUser = { uid: 'stat-account-one' };
-  const first = renderDetail();
-  await act(async () => {});
-  await act(async () => jest.advanceTimersByTime(600));
+  const first = await open();
   fireEvent.click(screen.getByRole('button', { name: /^3PM / }));
   first.unmount();
   auth.currentUser = { uid: 'stat-account-two' };
-  renderDetail();
-  await act(async () => {});
-  await act(async () => jest.advanceTimersByTime(600));
+  await open();
   expect(screen.getByRole('button', { name: /^PTS / })).toHaveAttribute('aria-pressed', 'true');
   expect(updateTarget.mock.calls[0][0].expectedUserId).toBe('stat-account-one');
 });
 
 test('revisiting a settled Target reads fresh server preferences', async () => {
   auth.currentUser = { uid: 'stat-fresh-reader' };
-  const view = renderDetail();
-  await act(async () => {});
-  await act(async () => jest.advanceTimersByTime(600));
+  const view = await open();
   fireEvent.click(screen.getByRole('button', { name: /^3PM / }));
   await act(async () => jest.advanceTimersByTime(400));
   expect(updateTarget).toHaveBeenCalledTimes(1);
@@ -500,9 +474,7 @@ test('revisiting a settled Target reads fresh server preferences', async () => {
   fetchTargets.mockResolvedValue([
     { ...target, statPreferences: { columns: ['PTS/36'], gradedBy: 'PTS/36' } },
   ]);
-  renderDetail();
-  await act(async () => {});
-  await act(async () => jest.advanceTimersByTime(600));
+  await open();
   expect(screen.getByRole('list', { name: /graded by PTS\/36/ })).toBeVisible();
   expect(screen.queryByRole('button', { name: /^3PM / })).not.toBeInTheDocument();
 });
@@ -516,9 +488,7 @@ test('a destination read started before the preference save cannot restore the o
         finishSave = resolve;
       }),
   );
-  const view = renderDetail('/targets/7', StrictMode);
-  await act(async () => {});
-  await act(async () => jest.advanceTimersByTime(600));
+  const view = await open('/targets/7', StrictMode);
   fireEvent.click(screen.getByRole('button', { name: /^3PM / }));
   view.unmount();
   fetchTargets.mockImplementation(

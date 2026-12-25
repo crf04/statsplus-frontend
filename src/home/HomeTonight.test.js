@@ -206,54 +206,31 @@ test('a pick without a readable reason shows no reason line', () => {
   expect(best).not.toHaveTextContent('of plays');
 });
 
-test('the most recent game day is labelled and links to its date', () => {
+test.each([
+  ['Last game day', 'previous_game_day', '2026-04-10', 'Fri, Apr 10'],
+  ['Next game day', 'next_game_day', '2026-10-20', 'Tue, Oct 20'],
+])('%s is labelled and links to its date', (name, fallback, date, day) => {
   render(
     <MemoryRouter>
-      <HomeTicker slateDate="2026-04-10" games={games} fallback="previous_game_day" />
+      <HomeTicker slateDate={date} games={games} fallback={fallback} />
       <HomeTonight
         games={games}
         spotlight={spotlight}
         targets={null}
         onUseQuery={() => {}}
-        slateDate="2026-04-10"
-        fallback="previous_game_day"
+        slateDate={date}
+        fallback={fallback}
       />
     </MemoryRouter>,
   );
 
-  expect(screen.getByRole('link', { name: /^Last game day · Fri, Apr 10/ })).toHaveAttribute(
+  expect(screen.getByRole('link', { name: new RegExp(`^${name} · ${day}`) })).toHaveAttribute(
     'href',
-    '/matchups?date=2026-04-10',
+    `/matchups?date=${date}`,
   );
-  expect(screen.getByRole('heading', { name: 'Last game day' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Matchups' })).toHaveAttribute(
     'href',
-    '/matchups?date=2026-04-10',
-  );
-});
-
-test('the next game day is labelled and links to its date', () => {
-  render(
-    <MemoryRouter>
-      <HomeTicker slateDate="2026-10-20" games={games} fallback="next_game_day" />
-      <HomeTonight
-        games={games}
-        spotlight={spotlight}
-        targets={null}
-        onUseQuery={() => {}}
-        slateDate="2026-10-20"
-        fallback="next_game_day"
-      />
-    </MemoryRouter>,
-  );
-
-  expect(screen.getByRole('link', { name: /^Next game day · Tue, Oct 20/ })).toHaveAttribute(
-    'href',
-    '/matchups?date=2026-10-20',
-  );
-  expect(screen.getByRole('heading', { name: 'Next game day' })).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Matchups' })).toHaveAttribute(
-    'href',
-    '/matchups?date=2026-10-20',
+    `/matchups?date=${date}`,
   );
 });

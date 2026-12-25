@@ -206,14 +206,7 @@ test('a card gets the stored tool result over the host messages', async () => {
   fireEvent.click(screen.getByRole('tab', { name: /^Spots/ }));
   fireEvent.click(screen.getByText('Desmond Bane o18.5 PTS'));
   const frame = await screen.findByTitle('Bane PTS w/o Banchero');
-  const posted = jest.spyOn(frame.contentWindow, 'postMessage');
-  window.dispatchEvent(
-    new MessageEvent('message', {
-      source: frame.contentWindow,
-      data: { jsonrpc: '2.0', method: 'ui/notifications/initialized' },
-    }),
-  );
-  expect(posted).toHaveBeenCalledWith(
+  expect(initialize(frame)).toHaveBeenCalledWith(
     {
       jsonrpc: '2.0',
       method: 'ui/notifications/tool-result',

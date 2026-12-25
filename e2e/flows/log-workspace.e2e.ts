@@ -91,7 +91,6 @@ signedInTest(
     await app.open('/?player_name=LeBron+James&game_filter=-3');
 
     await expect(screen.getByRole('alert')).toContainText('game_filter');
-    await expect(screen.getByRole('button', 'Save Filter Set')).toHaveCount(0);
     expect(api.sent('/api/games/game_logs')).toHaveLength(0);
   },
 );
@@ -290,7 +289,6 @@ signedInTest(
     const season = screen.getByRole('combobox', 'Season');
     await expect(season).toHaveValue('2026-27');
     await expect(screen.getByRole('option', '2026-27 · early, 2–4 games per team')).toHaveCount(1);
-    await expect(screen.getByTestId('evidence-season-chip')).toHaveCount(0);
     await expect(screen.getByRole('cell', '31')).toBeVisible();
     await expect(browser).toHaveURL('/?player_name=LeBron+James');
     expect(new Set(sentSeasons())).toEqual(new Set(['2026-27']));
@@ -302,13 +300,11 @@ signedInTest(
     await browser.reload();
     await expect(season).toHaveValue('2025-26');
     await expect(screen.getByRole('cell', '31')).toBeVisible();
-    await expect(screen.getByTestId('evidence-season-chip')).toHaveCount(0);
     expect(sentSeasons().at(-1)).toBe('2025-26');
     await app.screenshot('season-2025-26-chosen');
 
     await season.selectOption({ value: '2026-27' });
     await expect(browser).toHaveURL('/?player_name=LeBron+James');
-    await expect(screen.getByTestId('evidence-season-chip')).toHaveCount(0);
 
     refuse = true;
     await browser.reload();

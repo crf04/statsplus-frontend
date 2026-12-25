@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useNavigate } from 'react-router-dom';
 import NaturalLanguageQuery from './NaturalLanguageQuery';
@@ -23,6 +23,14 @@ const renderPrompt = (onFiltersApplied = jest.fn()) =>
     </MemoryRouter>,
   );
 
+const submitPrompt = (query, onFiltersApplied) => {
+  renderPrompt(onFiltersApplied);
+  const input = screen.getByRole('textbox');
+  fireEvent.change(input, { target: { value: query } });
+  fireEvent.submit(input.closest('form'));
+  return input;
+};
+
 describe('NaturalLanguageQuery', () => {
   beforeEach(() => {
     apiClient.post.mockReset();
@@ -32,10 +40,7 @@ describe('NaturalLanguageQuery', () => {
     apiClient.post.mockResolvedValue({ data: { confidence: 0 } });
     const onFiltersApplied = jest.fn(() => ({ ok: false, reason: 'empty' }));
 
-    renderPrompt(onFiltersApplied);
-    const input = screen.getByRole('textbox');
-    fireEvent.change(input, { target: { value: 'an unsupported query' } });
-    fireEvent.submit(input.closest('form'));
+    submitPrompt('an unsupported query', onFiltersApplied);
 
     await waitFor(() =>
       expect(screen.getByText(/could not find usable filters/i)).toBeInTheDocument(),
@@ -50,10 +55,7 @@ describe('NaturalLanguageQuery', () => {
     });
     const onFiltersApplied = jest.fn(() => ({ ok: true }));
 
-    renderPrompt(onFiltersApplied);
-    const input = screen.getByRole('textbox');
-    fireEvent.change(input, { target: { value: 'jokic against the blazers' } });
-    fireEvent.submit(input.closest('form'));
+    submitPrompt('jokic against the blazers', onFiltersApplied);
 
     await waitFor(() =>
       expect(onFiltersApplied).toHaveBeenCalledWith({
@@ -66,10 +68,7 @@ describe('NaturalLanguageQuery', () => {
   test('gives natural-language parsing a cold-start-safe timeout', async () => {
     apiClient.post.mockResolvedValue({ data: { confidence: 0 } });
 
-    renderPrompt();
-    const input = screen.getByRole('textbox');
-    fireEvent.change(input, { target: { value: 'LeBron last 10 games' } });
-    fireEvent.submit(input.closest('form'));
+    submitPrompt('LeBron last 10 games');
 
     await waitFor(() => expect(apiClient.post).toHaveBeenCalledTimes(1));
     expect(apiClient.post).toHaveBeenCalledWith(
@@ -83,11 +82,7 @@ describe('NaturalLanguageQuery', () => {
     apiClient.post.mockResolvedValue({ data: { player_name: 'LeBron James' } });
     const onFiltersApplied = jest.fn(() => ({ ok: true }));
 
-    renderPrompt(onFiltersApplied);
-    const input = screen.getByRole('textbox');
-
-    fireEvent.change(input, { target: { value: 'LeBron this year' } });
-    fireEvent.submit(input.closest('form'));
+    const input = submitPrompt('LeBron this year', onFiltersApplied);
 
     await waitFor(() => expect(onFiltersApplied).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(input).not.toBeDisabled());
@@ -102,11 +97,7 @@ describe('NaturalLanguageQuery', () => {
       .mockImplementationOnce(() => new Promise((resolve) => (resolveSecond = resolve)));
     const onFiltersApplied = jest.fn(() => ({ ok: true }));
 
-    renderPrompt(onFiltersApplied);
-    const input = screen.getByRole('textbox');
-
-    fireEvent.change(input, { target: { value: 'LeBron this year' } });
-    fireEvent.submit(input.closest('form'));
+    const input = submitPrompt('LeBron this year', onFiltersApplied);
     await waitFor(() => expect(resolveFirst).toBeDefined());
     fireEvent.change(input, { target: { value: 'Stephen this year' } });
     fireEvent.submit(input.closest('form'));
@@ -135,7 +126,6 @@ describe('NaturalLanguageQuery', () => {
     const court = container.querySelector('.landing-court');
     expect(court).toBeInTheDocument();
     expect(court).toHaveAttribute('aria-hidden', 'true');
-    expect(within(court).queryByRole('img')).not.toBeInTheDocument();
   });
 
   test('the Query Prompt gives way to the compact search on the URL alone', () => {

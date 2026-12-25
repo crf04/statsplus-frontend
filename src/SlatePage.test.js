@@ -596,29 +596,31 @@ test('a thin diet is flagged in the fit list rather than dropped from it', async
   expect(screen.getByText('thin')).toBeVisible();
 });
 
+// Season average 20; the games run 18 and 24 against it: +5% and one of two over.
+const leanFor = (season) => [
+  {
+    targetId: 7,
+    status: 'ready',
+    backtest: {
+      season,
+      statColumns: ['PTS'],
+      players: [
+        {
+          canonicalId: 1,
+          seasonAverages: { PTS: 20 },
+          games: [
+            { gameDate: '2026-01-01', stats: { PTS: 18 } },
+            { gameDate: '2026-01-03', stats: { PTS: 24 } },
+          ],
+        },
+      ],
+    },
+  },
+];
+
 test('the fit card leans on the Target Backtest the Slate reads in one batch', async () => {
   fetchResolvedTargets.mockResolvedValue({ slateDate: '2026-01-15', entries: [resolvedEntry()] });
-  // Season average 20; the games run 18 and 24 against it: +5% and one of two over.
-  fetchTargetBacktests.mockResolvedValue([
-    {
-      targetId: 7,
-      status: 'ready',
-      backtest: {
-        season: '2025-26',
-        statColumns: ['PTS'],
-        players: [
-          {
-            canonicalId: 1,
-            seasonAverages: { PTS: 20 },
-            games: [
-              { gameDate: '2026-01-01', stats: { PTS: 18 } },
-              { gameDate: '2026-01-03', stats: { PTS: 24 } },
-            ],
-          },
-        ],
-      },
-    },
-  ]);
+  fetchTargetBacktests.mockResolvedValue(leanFor('2025-26'));
   renderSlate();
   await openFits();
 
@@ -1214,26 +1216,6 @@ describe('Evidence season', () => {
  * default instead (crf04/statsplus#446).
  */
 describe("the fit cards' Backtest season", () => {
-  const leanFor = (season) => [
-    {
-      targetId: 7,
-      status: 'ready',
-      backtest: {
-        season,
-        statColumns: ['PTS'],
-        players: [
-          {
-            canonicalId: 1,
-            seasonAverages: { PTS: 20 },
-            games: [
-              { gameDate: '2026-01-01', stats: { PTS: 18 } },
-              { gameDate: '2026-01-03', stats: { PTS: 24 } },
-            ],
-          },
-        ],
-      },
-    },
-  ];
   const refusal = () =>
     seasonRefusalOr(
       Object.assign(new Error('Request failed with status code 503'), {

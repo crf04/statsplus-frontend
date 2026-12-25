@@ -428,7 +428,6 @@ signedInTest(
     });
     await app.open('/matchups?date=2026-01-15&season=2026-27');
     await expect(screen.getByRole('button', 'Evidence season 2026-27')).toBeVisible();
-    await expect(screen.getByTestId('evidence-season-chip')).toHaveCount(0);
     await expect(
       screen.getByText(
         'Scores use 2025-26 team defense (80–82 games per team) until every team has played 10 games.',
@@ -443,7 +442,6 @@ signedInTest(
     await screen.getByRole('link', { name: /^Open game/ }).tap();
     await expect(browser).toHaveURL('/matchups/0022500584?season=2026-27');
     await expect(screen.getByRole('heading', 'What BOS allows')).toBeVisible();
-    await expect(screen.getByTestId('evidence-season-chip')).toHaveCount(0);
     await pickMarket(screen, 'All');
     await expect(
       screen.getByRole('region', 'Play types').getByText('2025-26 season · 80–82 games per team'),
@@ -525,7 +523,6 @@ signedInTest(
     });
     await app.open('/matchups?date=2026-10-27');
     await expect(screen.getByRole('button', 'Evidence season 2026-27')).toBeVisible();
-    await expect(screen.getByTestId('evidence-season-chip')).toHaveCount(0);
     expect(api.sent('/api/games/slate').map((request) => request.search.get('season'))).toEqual([
       '2026-27',
     ]);

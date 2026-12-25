@@ -104,7 +104,6 @@ test('with 2026-27 offered and no season_filter, the first read and the Season c
   await waitFor(() => expect(select).toHaveValue('2026-27'));
   expect(requests()).toEqual([{ player_name: 'LeBron James', season_filter: '2026-27' }]);
   expect(url()).toBe('/?player_name=LeBron+James');
-  expect(screen.queryByTestId('evidence-season-chip')).toBeNull();
   expect(screen.getByRole('combobox', { name: 'Season' })).toHaveDisplayValue(
     '2026-27 · early, 2–4 games per team',
   );
@@ -148,7 +147,6 @@ test.each([
   renderAt('/?player_name=LeBron+James');
   await screen.findByText('Game list of 1');
   expect(requests()).toEqual([{ player_name: 'LeBron James' }]);
-  expect(screen.queryByTestId('evidence-season-chip')).toBeNull();
 });
 
 test('a link naming season_filter=2025-26 keeps it and reads it at once', async () => {
@@ -209,7 +207,6 @@ test('an older backend without choices lists its bare seasons as today', async (
   await waitFor(() => expect(optionLabels(select)).toEqual(['2023-24', '2026-27', '2025-26']));
   expect(select).toHaveValue('2023-24');
   expect(url()).toBe('/?player_name=LeBron+James&season_filter=2023-24');
-  expect(screen.queryByTestId('evidence-season-chip')).toBeNull();
 });
 
 test('choosing 2025-26 writes season_filter and survives a reload; choosing 2026-27 removes it', async () => {
@@ -220,7 +217,6 @@ test('choosing 2025-26 writes season_filter and survives a reload; choosing 2026
   await waitFor(() =>
     expect(requests().at(-1)).toEqual({ player_name: 'LeBron James', season_filter: '2025-26' }),
   );
-  expect(screen.queryByTestId('evidence-season-chip')).toBeNull();
   unmount();
 
   fetchGameLogsData.mockClear();
@@ -236,11 +232,11 @@ test('choosing 2025-26 writes season_filter and survives a reload; choosing 2026
   );
 });
 
-test('a published or retained season shows no chip', async () => {
+test('an offered season in the link carries no notice', async () => {
   renderAt('/?player_name=LeBron+James&season_filter=2024-25');
   expect(await screen.findByRole('combobox', { name: 'Season' })).toHaveValue('2024-25');
   await screen.findByText('Game list of 1');
-  expect(screen.queryByTestId('evidence-season-chip')).toBeNull();
+  expect(screen.queryByText(/isn.t offered/)).toBeNull();
 });
 
 test('a 503 season_unavailable says 2026-27 is not available yet and shows no game list', async () => {

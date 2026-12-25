@@ -182,11 +182,7 @@ const NaturalLanguageQuery = ({
   const applyParsedQuery = (result, submitted, finishLoading) => {
     const filters = convertNLToFilters(result);
 
-    const application = onFiltersApplied
-      ? onFiltersApplied(filters)
-      : Object.keys(filters).length === 0
-        ? { ok: false, reason: 'empty' }
-        : { ok: true };
+    const application = onFiltersApplied(filters);
 
     if (application?.reason === 'empty') {
       setError(
@@ -287,7 +283,6 @@ const NaturalLanguageQuery = ({
 
   const getConfidenceIcon = (confidence) => {
     if (confidence >= 0.8) return <CheckCircle size={16} />;
-    if (confidence >= 0.6) return <AlertCircle size={16} />;
     return <AlertCircle size={16} />;
   };
 

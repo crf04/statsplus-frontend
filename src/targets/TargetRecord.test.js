@@ -45,14 +45,7 @@ test('the record grades all games oldest first and states the aggregate, hit rat
   expect(screen.queryByRole('table')).not.toBeInTheDocument();
 });
 
-/*
- * The full arithmetic over every player-game used to run on every render, not
- * just the ones that changed the backtest, columns or graded column. A render
- * caused by anything else — a sibling prop, a parent re-render — should reuse
- * the memoized games and per-column aggregates rather than redo them.
- * aggregateEvidence is only ever called from that aggregate arithmetic (never
- * from the per-row grid labels), so its call count isolates the memoization.
- */
+// aggregateEvidence is called only from the aggregates, so its call count shows the memo.
 test('a re-render that changes nothing the record reads from does not recompute the aggregates', () => {
   const aggregateSpy = jest.spyOn(statValues, 'aggregateEvidence');
   const { rerender } = render(<TargetRecord backtest={backtest} />);
@@ -542,8 +535,6 @@ test.each([
   [{ season: '2026-27', seasonReason: 'requested', publishedSeason: '2025-26' }, '2026-27'],
   [{ season: '2025-26', seasonReason: 'default', publishedSeason: '2026-27' }, '2025-26'],
   [{ season: '2025-26', seasonReason: 'default', publishedSeason: '2025-26' }, '2025-26'],
-  [{ season: '2025-26', seasonReason: 'published' }, '2025-26'],
-  [{ season: '2025-26', seasonReason: 'fallback_no_games' }, '2025-26'],
   [{ season: '2024-25' }, '2024-25'],
 ])('a Backtest read of %o opens the log on %s', (season, expected) => {
   expect(handoff(season)).toBe(

@@ -40,28 +40,11 @@ const slate = {
   games: [game],
 };
 
-const effect = (id, name, tricode, value) => ({
-  canonical_id: id,
-  name,
-  tricode,
-  season_scoring: 12,
-  value,
-  thin: false,
-});
-
 const edges = {
   slate_date: '2026-04-10',
   games: [
     {
       game_id: 'g1',
-      effects: [
-        effect(1, 'Kel’el Ware', 'MIA', 0.11),
-        effect(2, 'Wendell Carter Jr.', 'WAS', -0.08),
-      ],
-      leaders: [
-        { ...effect(1, 'Kel’el Ware', 'MIA', 0.14), market: 'REB' },
-        { ...effect(2, 'Wendell Carter Jr.', 'WAS', -0.09), market: 'AST' },
-      ],
       scores: [],
     },
   ],

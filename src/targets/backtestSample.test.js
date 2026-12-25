@@ -21,28 +21,27 @@ test('refusal details name the season read against the actual published one', ()
     seasonUnavailableDetails(
       refusal({ season: '2026-27', published_season: '2025-26', stream: 'player_game_logs' }),
     ),
-  ).toEqual({ season: '2026-27', publishedSeason: '2025-26', stream: 'player_game_logs' });
+  ).toEqual({ season: '2026-27', publishedSeason: '2025-26' });
   expect(
     seasonUnavailableDetails(
       refusal({ season: '2025-26', published_season: '2026-27', stream: 'grouped_shot_types' }),
     ),
-  ).toEqual({ season: '2025-26', publishedSeason: '2026-27', stream: 'grouped_shot_types' });
+  ).toEqual({ season: '2025-26', publishedSeason: '2026-27' });
   expect(
     seasonUnavailableDetails(
       refusal({ season: '2025-26', published_season: '2025-26', stream: 'player_game_logs' }),
     ),
-  ).toEqual({ season: '2025-26', publishedSeason: '2025-26', stream: 'player_game_logs' });
+  ).toEqual({ season: '2025-26', publishedSeason: '2025-26' });
   expect(
     seasonUnavailableDetails(
       refusal({ season: '2024-25', published_season: '2025-26', stream: 'player_game_logs' }),
     ),
-  ).toEqual({ season: '2024-25', publishedSeason: '2025-26', stream: 'player_game_logs' });
+  ).toEqual({ season: '2024-25', publishedSeason: '2025-26' });
 });
 
 test.each([
   ['a malformed season', { season: '2026-99', published_season: '2026-27', stream: 's' }],
   ['a malformed published season', { season: '2026-27', published_season: '2026', stream: 's' }],
-  ['a missing stream', { season: '2025-26', published_season: '2026-27' }],
 ])('refusal details naming %s say nothing', (_, details) => {
   expect(seasonUnavailableDetails(refusal(details))).toBeNull();
 });
@@ -61,17 +60,13 @@ test('only a season_unavailable refusal has season details', () => {
 
 /*
  * The default is not the published season: a default read implies nothing
- * about which season is published, unlike an earlier backend's reasons.
+ * about which season is published.
  */
 test('a default read names the published season only when the backend does', () => {
   expect(publishedSeasonOf({ season: '2025-26', seasonReason: 'default' })).toBeNull();
   expect(
     publishedSeasonOf({ season: '2025-26', seasonReason: 'default', publishedSeason: '2026-27' }),
   ).toBe('2026-27');
-  expect(publishedSeasonOf({ season: '2025-26', seasonReason: 'published' })).toBe('2025-26');
-  expect(publishedSeasonOf({ season: '2025-26', seasonReason: 'fallback_no_games' })).toBe(
-    '2026-27',
-  );
 });
 
 test('a Backtest names its season as default, to date, or whole', () => {

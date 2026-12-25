@@ -35,6 +35,7 @@ import SelectionCard from './SelectionCard';
 import { quoteFor } from './quote';
 import TeamBadge from './TeamBadge';
 import { team as teamInfo } from './teams';
+import { SHEET_BASES, isRareShotType, nickname, rankWords, rowMeasure } from './slate/sheet';
 import TargetCaptureModal from '../targets/TargetCaptureModal';
 import '../readings.css';
 import './MatchupDetailPage.css';
@@ -76,11 +77,6 @@ const shortestLast15 = (matchup) =>
     ),
   );
 
-// "a", "a and b", "a, b and c".
-const listWords = (words, conjunction = 'and') =>
-  words.length < 2
-    ? words.join('')
-    : `${words.slice(0, -1).join(', ')} ${conjunction} ${words.at(-1)}`;
 // Whole numbers stay whole; a half-point line keeps its half.
 const formatStat = (value) => (Number.isInteger(value) ? String(value) : value.toFixed(1));
 const toneClass = (value) =>
@@ -150,7 +146,7 @@ function MatchupSummary({ matchup, now }) {
           {gameDay(game)} · {gameStatus(game)}{' '}
           <span>
             · Full-season defense ranks
-            {missing.length ? `; no ${listWords(missing, 'or')}.` : '.'}
+            {missing.length ? `; no ${missing.join(' or ')}.` : '.'}
           </span>
         </p>
       </section>
@@ -178,14 +174,6 @@ function MatchupSummary({ matchup, now }) {
 }
 
 /* --------------------------------- Rail -------------------------------- */
-
-// "Washington Wizards" → "Wizards"; two-word nicknames keep both words.
-const TWO_WORD_NICKNAMES = ['Trail Blazers'];
-const nickname = (tricode) => {
-  const name = teamInfo(tricode)?.name;
-  if (!name) return tricode;
-  return TWO_WORD_NICKNAMES.find((nick) => name.endsWith(nick)) ?? name.split(' ').at(-1);
-};
 
 // A player belongs under every market he holds a line in or has a Matchup
 // Score for: the Matchup scores markets CourtAI has no line for (statsplus#457).
@@ -411,7 +399,7 @@ function PlayerRail({
               {/* The team's badge stands once, over its players. */}
               <h3 className="rail-team-head">
                 <TeamBadge tricode={team.tricode} size="sm" />
-                <span>{nickname(team.tricode)}</span>
+                <span>{nickname(teamInfo(team.tricode)?.name ?? team.tricode)}</span>
                 {/* The column names its measure once, at the first team. */}
                 {!historical && groups.findIndex((group) => group.players.length) === index && (
                   <small aria-hidden="true">Line</small>
@@ -440,14 +428,6 @@ function PlayerRail({
 
 /* ---------------------------- Defense Sheet ---------------------------- */
 
-const SHEET_BASES = [
-  'playTypes',
-  'shotTypes',
-  'shotZones',
-  'assistLocations',
-  'traditional',
-  'reboundTypes',
-];
 const BASE_LABELS = {
   playTypes: 'Play types',
   shotTypes: 'Shot types',
@@ -487,9 +467,6 @@ const SHARE_LABELS = {
   reboundTypes: 'rebounds',
 };
 
-const rowMeasure = (row) => (row.key.includes(':') ? row.key.split(':')[1] : null);
-// Catch-and-shoot 2s and under-10-ft 3s are too rare to read.
-const isRareShotType = (row) => /^(Catch and Shoot:FG2|Less Than 10 ft:FG3)/.test(row.key);
 const columnOf = (row) => MEASURE_COLUMNS[rowMeasure(row)] || 'Allowed';
 
 /*
@@ -517,20 +494,6 @@ const groupBySlice = (base, rows) => {
   return [...groups.values()];
 };
 
-// 30 allows the most, 1 the fewest.
-const ordinal = (n) => {
-  const tens = n % 100;
-  if (tens >= 11 && tens <= 13) return `${n}th`;
-  return `${n}${{ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'}`;
-};
-const rankWords = (rank) =>
-  rank === 30
-    ? 'allows the most'
-    : rank === 1
-      ? 'allows the fewest'
-      : rank >= 16
-        ? `allows the ${ordinal(31 - rank)} most`
-        : `allows the ${ordinal(rank)} fewest`;
 const formatRelative = (value) => {
   if (value === null) return '—';
   const rounded = Math.round(value);
@@ -961,10 +924,7 @@ function InjuryReport({ injuries, now }) {
 }
 
 // The sheet reads one defense; picking a player turns it to his opponent's.
-function DefenseSwitch({ matchup, defenseTeam, onSelect }) {
-  const teams = [matchup.game.away, matchup.game.home]
-    .map((side) => matchup.teams.find((team) => team.teamId === side.teamId))
-    .filter(Boolean);
+function DefenseSwitch({ teams, defenseTeam, onSelect }) {
   return (
     <div className="seg-control defense-switch" role="group" aria-label="Defense team">
       <span className="seg-label" aria-hidden="true">
@@ -1333,7 +1293,7 @@ function Detail({ matchup, gameId, evidence }) {
           historical={historical}
           defenseSwitch={
             <DefenseSwitch
-              matchup={matchup}
+              teams={orderedTeams}
               defenseTeam={defenseTeam}
               onSelect={(teamId) => updateSetting('team', teamId, initialTeam.teamId)}
             />

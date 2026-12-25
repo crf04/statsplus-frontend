@@ -47,6 +47,29 @@ describe('PerformanceAverages', () => {
     expect(card('POTENTIAL_AST').textContent).toBe('POTENTIAL_AST→9.0vs9.0');
   });
 
+  test.each([
+    [10.4, 10, '→', 'var(--ct-dim)'],
+    [10.6, 10, '↗', 'var(--ct-hit)'],
+    [9.6, 10, '→', 'var(--ct-dim)'],
+    [9.4, 10, '↘', 'var(--ct-miss)'],
+    [0, 0, '→', 'var(--ct-dim)'],
+    [2, 0, '↗', 'var(--ct-hit)'],
+    [null, 10, '', 'var(--ct-gold)'],
+  ])('PTS of %s against a season %s reads %s', (filtered, season, arrow, color) => {
+    render(
+      <PerformanceAverages
+        averages={[
+          { MIN: 36, PTS: filtered },
+          { MIN: 36, PTS: season },
+        ]}
+        appliedFilters={{}}
+      />,
+    );
+    const card = screen.getByText('PTS').closest('.compact-stat-card');
+    expect(card.querySelector('.compact-comparison-icon').textContent).toBe(arrow);
+    expect(card.querySelector('.compact-value-filtered').style.color).toBe(color);
+  });
+
   test('Misc shows only its listed keys, not tracking or play-by-play keys', async () => {
     // Every averages key a production game-logs response carries today, in its
     // order, plus the tracking keys of crf04/statsplus#564.

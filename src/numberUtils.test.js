@@ -1,4 +1,4 @@
-import { formatNumber, numericOrZero, toFiniteNumber } from './numberUtils';
+import { formatNumber, numericOrZero, ordinal, toFiniteNumber } from './numberUtils';
 
 describe('numberUtils', () => {
   test('accepts finite numbers and numeric strings', () => {
@@ -20,5 +20,21 @@ describe('numberUtils', () => {
     expect(toFiniteNumber('   ')).toBeNull();
     expect(toFiniteNumber('not a number')).toBeNull();
     expect(toFiniteNumber(Infinity)).toBeNull();
+  });
+
+  test('writes ordinals, with the teens as th', () => {
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 30].map(ordinal)).toEqual([
+      '1st',
+      '2nd',
+      '3rd',
+      '4th',
+      '11th',
+      '12th',
+      '13th',
+      '21st',
+      '22nd',
+      '23rd',
+      '30th',
+    ]);
   });
 });

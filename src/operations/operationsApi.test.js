@@ -1,7 +1,6 @@
 import {
   decodeMutationResult,
   decodeOperationsDiagnostics,
-  decodeReconciliationResponse,
   OPERATOR_ACTIONS,
 } from './operationsApi';
 
@@ -330,21 +329,6 @@ test.each([
     { job_id: 'job 1', composition_job_id: 'composition-1', status: 'queued', attempts: 1 },
   ],
   [
-    'malformed season',
-    'activateSeason',
-    {
-      job_id: 'job-1',
-      season: '2025',
-      status: 'active',
-      activated_at: '2026-04-13T00:00:00Z',
-    },
-  ],
-  [
-    'malformed timestamp',
-    'activateSeason',
-    { job_id: 'job-1', season: '2025-26', status: 'active', activated_at: 'tomorrow' },
-  ],
-  [
     'wrong boolean type',
     'activateStream',
     { job_id: 'job-1', stream_key: 'games', enabled: 'true' },
@@ -352,12 +336,6 @@ test.each([
   ['unknown action', 'wakeCollector', { job_id: 'job-1' }],
 ])('rejects %s responses', (_label, action, response) => {
   expect(() => decodeMutationResult(action, response)).toThrow(/invalid/i);
-});
-
-test('requires bounded reconciliation lists', () => {
-  expect(decodeReconciliationResponse({ items: diagnostics.reconciliation }).items[0].itemId).toBe(
-    'item-1',
-  );
 });
 
 test.each([

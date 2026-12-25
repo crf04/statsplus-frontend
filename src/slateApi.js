@@ -52,12 +52,7 @@ const decodeFreshness = (freshness) => {
       ? decodeDerivedSchedule(freshness.schedule)
       : decodeFreshnessSurface(freshness.schedule, 'schedule');
   const providerSurfaces = freshness.pool.providers;
-  if (
-    providerSurfaces !== undefined &&
-    (typeof providerSurfaces !== 'object' ||
-      providerSurfaces === null ||
-      Array.isArray(providerSurfaces))
-  ) {
+  if (providerSurfaces !== undefined && !isRecord(providerSurfaces)) {
     throw createInvalidSlateError();
   }
   const providers = Object.entries(providerSurfaces || {}).map(([name, surface]) => {

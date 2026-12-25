@@ -341,8 +341,3 @@ export const scoreText = (fraction) => {
 
 /* An observed share to the whole percent, halves rounding up. */
 export const shareText = (share) => (share == null ? '–' : `${Math.floor(share * 100 + 0.5)}%`);
-
-export const ordinal = (rank) => {
-  const teen = rank % 100 >= 11 && rank % 100 <= 13;
-  return `${rank}${teen ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[rank % 10] || 'th'}`;
-};

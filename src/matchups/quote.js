@@ -32,8 +32,8 @@ export const quoteFor = (player, stat) => {
     .map((entry) => ({
       source: entry.book,
       line: entry.line,
-      over: entry.over ?? null,
-      under: entry.under ?? null,
+      over: entry.over,
+      under: entry.under,
     }));
   const leading = providers.length ? providers : books;
   if (leading.length === 0) return null;

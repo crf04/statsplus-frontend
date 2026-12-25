@@ -1,5 +1,6 @@
 import { playByPlayFilterLabels } from './playByPlay';
 import { filterSetFromSearchParams } from './filterUtils';
+import { listWords } from './listWords';
 import { describeRank, opponentFilterLabel } from './opponentFilters';
 
 /*
@@ -11,9 +12,6 @@ import { describeRank, opponentFilterLabel } from './opponentFilters';
  * Workspace itself uses, so a row is described by exactly the rules that decide
  * whether the link will be honoured.
  */
-
-const listNames = (names) =>
-  names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 
 const SELF_FILTER_KEY = /^self_filters\[(.+)\]$/;
 
@@ -28,13 +26,10 @@ const describeSelfFilter = (key, value) => {
 };
 
 /*
- * The defensive filter is one condition carried by two parameters. Despite its
- * name, `teams_against[]` holds a defensive category rather than a team, and
- * `rank_filter[]` is a league position whose sign is the whole meaning:
- * positive counts from the best defenses, negative from the worst. A bare
- * "(5)" says none of that, so the description spells out top or bottom. A
- * "low,high" range has no single end to count from, so it reads as the ranks
- * it covers.
+ * One condition in two parameters: `teams_against[]` holds a defensive category,
+ * not a team, and `rank_filter[]` how many teams from one end of its ranking.
+ * +N is the N teams with the highest value, -N the lowest; "low,high" is a range
+ * of ranks. Whether a high value is a weak defense depends on the category.
  */
 export const describeDefensiveFilter = (category, rank) => {
   const label = opponentFilterLabel(category);
@@ -80,10 +75,10 @@ export const describeSavedFilterSet = (queryString) => {
   if (filters.date_filter) add('date_filter', `since ${filters.date_filter}`);
   if (filters.date_to) add('date_to', `through ${filters.date_to}`);
   if (filters['players_on[]']?.length) {
-    add('players_on[]', `with ${listNames(filters['players_on[]'])}`, 'on');
+    add('players_on[]', `with ${listWords(filters['players_on[]'])}`, 'on');
   }
   if (filters['players_off[]']?.length) {
-    add('players_off[]', `without ${listNames(filters['players_off[]'])}`, 'off');
+    add('players_off[]', `without ${listWords(filters['players_off[]'])}`, 'off');
   }
   Object.entries(filters).forEach(([key, value]) => {
     const match = key.match(SELF_FILTER_KEY);

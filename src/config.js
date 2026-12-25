@@ -25,7 +25,6 @@ const config = {
   // Production always stays same-origin so Vercel's /api rewrite owns backend routing.
   API_BASE_URL: apiBaseUrl,
 
-  // API endpoints
   API_ENDPOINTS: {
     PLAYERS: '/api/players',
     TEAMS: '/api/teams',
@@ -58,18 +57,15 @@ const config = {
     MINUTES_SLATES: '/api/minutes/slates',
   },
 
-  // Application settings
   APP_VERSION: process.env.REACT_APP_VERSION || '1.0.0',
   // The deployed commit (first seven characters), when the build knows it.
   APP_COMMIT: process.env.APP_COMMIT_SHA || '',
 };
 
-// Helper function to build full API URLs
 export const getApiUrl = (endpoint) => {
   return `${config.API_BASE_URL}${config.API_ENDPOINTS[endpoint] || endpoint}`;
 };
 
-// Export configured axios client with authentication
 export { default as apiClient } from './utils/axiosConfig';
 
 export default config;

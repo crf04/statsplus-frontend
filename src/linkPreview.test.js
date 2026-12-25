@@ -19,9 +19,6 @@ describe('linkPreviewFor', () => {
     });
   });
 
-  // The rank is half of the defensive filter, and its sign is the whole
-  // meaning. Naming the category alone described a link as asking about
-  // isolation defense in general when it asked for the worst eight.
   test('states which end of the league a defensive filter asks for', () => {
     expect(
       linkPreviewFor(

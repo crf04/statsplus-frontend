@@ -1,7 +1,6 @@
-import { formatNumber, numericOrZero, toFiniteNumber } from './numberUtils';
+import { formatNumber, numericOrZero, ordinal, toFiniteNumber } from './numberUtils';
 import { bookName } from './matchups/displayConfig';
 import { shortSlateDay } from './home/homeFormat';
-import { ordinal } from './profileMatchup/matchupReading';
 
 // Line types whose code is not what a reader calls the stat.
 const STAT_NAMES = {
@@ -78,18 +77,15 @@ const SUPPORTING = {
   RA: [CHANCES],
 };
 
-// "Wed, Nov 4", from an ISO date or an epoch-millisecond date.
+// "Wed, Nov 4", from an ISO date.
 const gameDay = (date) => {
-  const iso =
-    /^\d{4}-\d{2}-\d{2}/.exec(String(date))?.[0] ??
-    (/^\d{12,}$/.test(String(date)) ? new Date(Number(date)).toISOString().slice(0, 10) : null);
+  const iso = /^\d{4}-\d{2}-\d{2}/.exec(String(date))?.[0];
   return iso ? shortSlateDay(iso) : String(date ?? '');
 };
 
-// The sportsbook's closing line for this game and market; points also read
-// the older single `closing_line`.
+// The sportsbook's closing line for this game and market.
 const closingLine = (row, lineType) => {
-  const close = row?.closing_lines?.[lineType] ?? (lineType === 'PTS' ? row?.closing_line : null);
+  const close = row?.closing_lines?.[lineType];
   const value = toFiniteNumber(close?.value);
   if (value === null) return null;
   return {

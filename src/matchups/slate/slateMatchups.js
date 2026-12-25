@@ -15,7 +15,7 @@ export const matchupKey = (gameId, season) => `${gameId}|${season ?? ''}`;
  * starts. `onSettle(gameId, matchup | 'error')` reports each result once.
  * `abort` cancels every request in flight and drops the rest.
  */
-export function createMatchupQueue({ gameIds, load, onSettle, concurrency = CONCURRENCY }) {
+export function createMatchupQueue({ gameIds, load, onSettle }) {
   const controller = new AbortController();
   const waiting = [...gameIds];
   const inFlight = new Set();
@@ -25,7 +25,7 @@ export function createMatchupQueue({ gameIds, load, onSettle, concurrency = CONC
     while (
       !controller.signal.aborted &&
       waiting.length > 0 &&
-      inFlight.size < concurrency &&
+      inFlight.size < CONCURRENCY &&
       !inFlight.has(chosen)
     ) {
       const gameId = waiting.shift();

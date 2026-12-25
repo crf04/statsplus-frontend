@@ -1,4 +1,5 @@
-import { COURT_REGIONS, ordinal, shareText, vsLeagueText } from './matchupReading';
+import { ordinal } from '../numberUtils';
+import { COURT_REGIONS, shareText, vsLeagueText } from './matchupReading';
 
 /*
  * The MCP `get_matchup` court (statsplus-mcp `cards/matchup.html` `court()`), for a Base read

@@ -1,4 +1,5 @@
 import { apiClient, getApiUrl } from '../config';
+import { isRecord } from '../decoding';
 import { withRequestReference } from '../gameLogsApi';
 
 /*
@@ -45,8 +46,6 @@ const KNOWN_JOB_ACTIONS = new Set([
 ]);
 const FORBIDDEN_KEY =
   /(?:secret|credential|token|password|payload|raw|player|wake|database|exception|traceback)/i;
-
-const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 const invalid = (detail = 'The operations API returned an invalid response.') => {
   const error = new Error(detail);
@@ -476,11 +475,6 @@ export const decodeOperationsDiagnostics = (payload) => {
   };
 };
 
-export const decodeReconciliationResponse = (payload) => {
-  assertKeys(payload, ['items'], ['items'], 'The reconciliation response is invalid.');
-  return { items: decodeList(payload.items, decodeReconciliation, 'reconciliation') };
-};
-
 export const getOperationsErrorMessage = (
   error,
   fallback = 'The operations request failed. Please try again.',
@@ -503,8 +497,6 @@ const requireReason = (reason) => {
 
 const responseField = {
   id: (value, key) => decodeIdentifier(value, `The operator ${key} is invalid.`),
-  season: (value) => decodeSeason(value),
-  timestamp: (value, key) => decodeTimestamp(value, `The operator ${key} is invalid.`),
   boolean: (value, key) => requireBoolean(value, `The operator ${key} is invalid.`),
   count: (value, key) =>
     requireInteger(value, `The operator ${key} is invalid.`, { max: 1_000_000 }),
@@ -515,10 +507,8 @@ const responseField = {
 };
 
 const mutationStatus = {
-  season: new Set(['active', 'inactive']),
   publication: new Set(['candidate', 'active', 'rollback', 'superseded']),
   composition: new Set(['queued', 'running', 'succeeded', 'failed']),
-  bootstrap: new Set(['pending', 'succeeded', 'failed', 'expired']),
   reconciliation: new Set(['open', 'resolved']),
 };
 
@@ -529,16 +519,6 @@ const descriptor = (path, body, fields) => Object.freeze({ path, body, fields })
  * Fixture tests import this table so adding an action cannot silently drift.
  */
 export const OPERATOR_ACTIONS = Object.freeze({
-  activateSeason: descriptor(
-    ({ season }) => `/api/admin/collection/seasons/${encodeURIComponent(decodeSeason(season))}`,
-    ({ reason }) => ({ reason: requireReason(reason) }),
-    {
-      job_id: responseField.id,
-      season: responseField.season,
-      status: responseField.status(mutationStatus.season),
-      activated_at: responseField.timestamp,
-    },
-  ),
   rollbackStream: descriptor(
     ({ streamKey }) =>
       `/api/admin/collection/streams/${encodeURIComponent(decodeIdentifier(streamKey))}/rollback`,
@@ -619,34 +599,6 @@ export const OPERATOR_ACTIONS = Object.freeze({
       status: responseField.status(CYCLE_STATUSES),
     },
   ),
-  governNotApplicable: descriptor(
-    ({ cycleId }) =>
-      `/api/admin/collection/cycles/${encodeURIComponent(decodeIdentifier(cycleId))}/not-applicable`,
-    ({ streamKey, reason }) => ({
-      stream_key: decodeIdentifier(streamKey, 'The stream identifier is invalid.'),
-      reason: requireReason(reason),
-    }),
-    {
-      job_id: responseField.id,
-      cycle_id: responseField.id,
-      stream_key: responseField.id,
-      status: responseField.status(new Set(['governed'])),
-    },
-  ),
-  bootstrap: descriptor(
-    () => '/api/admin/collection/bootstrap',
-    ({ season, catalogType, cutoff, reason }) => ({
-      season: decodeSeason(season),
-      catalog_type: decodeCode(catalogType, 'The catalog type is invalid.'),
-      cutoff: decodeTimestamp(cutoff, 'The bootstrap cutoff is invalid.'),
-      reason: requireReason(reason),
-    }),
-    {
-      job_id: responseField.id,
-      request_id: responseField.id,
-      status: responseField.status(mutationStatus.bootstrap),
-    },
-  ),
   revokeCollector: descriptor(
     ({ identityId }) =>
       `/api/admin/collection/collectors/${encodeURIComponent(decodeIdentifier(identityId))}/revoke`,
@@ -725,15 +677,6 @@ export const operationsApi = {
     return decodeOperationsDiagnostics(response.data);
   },
 
-  async getReconciliation({ signal } = {}) {
-    const response = await apiClient.get(getApiUrl('/api/admin/collection/reconciliation'), {
-      signal,
-    });
-    return decodeReconciliationResponse(response.data);
-  },
-
-  activateSeason: (season, reason, options) =>
-    postMutation('activateSeason', { season }, { reason }, options),
   rollbackStream: (streamKey, reason, expectedFence, options) =>
     postMutation('rollbackStream', { streamKey }, { reason, expectedFence }, options),
   activateStream: (streamKey, reason, options) =>
@@ -746,10 +689,6 @@ export const operationsApi = {
     postMutation('scopedRepair', {}, { streamKey, season, cutoff, reason }, options),
   finishCycle: (cycleId, status, reason, options) =>
     postMutation('finishCycle', { cycleId }, { status, reason }, options),
-  governNotApplicable: (cycleId, streamKey, reason, options) =>
-    postMutation('governNotApplicable', { cycleId }, { streamKey, reason }, options),
-  bootstrap: (season, catalogType, cutoff, reason, options) =>
-    postMutation('bootstrap', {}, { season, catalogType, cutoff, reason }, options),
   revokeCollector: (identityId, reason, options) =>
     postMutation('revokeCollector', { identityId }, { reason }, options),
   rotateCollector: (identityId, reason, overlapSeconds, options) =>
@@ -757,5 +696,3 @@ export const operationsApi = {
   resolveReconciliation: (itemId, reason, options) =>
     postMutation('resolveReconciliation', { itemId }, { reason }, options),
 };
-
-export { CYCLE_STATUSES, JOB_STATUSES };

@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   BacktestSampleProvider,
   LabSeasonValueProvider,
+  BACKTEST_SEASONS,
+  backtestSeason,
   countAppearances,
   describeBacktestSeason,
-  describeSeasonNote,
   isOtherSeason,
   publishedSeasonOf,
   useReportLabSeason,
@@ -13,7 +14,6 @@ import TargetRecord, { TargetGameRows } from './TargetRecord';
 import { describeDraft } from './TargetForm';
 import StatPicker from './StatPicker';
 import { useTargetPreview } from './useTargets';
-import { BACKTEST_SEASONS, backtestSeason } from './backtestSample';
 import './TargetFits.css';
 import ErrorMessage from '../feedback/ErrorMessage';
 import { getTodaySlateDate } from '../calendarDate';
@@ -27,9 +27,6 @@ import { seasonFallbackText } from '../servingSeason';
  * A half-typed draft is not a Target to evaluate, so it is not sent, and the
  * line says what would make it one.
  */
-// The Lab's own seasons, default first, for a backend that lists none.
-const OWN_PAIR = BACKTEST_SEASONS;
-
 const describeLab = ({ valid, status, pending, misread }) => {
   if (!valid) return 'Complete the Qualifiers to see the Backtest.';
   if (status === 'loading') return 'Reading the season…';
@@ -145,7 +142,9 @@ export default function TargetLab({
   const refusedDefault = defaultRefusal?.season ?? null;
   const fellBack = !ownPair && !named && chosenSeason !== null && chosenSeason === refusedDefault;
   const season = ownPair ? pairSeason : fellBack ? null : chosenSeason;
-  const defaultSeason = ownPair ? OWN_PAIR[0] : evidenceSeason.defaultSeason;
+  // A backend that lists no Evidence seasons is offered the Backtest's own,
+  // default first.
+  const defaultSeason = ownPair ? BACKTEST_SEASONS[0] : evidenceSeason.defaultSeason;
   const [published, setPublished] = useState(null);
   const { valid, request } = describeDraft(draft);
   const { status, preview, error, unavailable, pending, retry } = useTargetPreview(
@@ -184,7 +183,6 @@ export default function TargetLab({
   // The default's refusal, already being read again for the backend's default;
   // that read's own refusal is shown.
   const refused = status === 'error' && !(fellBack && unavailable === defaultRefusal);
-  const seasonNote = describeSeasonNote(evidence);
   // A refused default is read without a season, which answers for the season
   // the backend reads by default, not necessarily the one /seasons names.
   const fallbackNote =
@@ -230,7 +228,7 @@ export default function TargetLab({
         {ownPair && (
           <SeasonToggle
             label="Backtest season"
-            seasons={OWN_PAIR}
+            seasons={BACKTEST_SEASONS}
             shown={shownSeason}
             onChange={setPairSeason}
           />
@@ -248,7 +246,6 @@ export default function TargetLab({
         )}
       </div>
       {fallbackNote && <p className="target-lab-season-note">{fallbackNote}</p>}
-      {seasonNote && <p className="target-lab-season-note">{seasonNote}</p>}
       {!valid && !evidence && <TargetTutorial />}
       {misread && (
         <p className="target-error" role="alert">

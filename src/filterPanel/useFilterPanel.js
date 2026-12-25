@@ -1,6 +1,6 @@
 import { playByPlayColumns, playByPlayFilterLabels } from '../playByPlay';
 // One state model owns draft filters and the URL patch emitted on Apply.
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useReadAccess } from '../components/Auth/readAccess';
 import { fetchSeasons } from '../seasonsApi';
 import { seasonChoiceLabel } from '../servingSeason';
@@ -128,12 +128,14 @@ export const defensiveCategoryItems = (category) =>
 const useFilterPanel = ({
   playerList,
   onApplyFilters,
-  onSeasonChange,
+  // A season is not a draft: choosing one applies at once, beside whatever
+  // else the URL already holds. Clear all leaves it alone.
+  onSeasonChange: changeSeason,
   pageSeason,
   selectedPlayer,
   seasonGameLogs,
   seasonGameLogsFailed,
-  onOpenSelfFilters,
+  onOpenSelfFilters: ensureSeason,
   appliedFilters,
   nextOpponent,
 }) => {
@@ -180,23 +182,15 @@ const useFilterPanel = ({
     };
   }, [account]);
 
-  const markControlTouched = useCallback((control) => {
-    setTouchedControls((previous) => {
-      if (previous.has(control)) return previous;
-      const next = new Set(previous);
-      next.add(control);
-      return next;
-    });
-    setDirty((previous) => {
-      if (previous.has(control)) return previous;
-      const next = new Set(previous);
-      next.add(control);
-      return next;
-    });
-  }, []);
+  const markControlTouched = (control) => {
+    const withControl = (previous) =>
+      previous.has(control) ? previous : new Set(previous).add(control);
+    setTouchedControls(withControl);
+    setDirty(withControl);
+  };
 
   useEffect(() => {
-    if (!seasonGameLogs || seasonGameLogs.length === 0) {
+    if (seasonGameLogs.length === 0) {
       setColumnRanges({});
       return;
     }
@@ -249,7 +243,7 @@ const useFilterPanel = ({
     setPlayerSuggestions([]);
 
     const prepopulatedControls = new Set();
-    if (appliedFilters && Object.keys(appliedFilters).length > 0) {
+    if (Object.keys(appliedFilters).length > 0) {
       if (appliedFilters.game_filter) {
         setGameFilter(appliedFilters.game_filter);
         prepopulatedControls.add('game_filter');
@@ -379,7 +373,7 @@ const useFilterPanel = ({
     setPlayerInput(value);
     if (value.length > 0) {
       setPlayerSuggestions(
-        (playerList || [])
+        playerList
           .filter((player) => String(player).toLowerCase().includes(value.toLowerCase()))
           .filter((player) => player !== selectedPlayer)
           .slice(0, 6),
@@ -448,8 +442,6 @@ const useFilterPanel = ({
   };
   const clearOpponent = () => changeOpponent('');
 
-  const ensureSeason = useCallback(() => onOpenSelfFilters(), [onOpenSelfFilters]);
-
   // one-tap rule from the next-opponent card .
   const addTeamFilter = (token, range) => {
     setActiveFilters((previous) => [
@@ -515,7 +507,7 @@ const useFilterPanel = ({
       filterParams.playstyle_RTG_max = playstyleMatchupRating[1];
     }
     if (touchedControls.has('self_filters')) {
-      Object.keys(appliedFilters || {})
+      Object.keys(appliedFilters)
         .filter((key) => key.startsWith('self_filters['))
         .forEach((key) => {
           filterParams[key] = null;
@@ -531,10 +523,6 @@ const useFilterPanel = ({
     onApplyFilters(buildParams());
     setDirty(new Set());
   };
-
-  // A season is not a draft: choosing one applies at once, beside whatever
-  // else the URL already holds. Clear all leaves it alone.
-  const changeSeason = (season) => onSeasonChange(season);
 
   // back to API defaults for every control, then apply.
   const resetAll = () => {
@@ -553,7 +541,7 @@ const useFilterPanel = ({
       playstyle_RTG_min: null,
       playstyle_RTG_max: null,
       ...Object.fromEntries(
-        Object.keys(appliedFilters || {})
+        Object.keys(appliedFilters)
           .filter((key) => key.startsWith('self_filters['))
           .map((key) => [key, null]),
       ),

@@ -15,12 +15,12 @@ const newestPreview = (page) => {
   return newest?.preview_url ?? null;
 };
 
-export const researchPreviewFor = async (pathname, origin, fetchImpl = fetch) => {
+export const researchPreviewFor = async (pathname, origin) => {
   const author = pathname.match(AUTHOR_PATH)?.[1]?.toLowerCase();
   if (!author && !RESEARCH_PATH.test(pathname)) return null;
   const api = author ? `/api/research/authors/${author}` : '/api/research';
   try {
-    const response = await fetchImpl(new URL(api, origin));
+    const response = await fetch(new URL(api, origin));
     if (!response.ok) return null;
     const image = newestPreview(await response.json());
     if (!image) return null;

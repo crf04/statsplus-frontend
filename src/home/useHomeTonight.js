@@ -31,21 +31,15 @@ import { isRequestCancelled } from '../gameLogsApi';
  * `trailing` is the Slate's list of families scored from an earlier season.
  * It is read fresh, never painted from the cache.
  *
- * The last public result (games, spotlight, date, fallback; never Targets) is kept
- * in localStorage and painted on mount before any read answers, then replaced
- * by the fresh one. An unreadable entry is ignored and removed. An entry from
- * before teams carried their counts and injured players (crf04/statsplus#565)
- * still paints, with neither.
+ * The last public result (games, spotlight, date, fallback) is kept in
+ * localStorage and painted on mount until the fresh one answers.
  *
- * The Slate and Edges read today's season, signed in or not, so the home page
- * shows the Matchup Scores the Matchups page does. When the backend refuses
- * that season on either read, both are read again on the default, so the two
- * never come from different seasons. Targets stay on the default.
+ * The Slate and Edges are public (crf04/statsplus#211) and read today's season,
+ * so the home page shows the Matchup Scores the Matchups page does. Targets
+ * stay on the default season.
  *
- * The Slate and Edges are public (crf04/statsplus#211): `landing` is whether
- * the Query Prompt is on screen. `account` is the uid of a signed-in, admitted
- * reader, or null: only an account reads Targets, and switching accounts
- * rereads, so one reader's Targets never stay on screen for the next.
+ * `landing` is whether the Query Prompt is on screen. `account` is the uid of a
+ * signed-in, admitted reader, or null: only an account reads Targets.
  */
 const EMPTY = {
   ticker: null,

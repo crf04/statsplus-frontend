@@ -17,6 +17,7 @@ import { useReadAccess } from './components/Auth/readAccess';
 import LoginButton from './components/Auth/LoginButton';
 import { useSignUpThen } from './components/Auth/useSignUpThen';
 import { fetchGameLogsData, getRequestErrorMessage, isRequestCancelled } from './gameLogsApi';
+import { listWords } from './listWords';
 import { fetchNextOpponent } from './nextOpponentApi';
 import { fetchSeasons } from './seasonsApi';
 import { SeasonUnavailableError } from './servingSeason';
@@ -55,9 +56,6 @@ const OnMount = ({ onMount, onUnmount }) => {
   }, [onMount, onUnmount]);
   return null;
 };
-
-const listNames = (names) =>
-  names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 
 // `notice` is shown at the top of the Query Prompt, under the scoreboard ticker.
 const GameLogFilter = ({ notice = null }) => {
@@ -479,12 +477,12 @@ const GameLogFilter = ({ notice = null }) => {
 
           setGameLogs(data.gameLogs);
           setAverages(data.averages);
-          setPlayerId(data.playerId ?? null);
-          setPostedLine(data.postedLine ?? null);
-          setOpponentRanks(data.opponentRanks ?? {});
+          setPlayerId(data.playerId);
+          setPostedLine(data.postedLine);
+          setOpponentRanks(data.opponentRanks);
           setSampleSize({
             filtered: data.gameLogs.length,
-            season: data.seasonGameCount ?? null,
+            season: data.seasonGameCount,
           });
           return { ok: true, data };
         })
@@ -617,15 +615,9 @@ const GameLogFilter = ({ notice = null }) => {
     return () => clearTimeout(timer);
   }, [linkCopied]);
 
-  // The sentinel only ever says "Workspace, no filters yet". Alongside filters
-  // it is already untrue, so it is dropped rather than carried into a link
-  // someone shares.
-  //
-  // Only the sentinel is removed, and the rest of the query string is left
-  // exactly as it arrived. Re-encoding the decoded Filter Set instead would
-  // erase a link we are refusing — the offending value withholds the whole
-  // Filter Set, so there would be nothing left to write and the refusal would
-  // be left naming a parameter no longer in the address bar.
+  // The sentinel says "Workspace, no filters yet", so it goes once there are
+  // filters. Only it goes: re-encoding the decoded Filter Set would erase a
+  // refused link, which decodes to nothing.
   useEffect(() => {
     if (!hasBrowseSentinel || !hasUrlFilterSet) return;
     const withoutSentinel = new URLSearchParams(searchParams);
@@ -663,7 +655,7 @@ const GameLogFilter = ({ notice = null }) => {
       setSampleSize(null);
       setAppliedFilters({});
       setGameLogsError(
-        `This link could not be opened: ${listNames(urlInvalid)} ` +
+        `This link could not be opened: ${listWords(urlInvalid)} ` +
           `${urlInvalid.length === 1 ? 'is not a value' : 'are not values'} we can apply. ` +
           'No filters were applied.',
       );
@@ -745,23 +737,14 @@ const GameLogFilter = ({ notice = null }) => {
    * arrived from a Parsed Query — survives an apply instead of being dropped.
    */
   const handleApplyFilters = (filterParams, isFromNL = false) => {
-    // A refused link has no Filter Set to patch: the decoder withheld the whole
-    // of it, so merging into what it returned would publish a URL missing the
-    // very parameter the refusal on screen is naming — a link we declined to
-    // open, quietly replaced by a different one we did. A Parsed Query is not a
-    // patch but a whole Filter Set, so it still supersedes the refused link and
-    // stays the way out.
+    // A refused link decodes to nothing, so there is no Filter Set to patch. A
+    // Parsed Query is a whole Filter Set, so it still replaces the link.
     if (!isFromNL && isRefusedLink) {
       return { ok: false, reason: 'refused' };
     }
 
-    // A Parsed Query resolves to a whole Filter Set, so it replaces; the panel
-    // only ever describes part of one, so it patches.
-    //
-    // The panel's patch is deliberately not cleaned first: a control the user
-    // emptied arrives as a blank value, and that blank is the instruction to
-    // drop the parameter. Cleaning it away would make clearing a control
-    // indistinguishable from never touching it, and the old value would stand.
+    // The panel describes part of a Filter Set, so it patches. Its blanks are
+    // kept: a blank value tells the merge to drop that parameter.
     const nextFilters = isFromNL ? filterParams : mergeFilterSet(urlFilters, filterParams);
 
     if (Object.keys(nextFilters).length === 0) {
@@ -819,14 +802,9 @@ const GameLogFilter = ({ notice = null }) => {
   const showWorkspaceLoading =
     inWorkspace && !isRefusedLink && sectionsLoading && revealedLoad !== workspaceLoad;
 
-  /*
-   * Choosing a different player starts that player from a clean Filter Set:
-   * filters chosen for one player rarely suit another. Only the season stays,
-   * since Clear all leaves it alone too. A link that carries filters but no
-   * player is answered by naming one, so there the player is patched in. It
-   * travels the same apply path as the panel, so the request still comes from
-   * the address bar.
-   */
+  // A different player starts from a clean Filter Set, keeping only the season.
+  // A link with filters but no player is answered by naming one, so the player
+  // is patched in.
   const handleSelectPlayer = (player) => {
     if (!urlFilters.player_name || urlFilters.player_name === player) {
       return handleApplyFilters({ player_name: player });

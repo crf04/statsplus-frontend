@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { isRequestCancelled } from '../gameLogsApi';
 import { fetchLadder } from '../ladderApi';
 
 /*
@@ -19,9 +18,7 @@ export const useLadderAnswers = (enabled) => {
     const controller = new AbortController();
     fetchLadder({ signal: controller.signal })
       .then(setAnswers)
-      .catch((error) => {
-        if (!isRequestCancelled(error)) setAnswers(null);
-      });
+      .catch(() => {}); // A failed read leaves the answers null.
     return () => controller.abort();
   }, [enabled]);
   return answers;

@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { LINE_TYPE_GROUPS } from '../filterUtils';
+import { ordinal } from '../numberUtils';
 import MatchupCourt from './MatchupCourt';
 import {
   BASES,
   COMBO_STATS,
   COURT_REGIONS,
-  ordinal,
   scoreText,
   shareText,
   vsLeagueText,

@@ -102,10 +102,10 @@ const hasDetail = (item) =>
     item.sources.length,
   );
 
-const ItemText = ({ item, withBody = true, withBullets = false }) => (
+const ItemText = ({ item, withBullets = false }) => (
   <>
     {withBullets && <Bullets bullets={item.bullets} />}
-    {withBody && <Paragraphs items={item.body} />}
+    <Paragraphs items={item.body} />
     {item.watch && <p className="report-watch">{item.watch}</p>}
     <Sources sources={item.sources} />
   </>

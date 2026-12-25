@@ -27,6 +27,12 @@ export const formatNumber = (value, digits = 2, fallback = 'N/A') => {
   return number === null ? fallback : number.toFixed(digits);
 };
 
+// 1st, 2nd, 3rd, 11th.
+export const ordinal = (n) => {
+  const teen = n % 100 >= 11 && n % 100 <= 13;
+  return `${n}${teen ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'}`;
+};
+
 export const formatPercent = (value, digits = 1, fallback = 'N/A') => {
   const number = toFiniteNumber(value);
   return number === null ? fallback : `${(number * 100).toFixed(digits)}%`;

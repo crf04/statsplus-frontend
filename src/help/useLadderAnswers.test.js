@@ -3,7 +3,6 @@ import { useLadderAnswers } from './useLadderAnswers';
 import { fetchLadder } from '../ladderApi';
 
 jest.mock('../ladderApi', () => ({ fetchLadder: jest.fn() }));
-jest.mock('../gameLogsApi', () => ({ isRequestCancelled: () => false }));
 
 const answers = [
   { points: 25, games: 2, series: [20, 30] },
@@ -30,12 +29,12 @@ test('off the Query Prompt reads nothing', () => {
 });
 
 test('a failed read leaves the ladder without answers', async () => {
-  fetchLadder.mockRejectedValue(new Error('boom'));
+  const { promise, reject } = Promise.withResolvers();
+  fetchLadder.mockReturnValue(promise);
   const { result } = renderHook(() => useLadderAnswers(true));
 
-  await waitFor(() => expect(fetchLadder).toHaveBeenCalledTimes(1));
-  // Let the rejection settle before reading the outcome.
-  await act(async () => {});
+  await act(async () => reject(new Error('boom')));
+  expect(fetchLadder).toHaveBeenCalledTimes(1);
   expect(result.current).toBeNull();
 });
 

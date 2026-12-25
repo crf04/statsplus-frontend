@@ -7,7 +7,6 @@ import TargetRecord from './TargetRecord';
 import { fetchSeasons } from '../seasonsApi';
 import { legacySeasons, publishedOnlySeasons, unpublishedSeasons } from '../seasonChoicesFixture';
 import { seasonRefusalOr } from '../servingSeason';
-import { useTargets } from './useTargets';
 import {
   createTarget,
   fetchResolvedTargets,
@@ -35,13 +34,6 @@ jest.mock('./targetsApi', () => ({
 jest.mock('./TargetRecord', () => {
   const actual = jest.requireActual('./TargetRecord');
   return { __esModule: true, ...actual, default: jest.fn(actual.default) };
-});
-
-// Wraps the real hook so the option the page passes it is directly
-// observable, without changing what any test sees on screen.
-jest.mock('./useTargets', () => {
-  const actual = jest.requireActual('./useTargets');
-  return { __esModule: true, ...actual, useTargets: jest.fn(actual.useTargets) };
 });
 
 jest.mock('../seasonsApi', () => ({ fetchSeasons: jest.fn() }));
@@ -1306,39 +1298,6 @@ test('a picked season answered for another season is unavailable, never up to da
   expect(screen.getByRole('list', { name: 'Backtest summary' })).toBeInTheDocument();
 });
 
-test('a backend deployed before the default still labels its fallback and published reads', async () => {
-  beforeNewSeason();
-  fetchTargetPreview.mockResolvedValue({
-    ...preview,
-    season: '2025-26',
-    seasonReason: 'fallback_no_games',
-    today: null,
-  });
-  renderPage();
-  await screen.findAllByRole('article');
-
-  composeQualifier();
-  await settle();
-
-  expect(screen.getByText('2026-27 has no games yet, showing 2025-26')).toBeVisible();
-  expect(screen.getByText('Lab · Backtest · 2025-26 season · vs OKC')).toBeInTheDocument();
-  expect(toggleSeasons()).toEqual([
-    ['2026-27', 'false'],
-    ['2025-26', 'true'],
-    ['2024-25', 'false'],
-  ]);
-
-  fetchTargetPreview.mockResolvedValue({
-    ...preview,
-    season: '2025-26',
-    seasonReason: 'published',
-  });
-  composeQualifier({ percent: '35' });
-  await settle();
-  expect(screen.getByText('Lab · Backtest · 2025-26 season to date · vs OKC')).toBeInTheDocument();
-  expect(screen.queryByText(/has no games yet|default season/)).not.toBeInTheDocument();
-});
-
 test('a refusal naming a later published season makes the default season a past one', async () => {
   beforeNewSeason();
   let answer = 'read';
@@ -1793,12 +1752,11 @@ test('a rate_limited Backtest read shows the backend message on its card, with n
   expect(fetchTargetBacktest).toHaveBeenCalledTimes(2);
 });
 
-test('a saved card from a backend deployed before the default keeps its own label', async () => {
+test('a saved card whose read gives no reason is labelled to date', async () => {
   fetchTargetBacktests.mockResolvedValue(
     readyBatch(targets, {
       ...preview,
       season: '2025-26',
-      seasonReason: 'published',
       gamesConsidered: { played: 1, kept: 1 },
     }),
   );
@@ -2436,18 +2394,6 @@ test('settling one Backtest does not re-render cards whose own Backtest already 
   // Only the newly ready card's TargetRecord renders. Without the memo, the
   // two already-settled cards would render theirs again too, for three.
   expect(TargetRecord).toHaveBeenCalledTimes(1);
-});
-
-/*
- * TargetDetailPage already keeps the previous read on screen while it
- * reloads by passing keepPrevious; the list page did not. This pins that the
- * list's own read is asked to do the same, so a revisit does not blank the
- * page for what will very likely be the same list again.
- */
-test('the list read is asked to keep the previous list on screen while it reloads', async () => {
-  renderPage(false);
-  await screen.findAllByRole('article');
-  expect(useTargets).toHaveBeenCalledWith(expect.objectContaining({ keepPrevious: true }));
 });
 
 /*

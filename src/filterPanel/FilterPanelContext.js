@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { opponentFilterLabel } from '../opponentFilters';
+import { ordinal } from '../numberUtils';
 import { useReadAccess } from '../components/Auth/readAccess';
 import { opponentExtremes } from './opponentExtremes';
 
@@ -20,12 +21,6 @@ const extremeAddText = (stat, withColon) =>
   `Add${withColon ? ':' : ''} the ${Math.min(stat.tier[1], stat.ranked_teams) - stat.tier[0] + 1} teams that allow the ${
     stat.fewest ? 'fewest' : 'most'
   } ${opponentFilterLabel(stat.token)}`;
-
-const ordinal = (n) => {
-  const s = ['th', 'st', 'nd', 'rd'];
-  const v = n % 100;
-  return `${n}${s[(v - 20) % 10] || s[v] || s[0]}`;
-};
 
 const formatStat = (stat) => {
   if (stat.unit === 'percent') return `${(stat.value * 100).toFixed(1)}%`;

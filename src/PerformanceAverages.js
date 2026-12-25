@@ -20,36 +20,18 @@ const PerformanceAverages = ({ averages, appliedFilters, sampleSize = null }) =>
   const [activeCategory, setActiveCategory] = useState('Shooting');
   // An empty season has no averages to compare against, so there is no sample
   // to state. A filter that empties only the filtered side still reads "0 of M".
-  const seasonAverages = Array.isArray(averages) ? averages[1] : null;
-  const hasSeasonAverages = Boolean(seasonAverages) && Object.keys(seasonAverages).length > 0;
+  const hasSeasonAverages = Object.keys(averages[1] ?? {}).length > 0;
 
   const renderCompactPer36 = () => {
-    if (!Array.isArray(averages) || averages.length !== 2) {
+    if (averages.length !== 2) {
       return null;
     }
 
     const [filteredAvg, seasonAvg] = averages;
 
-    if (
-      !filteredAvg ||
-      !seasonAvg ||
-      typeof filteredAvg !== 'object' ||
-      typeof seasonAvg !== 'object'
-    ) {
-      return null;
-    }
-
-    // Keep API response objects immutable while deriving the combination stats
-    // shown in this view. The backend uses AR (assists + rebounds) as the
-    // canonical key; older responses occasionally called it RA.
+    // Copies: the combination stats below are written onto them.
     const displayFilteredAvg = { ...filteredAvg };
     const displaySeasonAvg = { ...seasonAvg };
-    if (displayFilteredAvg.AR === undefined && displayFilteredAvg.RA !== undefined) {
-      displayFilteredAvg.AR = displayFilteredAvg.RA;
-    }
-    if (displaySeasonAvg.AR === undefined && displaySeasonAvg.RA !== undefined) {
-      displaySeasonAvg.AR = displaySeasonAvg.RA;
-    }
 
     const calculatePer36 = (stat, minutes) => {
       const statNumber = toFiniteNumber(stat);
@@ -60,28 +42,16 @@ const PerformanceAverages = ({ averages, appliedFilters, sampleSize = null }) =>
       return (statNumber / minutesNumber) * 36;
     };
 
-    const getStatColor = (filtered, season) => {
+    // Within 5% of the season reads as level.
+    const compare = (filtered, season) => {
       const filteredNumber = toFiniteNumber(filtered);
       const seasonNumber = toFiniteNumber(season);
-      if (filteredNumber === null || seasonNumber === null) return 'var(--ct-gold)';
-
-      if (seasonNumber === 0) return filteredNumber === 0 ? 'var(--ct-dim)' : 'var(--ct-hit)';
-      const ratio = filteredNumber / seasonNumber;
-      if (ratio > 1.05) return 'var(--ct-hit)'; // Green for better
-      if (ratio < 0.95) return 'var(--ct-miss)'; // Red for worse
-      return 'var(--ct-dim)'; // Gray for similar
-    };
-
-    const getComparisonIcon = (filtered, season) => {
-      const filteredNumber = toFiniteNumber(filtered);
-      const seasonNumber = toFiniteNumber(season);
-      if (filteredNumber === null || seasonNumber === null) return '';
-
-      if (seasonNumber === 0) return filteredNumber === 0 ? '→' : '↗';
-      const ratio = filteredNumber / seasonNumber;
-      if (ratio > 1.05) return '↗';
-      if (ratio < 0.95) return '↘';
-      return '→';
+      if (filteredNumber === null || seasonNumber === null) return ['', 'var(--ct-gold)'];
+      const ratio =
+        seasonNumber === 0 ? (filteredNumber === 0 ? 1 : Infinity) : filteredNumber / seasonNumber;
+      if (ratio > 1.05) return ['↗', 'var(--ct-hit)'];
+      if (ratio < 0.95) return ['↘', 'var(--ct-miss)'];
+      return ['→', 'var(--ct-dim)'];
     };
 
     const CompactStatCard = ({ statName, filteredVal, seasonVal }) => {
@@ -91,20 +61,17 @@ const PerformanceAverages = ({ averages, appliedFilters, sampleSize = null }) =>
       const comparisonFiltered = isPercentage ? filteredVal : per36Filtered;
       const comparisonSeason = isPercentage ? seasonVal : per36Season;
 
+      const [arrow, color] = compare(comparisonFiltered, comparisonSeason);
+
       return (
         <div className="compact-stat-card">
           <div className="compact-stat-header">
             <span className="compact-stat-name">{statName}</span>
-            <span className="compact-comparison-icon">
-              {getComparisonIcon(comparisonFiltered, comparisonSeason)}
-            </span>
+            <span className="compact-comparison-icon">{arrow}</span>
           </div>
           <div className="compact-stat-values">
             <div className="compact-versus-row">
-              <span
-                className="compact-value-filtered"
-                style={{ color: getStatColor(comparisonFiltered, comparisonSeason) }}
-              >
+              <span className="compact-value-filtered" style={{ color }}>
                 {isPercentage ? formatRate(statName, filteredVal) : formatNumber(per36Filtered, 1)}
               </span>
               <span className="compact-versus">vs</span>
@@ -124,9 +91,7 @@ const PerformanceAverages = ({ averages, appliedFilters, sampleSize = null }) =>
       displayFilteredAvg.AST !== undefined;
     const hasPR = displayFilteredAvg.PTS !== undefined && displayFilteredAvg.REB !== undefined;
     const hasPA = displayFilteredAvg.PTS !== undefined && displayFilteredAvg.AST !== undefined;
-    const hasAR =
-      (displayFilteredAvg.AST !== undefined && displayFilteredAvg.REB !== undefined) ||
-      displayFilteredAvg.AR !== undefined;
+    const hasAR = displayFilteredAvg.AST !== undefined && displayFilteredAvg.REB !== undefined;
 
     // Add combination stats to averages if base stats exist
     if (hasPRA) {
@@ -151,7 +116,7 @@ const PerformanceAverages = ({ averages, appliedFilters, sampleSize = null }) =>
       displaySeasonAvg.PA =
         numericOrZero(displaySeasonAvg.PTS) + numericOrZero(displaySeasonAvg.AST);
     }
-    if (displayFilteredAvg.AST !== undefined && displayFilteredAvg.REB !== undefined) {
+    if (hasAR) {
       displayFilteredAvg.AR =
         numericOrZero(displayFilteredAvg.AST) + numericOrZero(displayFilteredAvg.REB);
       displaySeasonAvg.AR =

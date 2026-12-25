@@ -146,7 +146,7 @@ const CardFields = ({ block, calls, dispatch }) => {
 };
 
 /* One labelled text field with its character count; the draft refuses text past the limit. */
-const Field = ({ id, label, value, limit, onChange, multiline = false, help, type = 'text' }) => {
+const Field = ({ id, label, value, limit, onChange, multiline = false, type = 'text' }) => {
   const Input = multiline ? 'textarea' : 'input';
   return (
     <div className="report-edit-field report-build-field">
@@ -154,17 +154,12 @@ const Field = ({ id, label, value, limit, onChange, multiline = false, help, typ
         <label htmlFor={id}>{label}</label>
         <Count id={`${id}-count`} used={length(value)} limit={limit} />
       </div>
-      {help && (
-        <p className="report-edit-help" id={`${id}-help`}>
-          {help}
-        </p>
-      )}
       <Input
         id={id}
         {...(!multiline && { type })}
         {...(multiline && { rows: 4 })}
         value={value}
-        aria-describedby={[help && `${id}-help`, `${id}-count`].filter(Boolean).join(' ')}
+        aria-describedby={`${id}-count`}
         onChange={(event) => onChange(event.target.value)}
       />
     </div>

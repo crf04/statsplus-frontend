@@ -5,6 +5,7 @@ import { formatPrice } from '../linePrices';
 import { withSeason } from '../../EvidenceSeason';
 import { team as teamInfo } from '../teams';
 import { quoteFor } from '../quote';
+import { ordinal } from '../../numberUtils';
 
 export const gamePath = (game, linked, search = '') =>
   withSeason(`/matchups/${game.gameId}${search}`, linked);
@@ -15,16 +16,10 @@ export const teamColor = (tricode) => teamInfo(tricode)?.color ?? 'var(--ct-line
 export const nickname = (name) =>
   /Trail Blazers$/.test(name) ? 'Trail Blazers' : name.split(' ').at(-1);
 
-export const ordinal = (n) => {
-  const tens = n % 100;
-  if (tens >= 11 && tens <= 13) return `${n}th`;
-  return `${n}${{ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'}`;
-};
-
 /* ------------------------------ funnels ------------------------------ */
 
-// The sheet's own bases, row filters and window (MatchupDetailPage DefenseSheet).
-const SHEET_BASES = [
+// The bases and row filters are shared with the Matchup page's DefenseSheet.
+export const SHEET_BASES = [
   'playTypes',
   'shotTypes',
   'shotZones',
@@ -33,10 +28,11 @@ const SHEET_BASES = [
   'reboundTypes',
 ];
 const WINDOW = 'season';
-const rowMeasure = (row) => (row.key.includes(':') ? row.key.split(':')[1] : null);
+export const rowMeasure = (row) => (row.key.includes(':') ? row.key.split(':')[1] : null);
 // Turnovers are forced, not allowed, so they are no funnel.
 const isForced = (row) => rowMeasure(row) === 'TOV' || row.key === 'OPP_TOV';
-const isRareShotType = (row) => /^(Catch and Shoot:FG2|Less Than 10 ft:FG3)/.test(row.key);
+// Catch-and-shoot 2s and under-10-ft 3s are too rare to read.
+export const isRareShotType = (row) => /^(Catch and Shoot:FG2|Less Than 10 ft:FG3)/.test(row.key);
 
 const measureWord = (base, row) => {
   const measure = rowMeasure(row);

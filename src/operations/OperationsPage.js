@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { isRequestCancelled } from '../gameLogsApi';
 import { getOperationsErrorMessage, operationsApi } from './operationsApi';
 import './OperationsPage.css';
 import ErrorMessage from '../feedback/ErrorMessage';
@@ -62,13 +63,7 @@ const useDiagnostics = (enabled) => {
         setState({ status: 'ready', data, error: null });
         return data;
       } catch (error) {
-        if (
-          error?.code === 'ERR_CANCELED' ||
-          error?.name === 'CanceledError' ||
-          error?.name === 'AbortError'
-        ) {
-          return null;
-        }
+        if (isRequestCancelled(error)) return null;
         setState((previous) => ({
           status: previous.data ? 'ready' : 'error',
           data: previous.data,
@@ -117,14 +112,9 @@ function MutationDialog({
   if (!pending) return null;
   const setField = (name, value) => setFormValues((previous) => ({ ...previous, [name]: value }));
   const hasReason = reason.trim().length >= 3;
-  const hasRequiredFields = (pending.fields || []).every((field) => {
-    if (!field.required) return true;
-    const value =
-      formValues[field.name] ?? (field.type === 'select' ? field.options?.[0]?.value : undefined);
-    return typeof value === 'string'
-      ? value.trim().length > 0
-      : value !== undefined && value !== null;
-  });
+  const hasRequiredFields = (pending.fields || []).every(
+    (field) => !field.required || (formValues[field.name] ?? '').trim() !== '',
+  );
   return (
     <div className="operations-dialog-backdrop">
       <section
@@ -795,7 +785,7 @@ export default function OperationsPage() {
       const result = await pendingAction.execute(reason.trim(), formValues);
       setMutation({
         status: 'success',
-        message: `${actionLabels[pendingAction.action] || pendingAction.label} queued.`,
+        message: `${pendingAction.label} queued.`,
         jobId: result.jobId,
       });
       setPendingAction(null);
@@ -812,30 +802,6 @@ export default function OperationsPage() {
   };
 
   const data = diagnostics.data;
-  const totals = useMemo(() => {
-    if (!data) return null;
-    const releaseVersions = new Set(
-      data.collectors.map((collector) => collector.releaseVersion).filter(Boolean),
-    );
-    return {
-      attention:
-        data.cycles.filter((cycle) => cycle.status === 'attention').length +
-        data.alerts.filter((alert) => alert.status === 'open').length +
-        data.streams.filter((stream) => ['stale', 'missing'].includes(stream.freshnessStatus))
-          .length,
-      activeStreams: data.streams.filter((stream) => stream.enabled).length,
-      onlineCollectors: data.collectors.filter(
-        (collector) => collector.lastSeenAt && !collector.revoked,
-      ).length,
-      releaseConsistency:
-        releaseVersions.size === 0
-          ? 'Unavailable'
-          : releaseVersions.size === 1
-            ? 'Aligned'
-            : 'Mismatch',
-      runningJobs: data.jobs.filter((job) => ['queued', 'running'].includes(job.status)).length,
-    };
-  }, [data]);
 
   if (diagnostics.status === 'loading' && !data) {
     return (
@@ -866,6 +832,27 @@ export default function OperationsPage() {
   }
 
   if (!data) return null;
+
+  const releaseVersions = new Set(
+    data.collectors.map((collector) => collector.releaseVersion).filter(Boolean),
+  );
+  const totals = {
+    attention:
+      data.cycles.filter((cycle) => cycle.status === 'attention').length +
+      data.alerts.filter((alert) => alert.status === 'open').length +
+      data.streams.filter((stream) => ['stale', 'missing'].includes(stream.freshnessStatus)).length,
+    activeStreams: data.streams.filter((stream) => stream.enabled).length,
+    onlineCollectors: data.collectors.filter(
+      (collector) => collector.lastSeenAt && !collector.revoked,
+    ).length,
+    releaseConsistency:
+      releaseVersions.size === 0
+        ? 'Unavailable'
+        : releaseVersions.size === 1
+          ? 'Aligned'
+          : 'Mismatch',
+    runningJobs: data.jobs.filter((job) => ['queued', 'running'].includes(job.status)).length,
+  };
 
   return (
     <main className="operations-page">
@@ -902,15 +889,13 @@ export default function OperationsPage() {
           {mutation.message} Durable job <code>{mutation.jobId}</code> is visible in Operator jobs.
         </div>
       )}
-      {totals && (
-        <section className="operations-overview" aria-label="Operations overview">
-          <Metric label="Attention required" value={totals.attention} />
-          <Metric label="Active streams" value={totals.activeStreams} />
-          <Metric label="Collectors seen" value={totals.onlineCollectors} />
-          <Metric label="Collector releases" value={totals.releaseConsistency} />
-          <Metric label="Queued or running jobs" value={totals.runningJobs} />
-        </section>
-      )}
+      <section className="operations-overview" aria-label="Operations overview">
+        <Metric label="Attention required" value={totals.attention} />
+        <Metric label="Active streams" value={totals.activeStreams} />
+        <Metric label="Collectors seen" value={totals.onlineCollectors} />
+        <Metric label="Collector releases" value={totals.releaseConsistency} />
+        <Metric label="Queued or running jobs" value={totals.runningJobs} />
+      </section>
       <CycleSection
         cycles={data.cycles}
         beginAction={beginAction}

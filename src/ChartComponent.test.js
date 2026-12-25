@@ -107,7 +107,7 @@ const stripLogs = decodeGameLogsResponse({
       FGA: 15,
       FG3A: 6,
       REB_CHANCES: 14,
-      closing_line: { book: 'fanduel', value: 24.5 },
+      closing_lines: { PTS: { book: 'fanduel', value: 24.5 } },
     },
     {
       GAME_DATE: '2026-10-31',

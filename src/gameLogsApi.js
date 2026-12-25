@@ -1,5 +1,6 @@
 import { decodePlayByPlay } from './playByPlay';
 import { apiClient, getApiUrl } from './config';
+import { isRecord } from './decoding';
 import { GAME_LOGS_TIMEOUT } from './apiSettings';
 import { seasonRefusalOr, servingSeasonDecoders } from './servingSeason';
 
@@ -30,7 +31,6 @@ const seasonGameCount = (value) => (Number.isInteger(value) && value >= 0 ? valu
 // The player's NBA person id, which names their headshot; unknown without one.
 const playerId = (value) => (Number.isInteger(value) && value > 0 ? value : null);
 
-const isRecord = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 const price = (value) => (Number.isInteger(value) ? value : null);
 
 /*

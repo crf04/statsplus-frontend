@@ -558,8 +558,8 @@ jest.mock('./opponentContextApi', () => ({
  */
 test.each([
   [
-    'a fallback season',
-    { season: '2025-26', seasonReason: 'fallback_no_games', publishedSeason: '2026-27' },
+    'the default season after a cutover',
+    { season: '2025-26', seasonReason: 'default', publishedSeason: '2026-27' },
     '2026-27',
     'Lab · Backtest · 2026-27 season to date · vs OKC',
     'That season’s data is unavailable. The 2026-27 season is unavailable. Retry backtest',

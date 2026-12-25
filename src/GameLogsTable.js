@@ -89,7 +89,7 @@ const GameLogsTable = ({
   }
 
   const playerAverages = React.useMemo(() => {
-    if (!gameLogs || gameLogs.length === 0) return {};
+    if (gameLogs.length === 0) return {};
 
     const averages = {};
     const numericColumns = Object.keys(gameLogs[0]).filter(
@@ -145,8 +145,6 @@ const GameLogsTable = ({
   };
 
   const sortedGames = React.useMemo(() => {
-    if (!gameLogs) return [];
-
     return [...gameLogs].sort((a, b) => {
       let aVal, bVal;
 
@@ -199,7 +197,7 @@ const GameLogsTable = ({
     return sortDirection === 'asc' ? '↑' : '↓';
   };
 
-  if (!gameLogs || gameLogs.length === 0) {
+  if (gameLogs.length === 0) {
     return (
       <Card className="dark-card">
         <Card.Body>

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Row, Col, Form, FormControl, ListGroup } from 'react-bootstrap';
 import { LINE_TYPE_GROUPS } from './filterUtils';
-import './PlayerSelector.css'; // Import the CSS file
+import './PlayerSelector.css';
 import { formatNumber } from './numberUtils';
 import { lineSourceId, lineSourcesFor } from './gameLogsApi';
 import { bookName } from './matchups/displayConfig';
@@ -203,11 +203,7 @@ const PlayerSelector = ({
 
   // Update search term when selectedPlayer changes (from natural language query)
   useEffect(() => {
-    if (selectedPlayer) {
-      setSearchTerm(selectedPlayer);
-    } else {
-      setSearchTerm('');
-    }
+    setSearchTerm(selectedPlayer);
   }, [selectedPlayer]);
 
   const sources = lineSourcesFor(postedLine, lineType);
@@ -217,7 +213,7 @@ const PlayerSelector = ({
     setSearchTerm(value);
 
     if (value.length > 0) {
-      const filteredPlayers = (playerList || [])
+      const filteredPlayers = playerList
         .filter((player) => player.toLowerCase().includes(value.toLowerCase()))
         .slice(0, 3); // Limit to 3 suggestions
       setSuggestions(filteredPlayers);

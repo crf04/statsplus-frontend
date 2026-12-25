@@ -6,13 +6,11 @@ import {
   withLine,
   withLineType,
 } from './filterUtils';
+import { listWords } from './listWords';
 import { describeDefensiveFilter } from './savedFilterSetDescription';
 
 export const SITE_NAME = 'CourtAI';
 export const DEFAULT_TITLE = 'CourtAI | NBA Game Log Analytics';
-
-const listNames = (names) =>
-  names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 
 const describeFilters = (filters) => {
   const parts = [];
@@ -22,9 +20,7 @@ const describeFilters = (filters) => {
     parts.push(`${filters.location_filter.toLowerCase()} games`);
   }
   if (filters.opponent_tricode) parts.push(`vs ${filters.opponent_tricode}`);
-  // The defensive filter is one condition across two parameters, and the rank's
-  // sign is the whole meaning. Naming the category alone described a link as
-  // asking about isolation defense in general when it asked for the best five.
+  // The rank's sign says which end of the league, so the category never stands alone.
   filters['teams_against[]']?.forEach((category, index) => {
     parts.push(describeDefensiveFilter(category, filters['rank_filter[]']?.[index]));
   });
@@ -34,9 +30,9 @@ const describeFilters = (filters) => {
   }
   if (filters.date_filter) parts.push(`since ${filters.date_filter}`);
   if (filters.date_to) parts.push(`through ${filters.date_to}`);
-  if (filters['players_on[]']?.length) parts.push(`with ${listNames(filters['players_on[]'])}`);
+  if (filters['players_on[]']?.length) parts.push(`with ${listWords(filters['players_on[]'])}`);
   if (filters['players_off[]']?.length)
-    parts.push(`without ${listNames(filters['players_off[]'])}`);
+    parts.push(`without ${listWords(filters['players_off[]'])}`);
   return parts;
 };
 

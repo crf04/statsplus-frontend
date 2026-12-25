@@ -1,4 +1,5 @@
 import { isRecord } from './decoding';
+import { listWords } from './listWords';
 
 /*
  * Serving Seasons (crf04/statsplus#304). Each Matchup input reads from its own
@@ -17,8 +18,8 @@ const FAMILY_WORDS = {
 };
 
 export const servingSeasonDecoders = (fail) => {
-  // A trailing family's sample under an explicit Evidence season
-  // (crf04/statsplus#330).
+  // How many games each team has played in a season: a trailing family's sample,
+  // or a season choice's (crf04/statsplus#330).
   const decodeTeamGames = (value) => {
     if (
       !isRecord(value) ||
@@ -38,6 +39,7 @@ export const servingSeasonDecoders = (fail) => {
   };
   return {
     decodeSeason,
+    decodeTeamGames,
     decodeWindowGames: (value) => {
       if (value === undefined || value === null) return value;
       if (!Number.isInteger(value) || value < 0) throw fail();
@@ -156,9 +158,6 @@ export const gamesPerTeam = ({ min, max }) =>
 // A trailing season's own sample, never a count borrowed from another input.
 export const trailingSample = (teamGames) =>
   teamGames ? gamesPerTeam(teamGames) : 'sample not reported';
-
-const listWords = (words) =>
-  words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`;
 
 // One sentence for every trailing family, families that share a season and a
 // rule named together: "Scores use 2025-26 team defense and Diets until every

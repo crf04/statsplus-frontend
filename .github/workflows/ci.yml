@@ -69,42 +69,42 @@ jobs:
   e2e-shard:
     name: E2E shard ${{ matrix.shard }}/${{ strategy.job-total }}
     runs-on: ubuntu-latest
-    container:
-      image: mcr.microsoft.com/playwright:v1.62.1-noble@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9]
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22.22.3
 
       - name: Restore node_modules
         id: node-modules
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: node_modules
-          key: node-modules-playwright-container-${{ runner.os }}-node22.22.3-${{ hashFiles('package-lock.json', 'package.json', '.npmrc') }}
+          key: node-modules-runner-${{ runner.os }}-node22.22.3-${{ hashFiles('package-lock.json', 'package.json', '.npmrc') }}
 
       - name: Install dependencies
         if: steps.node-modules.outputs.cache-hit != 'true'
         run: npm ci
 
+      # The runner image already has Chromium's libraries.
       - name: Install Chromium
         run: npx playwright install chromium
 
+      # e2e-pixels runs the screenshot spec.
       - name: Run hermetic browser tests
-        run: npm run test:e2e -- --shard ${{ matrix.shard }}/${{ strategy.job-total }} --reporter=line,blob
+        run: npm run test:e2e -- --grep-invert filter-panel-parity --shard ${{ matrix.shard }}/${{ strategy.job-total }} --reporter=line,blob
 
       - name: Upload browser test blob report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: playwright-blob-${{ matrix.shard }}
           path: blob-report/
@@ -113,35 +113,94 @@ jobs:
 
       - name: Upload browser test failure evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: playwright-test-results-${{ matrix.shard }}
           path: test-results/
           if-no-files-found: ignore
           retention-days: 14
 
-  # Required check "E2E": passes only when every shard passed, and merges the
-  # shard blob reports into the single HTML report that used to be uploaded.
+  # The spec that compares screenshots, in the image whose fonts drew its
+  # baselines. Pulling that image takes longer than the spec, so only this job
+  # does. A new spec that calls toHaveScreenshot belongs here too.
+  e2e-pixels:
+    name: E2E pixels
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.62.1-noble@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22.22.3
+
+      - name: Restore node_modules
+        id: node-modules
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: node_modules
+          key: node-modules-playwright-container-${{ runner.os }}-node22.22.3-${{ hashFiles('package-lock.json', 'package.json', '.npmrc') }}
+
+      - name: Install dependencies
+        if: steps.node-modules.outputs.cache-hit != 'true'
+        run: npm ci
+
+      - name: Run screenshot tests
+        run: npm run test:e2e -- filter-panel-parity --reporter=line,blob
+
+      - name: Upload browser test blob report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: playwright-blob-pixels
+          path: blob-report/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload browser test failure evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: playwright-test-results-pixels
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # Required check "E2E": passes only when every shard and the screenshot spec
+  # passed.
   e2e:
     name: E2E
-    needs: [e2e-shard]
+    needs: [e2e-shard, e2e-pixels]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every shard to pass
+        env:
+          SHARDS: ${{ needs.e2e-shard.result }}
+          PIXELS: ${{ needs.e2e-pixels.result }}
+        run: |
+          echo "e2e-shard: $SHARDS, e2e-pixels: $PIXELS"
+          test "$SHARDS" = success && test "$PIXELS" = success
+
+  # Merges the shard blob reports into the single HTML report that used to be
+  # uploaded. Not required, so a passing pull request does not wait for it.
+  e2e-report:
+    name: E2E report
+    needs: [e2e-shard, e2e-pixels]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Require every shard to pass
-        env:
-          RESULT: ${{ needs.e2e-shard.result }}
-        run: |
-          echo "e2e-shard: $RESULT"
-          test "$RESULT" = success
-
       # The merge needs only Playwright. npm ci installs it from a lock file
       # holding just the committed lock file's Playwright entries, so every run
       # verifies the two packages against the committed hashes without
       # installing the rest of the tree.
       - name: Check out the lock file
-        if: always()
         uses: actions/checkout@v4
         with:
           sparse-checkout: |
@@ -150,38 +209,36 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Set up Node.js
-        if: always()
         uses: actions/setup-node@v4
         with:
           node-version: 22.22.3
 
       - name: Install Playwright from the lock file
-        if: always()
         run: |
           node scripts/playwright-only-lock.mjs merge-tool
           cd merge-tool && npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Download blob reports
-        if: always()
         uses: actions/download-artifact@v4
         with:
           pattern: playwright-blob-*
           path: all-blob-reports
           merge-multiple: true
 
-      # One blob per entry of the e2e-shard matrix above.
+      # One blob per entry of the e2e-shard matrix above, and the screenshot spec's.
       - name: Require every shard blob report
-        if: always()
         run: |
           ls all-blob-reports
-          test "$(find all-blob-reports -name '*.zip' | wc -l)" -eq 7
+          test "$(find all-blob-reports -name '*.zip' | wc -l)" -eq 10
 
+      # The container checks the repository out at another path, so the merge
+      # needs the test directory named.
       - name: Merge shard reports
-        if: always()
-        run: node merge-tool/node_modules/playwright/cli.js merge-reports --reporter html,line ./all-blob-reports
+        run: |
+          echo "export default { testDir: 'e2e/specs' };" > merge.config.mjs
+          node merge-tool/node_modules/playwright/cli.js merge-reports --config merge.config.mjs --reporter html,line ./all-blob-reports
 
       - name: Upload browser test evidence
-        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-evidence

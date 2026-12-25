@@ -264,6 +264,10 @@ count. `playwright-evidence` is the merged HTML report; `e2e-flow-evidence-<targ
 updates every non-draft auto-merge pull request after each push to `master`, using the
 `AUTO_UPDATE_TOKEN` secret; the update invalidates QA evidence taken before it.
 
+`E2E` also needs `E2E pixels`, which runs `filter-panel-parity.spec.js` in the Playwright image that
+drew its baselines; a new spec that calls `toHaveScreenshot` belongs in that job. The other shards run
+on the plain runner. `E2E report` merges the HTML report and is not required.
+
 The `QA evidence` workflow holds a ready pull request that changes runtime files (anything outside
 tests, docs, CI and tooling) to its `Live checks:` line: `user-visible` needs a passed QA
 `evidence.md` table from verify-statsplus, `boundary` also a passed production table (or a staging

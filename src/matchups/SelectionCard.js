@@ -335,7 +335,6 @@ export default function SelectionCard({
     [player.statCategories, player.bookLines, player.scores],
   );
   const opponent = player.teamId === game.home.teamId ? game.away.tricode : game.home.tricode;
-  const own = player.teamId === game.home.teamId ? game.home.tricode : game.away.tricode;
   const reading = useMemo(
     () =>
       readMatchup(response, opponent, {
@@ -518,10 +517,6 @@ export default function SelectionCard({
             id="card-panel-player"
             aria-labelledby="card-tab-player"
           >
-            <p className="card-teams">
-              {own} vs {opponent}
-              {line && <span>{line.gameDate}</span>}
-            </p>
             <div className="card-lead">
               <span className="selection-score-pill">
                 <ScorePill
@@ -530,14 +525,15 @@ export default function SelectionCard({
                 />
                 <HelpTip tip="matchupScore" />
               </span>
+              {line && <span className="card-date">{line.gameDate}</span>}
+              {!line &&
+                renderLead?.(activeStat, {
+                  open: oddsOpen,
+                  count: lines.length,
+                  controls: 'odds-table',
+                  onToggle: () => setOddsOpen((open) => !open),
+                })}
             </div>
-            {!line &&
-              renderLead?.(activeStat, {
-                open: oddsOpen,
-                count: lines.length,
-                controls: 'odds-table',
-                onToggle: () => setOddsOpen((open) => !open),
-              })}
             {!line && oddsOpen && lines.length > 0 && (
               <OddsTable
                 id="odds-table"

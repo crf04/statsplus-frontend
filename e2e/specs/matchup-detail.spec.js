@@ -140,7 +140,8 @@ test('@critical a completed-season matchup reads as one sentence, a readable she
   await expect(page).toHaveURL(new RegExp(`player=202695`));
   const card = page.getByRole('dialog', { name: 'Kawhi Leonard' });
   await expect(card.getByRole('tab', { name: 'Kawhi Leonard' })).toBeVisible();
-  await expect(card.getByText('LAC vs MIL')).toContainText('2026-03-29');
+  await expect(card.getByText('2026-03-29', { exact: true })).toBeVisible();
+  await expect(card.getByText('LAC vs MIL')).toHaveCount(0);
   const strip = page.getByRole('group', { name: 'Selection log stat' });
   await expect(strip).toContainText('34.5');
   await expect(strip.getByRole('button', { name: 'PTS' })).toContainText('24.0');
@@ -825,6 +826,14 @@ test('the card’s line opens every source’s odds, the best marked only on the
   await expect(lead).toHaveText('27.5O −110U −120MGPTS · 25.4 avg9 sources');
   await expect(lead).toHaveAttribute('aria-expanded', 'false');
   await expect(card.getByRole('table')).toHaveCount(0);
+  // The Matchup Score stands beside the line, on a desktop and on a phone.
+  const besideScore = async () => {
+    const pill = await card.getByTitle('PTS Season Matchup Score').boundingBox();
+    const line = await lead.boundingBox();
+    const middle = pill.y + pill.height / 2;
+    return pill.x + pill.width <= line.x && middle > line.y && middle < line.y + line.height;
+  };
+  expect(await besideScore()).toBe(true);
 
   await lead.click();
   await expect(lead).toHaveAttribute('aria-expanded', 'true');
@@ -864,6 +873,7 @@ test('the card’s line opens every source’s odds, the best marked only on the
     true,
   );
   expect(await fitsWidth(page)).toBe(true);
+  expect(await besideScore()).toBe(true);
   await page.screenshot({ path: testInfo.outputPath('odds-phone.png') });
 
   // No app or book numbers Austin Reaves: his line is a dash with nothing to open.

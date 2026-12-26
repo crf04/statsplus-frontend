@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowUpRight } from 'lucide-react';
 import { fetchGameLogsData, getRequestErrorMessage } from '../gameLogsApi';
 import ErrorMessage from '../feedback/ErrorMessage';
+import { gameLogsPath } from './gameLogsPath';
 
 const GAMES = 20;
 // Game-log columns are market keys except 3PM, which they spell FG3M, and the
@@ -110,14 +113,20 @@ export default function GameLogBars({ playerName, season, stat, line }) {
   const overs = line === null ? null : games.filter((game) => game.value > line).length;
   return (
     <section className="game-log-bars" aria-label={`Last ${games.length} games, ${stat}`}>
-      <h3>
-        Last {games.length} · {stat}
-        {overs !== null && (
-          <span>
-            {overs}/{games.length} over {formatValue(line)}
-          </span>
-        )}
-      </h3>
+      <div className="bars-head">
+        <h3>
+          Last {games.length} · {stat}
+          {overs !== null && (
+            <span>
+              {overs}/{games.length} over {formatValue(line)}
+            </span>
+          )}
+        </h3>
+        <Link className="player-game-logs" to={gameLogsPath(playerName, stat, season)}>
+          Game logs
+          <ArrowUpRight size={12} strokeWidth={2.4} aria-hidden="true" />
+        </Link>
+      </div>
       <div className="bars-scroll" ref={scroller}>
         <div className="bars-chart" style={{ '--bar-games': games.length }}>
           <div className="bars-plot">

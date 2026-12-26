@@ -3462,7 +3462,7 @@ describe('crf04/statsplus-frontend#555: the C5 game page', () => {
     const defense = tabs.getByRole('tab', { name: 'BOS defense' });
     expect(player).toHaveAttribute('aria-selected', 'true');
     await waitFor(() => expect(player).toHaveFocus());
-    expect(within(dialog).getByRole('tabpanel')).toHaveTextContent('LAL vs BOS');
+    expect(within(dialog).getByRole('tabpanel')).not.toHaveTextContent('LAL vs BOS');
 
     // The Defense tab reads the defense he faces, whichever the switch last showed.
     await userEvent.click(defense);
@@ -3560,6 +3560,13 @@ describe('crf04/statsplus-frontend#555: the C5 game page', () => {
       season_filter: '2025-26',
     });
 
+    // The chart opens his Game Logs on the stat it shows.
+    const logsLink = (region) => within(region).getByRole('link', { name: 'Game logs' });
+    expect(logsLink(bars)).toHaveAttribute(
+      'href',
+      '/?player_name=Bars+Probe&season_filter=2025-26',
+    );
+
     // Another stat reuses the one read; with no line the bars stand alone.
     await userEvent.click(
       within(within(dialog).getByRole('group', { name: 'Selection log stat' })).getByRole(
@@ -3583,6 +3590,10 @@ describe('crf04/statsplus-frontend#555: the C5 game page', () => {
     expect(within(pra).getAllByTitle(/ PRA · /)[0]).toHaveAttribute(
       'title',
       '2026-01-03 PHX · 39 PRA · 34 min',
+    );
+    expect(logsLink(pra)).toHaveAttribute(
+      'href',
+      '/?player_name=Bars+Probe&season_filter=2025-26&line_type=PRA',
     );
     expect(tones(pra, 'PRA')).toEqual([...run('bar-over', 7), ...run('bar-flat', 13)]);
   });

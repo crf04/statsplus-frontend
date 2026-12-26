@@ -5,7 +5,6 @@ import { useAuth } from '../contexts/AuthContext';
 import LoginButton from '../components/Auth/LoginButton';
 import { getRequestErrorMessage, isRequestCancelled } from '../gameLogsApi';
 import { formatAge, useMinuteNow } from '../freshness';
-import { filterSetToSearchParams, withLineType } from '../filterUtils';
 import { getStatusPresentation, getSurfaceFreshnessPresentation } from '../slateStatus';
 import {
   DIET_BASE_WIRE_NAMES,
@@ -32,6 +31,7 @@ import { EvidenceSeasonBar, SeasonRefusal, useEvidenceSeason, withSeason } from 
 import { seasonOfGameId } from '../gameSeason';
 import { formatPrice } from './linePrices';
 import SelectionCard from './SelectionCard';
+import { gameLogsPath } from './gameLogsPath';
 import { quoteFor } from './quote';
 import TeamBadge from './TeamBadge';
 import { team as teamInfo } from './teams';
@@ -189,9 +189,6 @@ const seasonAverageFor = (player, stat) => {
   return Object.hasOwn(player.seasonAverages, stat) ? player.seasonAverages[stat] : null;
 };
 
-// Game-log Line Types are market keys except 3PM, which they spell FG3M.
-const LINE_TYPE_FOR_STAT = { '3PM': 'FG3M' };
-
 // The source behind a quoted line, as its two-letter mark; its name on hover.
 function QuoteMark({ source }) {
   return (
@@ -218,12 +215,7 @@ function QuoteOdds({ quote }) {
 
 function RailRow({ player, stat, historical, injury, selected, onSelect, register, season }) {
   const serializedPlayerId = String(player.id);
-  // Game Logs name the season the Matchup read, since their own default may differ,
-  // and open on the stat this rail shows.
-  const gameLogsPath = `/?${withLineType(
-    filterSetToSearchParams({ player_name: player.name, season_filter: season ?? undefined }),
-    LINE_TYPE_FOR_STAT[stat] ?? stat,
-  )}`;
+  const logsPath = gameLogsPath(player.name, stat, season);
   const injuryBadge = injury && (
     <span className="injury-badge">{injury.status || injury.rawStatus}</span>
   );
@@ -259,7 +251,7 @@ function RailRow({ player, stat, historical, injury, selected, onSelect, registe
             <Link
               aria-label={`${player.name} game logs`}
               className="player-game-logs"
-              to={gameLogsPath}
+              to={logsPath}
             >
               {player.name}
               <ArrowUpRight size={12} strokeWidth={2.4} aria-hidden="true" />
@@ -292,11 +284,7 @@ function RailRow({ player, stat, historical, injury, selected, onSelect, registe
     <article aria-label={`${player.name} player`} className={`${rowClass} rail-row-upcoming`}>
       <div className="rail-row-name">
         <h3>
-          <Link
-            aria-label={`${player.name} game logs`}
-            className="player-game-logs"
-            to={gameLogsPath}
-          >
+          <Link aria-label={`${player.name} game logs`} className="player-game-logs" to={logsPath}>
             {player.name}
           </Link>
         </h3>

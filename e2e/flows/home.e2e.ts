@@ -32,7 +32,7 @@ const tickerColumnsBroken = (browser: Browser) =>
     }),
   );
 
-// The lowest WCAG contrast between a status marker (OUT, D, Q) and the
+// The lowest WCAG contrast between a status marker (O, D, Q) and the
 // background it sits on. Small text needs 4.5:1.
 const lowestMarkerContrast = (browser: Browser) =>
   browser.evaluate(() => {
@@ -82,7 +82,7 @@ signedInTest(
       'aria-label',
       /\. LAL 8 with lines, Dončić Out, Hachimura Doubtful, Smart Questionable\. BOS\.$/,
     );
-    await expect(cell).toContainText('OUT');
+    await expect(cell).toContainText(/O\s*Dončić/);
     await expect(cell).not.toContainText('%');
     expect(await tickerColumnsBroken(browser)).toBe(false);
     expect(await lowestMarkerContrast(browser)).toBeGreaterThanOrEqual(4.5);

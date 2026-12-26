@@ -13,7 +13,7 @@ import { dayName, lastName, matchupsPath, shortSlateDay } from './homeFormat';
  * the game's Matchup.
  */
 const MARKS = {
-  Out: { mark: 'OUT', tone: 'is-out' },
+  Out: { mark: 'O', tone: 'is-out' },
   Doubtful: { mark: 'D', tone: 'is-doubtful' },
   Questionable: { mark: 'Q', tone: 'is-questionable' },
 };

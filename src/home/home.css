@@ -61,8 +61,7 @@
   flex: none;
   flex-direction: column;
   gap: 6px;
-  min-width: 220px;
-  padding: 10px 18px 12px;
+  padding: 10px 12px 12px;
   border-right: 1px solid var(--ct-line);
 }
 
@@ -79,8 +78,9 @@
 /* AWAY @ HOME: each team heads its own column (crf04/statsplus#565). */
 .home-tick-teams {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  column-gap: 12px;
+  grid-template-columns: repeat(3, auto);
+  justify-content: start;
+  column-gap: 8px;
 }
 
 .home-tick-at {
@@ -94,7 +94,7 @@
 .home-tick-head {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   margin-bottom: 4px;
 }
 
@@ -124,7 +124,7 @@
 
 .home-tick-injured li {
   display: grid;
-  grid-template-columns: 2.4em minmax(0, 1fr);
+  grid-template-columns: 8px auto;
   column-gap: 4px;
   color: var(--ct-text-2);
   font-size: 13px;

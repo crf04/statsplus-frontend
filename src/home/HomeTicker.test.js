@@ -70,7 +70,7 @@ test('injured regulars are rows of status marker and name, in order, with no min
 
   const [away] = columns(cellOf('POR at IND'));
   const rows = within(away).getAllByRole('listitem');
-  expect(rows.map((row) => row.textContent)).toEqual(['OUTLillard', 'DWalker Jr.', 'QSharpe']);
+  expect(rows.map((row) => row.textContent)).toEqual(['OLillard', 'DWalker Jr.', 'QSharpe']);
   expect(within(rows[0]).getByText('O')).toHaveAttribute('title', 'Out');
   expect(within(rows[0]).getByText('O')).toHaveClass('is-out');
   expect(within(rows[1]).getByText('D')).toHaveClass('is-doubtful');

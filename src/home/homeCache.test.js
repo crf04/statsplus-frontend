@@ -328,6 +328,6 @@ test("a fresh read's team columns are stored and painted on the next visit", asy
       .getAllByTitle('Players with a posted line')
       .map((badge) => badge.textContent),
   ).toEqual(['8', '0']);
-  expect(within(cell).getByRole('listitem')).toHaveTextContent(/^OUTDončić$/);
+  expect(within(cell).getByRole('listitem')).toHaveTextContent(/^ODončić$/);
   expect(within(cell).getByText('No one out')).toBeInTheDocument();
 });

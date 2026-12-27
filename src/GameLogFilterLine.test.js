@@ -19,9 +19,8 @@ jest.mock('./gameLogsApi', () => ({
   getRequestErrorMessage: jest.fn(() => 'request failed'),
   isRequestCancelled: jest.fn(() => false),
 }));
-jest.mock('./contexts/AuthContext', () => ({
-  useAuth: () => ({ isAuthenticated: true, loading: false }),
-}));
+const mockAuth = { current: { isAuthenticated: true, loading: false } };
+jest.mock('./contexts/AuthContext', () => ({ useAuth: () => mockAuth.current }));
 jest.mock('./savedFilterSetsApi', () => ({
   fetchSavedFilterSets: jest.fn(() => Promise.resolve([])),
   subscribeSavedFilterSets: jest.fn(() => () => {}),
@@ -81,7 +80,9 @@ const PLAYER = '/?player_name=LeBron+James';
 const lebron = decodeGameLogsResponse({
   game_logs: [{ GAME_DATE: '2026-04-01', PTS: 25 }],
   season_averages: [{ PTS: 25 }, { PTS: 24.4 }],
+  player_id: 2544,
   posted_line: {
+    game_id: '0022600031',
     game_date: '2026-10-22',
     matchup: 'LAL @ PHX',
     lines: { PTS: { value: 22.5, provider: 'underdog' } },
@@ -387,4 +388,24 @@ describe('the Line Type in the URL', () => {
     const sent = JSON.stringify([fetchGameLogsData.mock.calls, apiClient.get.mock.calls]);
     expect(sent).not.toContain('line_type');
   });
+});
+
+test.each([
+  ['a signed-in reader', { isAuthenticated: true, loading: false }, 1],
+  ['a signed-out reader', { isAuthenticated: false, loading: false }, 0],
+  ['a waitlisted reader', { isAuthenticated: true, loading: false, waitlist: 'Waitlisted' }, 0],
+])('%s opening an odds table reads its bet links only with an account', async (_, auth, reads) => {
+  mockAuth.current = auth;
+  try {
+    renderAt([PLAYER]);
+    await loaded();
+    openOddsTables();
+    await waitFor(() => expect(screen.getAllByRole('table')).not.toHaveLength(0));
+    const betLinkReads = apiClient.get.mock.calls.filter(([url]) => url === '/api/bet_links');
+    expect(betLinkReads.map(([, { params }]) => params)).toEqual(
+      Array(reads).fill({ game_id: '0022600031', player_id: 2544 }),
+    );
+  } finally {
+    mockAuth.current = { isAuthenticated: true, loading: false };
+  }
 });

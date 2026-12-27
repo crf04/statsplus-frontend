@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import PlayerSelector from './PlayerSelector';
 import { decodeGameLogsResponse } from './gameLogsApi';
 import { lineTypeOptions } from './filterUtils';
+import { apiClient } from './config';
 
 const decodePosted = (postedLine) =>
   decodeGameLogsResponse({ game_logs: [], posted_line: postedLine }).postedLine;
@@ -289,4 +290,182 @@ test('the Line Type select keeps every value, None first and the rest in the sha
   expect([...select.querySelectorAll('option')].map((option) => option.value).sort()).toEqual(
     [...lineTypeOptions].sort(),
   );
+});
+
+describe('links to an exchange’s bet slip', () => {
+  const GAME = '0022600012';
+  const CURRY = 201939;
+  const exchangeRaw = {
+    game_id: GAME,
+    game_date: '2026-10-21',
+    matchup: 'GSW vs LAL',
+    lines: { PTS: { value: 26.5, provider: 'kalshi' } },
+    provider_lines: { kalshi: { PTS: 26.5 }, novig: { PTS: 26.5 }, dabble: { PTS: 27.5 } },
+    line_prices: {
+      kalshi: { PTS: { over: -110, under: -105 } },
+      novig: { PTS: { over: null, under: -115 } },
+      dabble: { PTS: { over: -122, under: -122 } },
+    },
+    book_lines: { PTS: { books: [{ book: 'fanduel', line: 27.5, over: 100, under: -120 }] } },
+  };
+  const exchangeLine = decodePosted(exchangeRaw);
+  const kalshi = {
+    market: 'PTS',
+    source: 'kalshi',
+    line: 26.5,
+    over: 'https://kalshi.com/markets/kxnbapts/curry?side=yes',
+    under: 'https://kalshi.com/markets/kxnbapts/curry?side=no',
+  };
+  const novig = {
+    market: 'PTS',
+    source: 'novig',
+    line: 26.5,
+    over: 'https://novig.onelink.me/abc?o=1',
+    under: 'https://novig.onelink.me/abc?u=1',
+  };
+  const answer = (links, overrides = {}) => ({
+    status: 200,
+    data: {
+      game_id: GAME,
+      player_id: CURRY,
+      expires_at: '2026-10-21T23:00:00Z',
+      links,
+      ...overrides,
+    },
+  });
+  const betLinkCalls = () =>
+    apiClient.get.mock.calls.filter(([url]) => url.endsWith('/api/games/bet_links'));
+  const reopenTables = () => {
+    within(group())
+      .getAllByRole('button', { name: /^Odds at /, expanded: true })
+      .forEach((toggle) => fireEvent.click(toggle));
+    openTables();
+  };
+  const linked = (props) =>
+    renderSelector({ postedLine: exchangeLine, playerId: CURRY, linksAllowed: true, ...props });
+
+  beforeEach(() => {
+    jest.useFakeTimers({ now: new Date('2026-10-21T22:00:00Z') });
+    apiClient.get.mockResolvedValue(answer([kalshi, novig]));
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    apiClient.get.mockReset();
+    apiClient.get.mockImplementation(() => Promise.resolve({ data: [] }));
+  });
+
+  test('a priced side on the matching row links to its slip; nothing is read until a table opens', async () => {
+    linked();
+    expect(betLinkCalls()).toEqual([]);
+    openTables();
+    expect(betLinkCalls().map(([url, { params }]) => [url, params])).toEqual([
+      [expect.stringMatching(/\/api\/games\/bet_links$/), { game_id: GAME, player_id: CURRY }],
+    ]);
+    await within(group()).findAllByRole('link');
+    // Novig prices no Over, so its Over has no link; the 27.5 table has none.
+    expect(
+      within(group())
+        .getAllByRole('link')
+        .map((link) => [link.getAttribute('aria-label'), link.getAttribute('href')]),
+    ).toEqual([
+      ['Open Over 26.5 at Kalshi', kalshi.over],
+      ['Open Under 26.5 at Kalshi', kalshi.under],
+      ['Open Under 26.5 at Novig', novig.under],
+    ]);
+    const link = within(group()).getByRole('link', { name: 'Open Over 26.5 at Kalshi' });
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(
+      within(screen.getByRole('table', { name: 'Odds at 27.5' })).queryAllByRole('link'),
+    ).toEqual([]);
+  });
+
+  test('a link opens the slip without picking its row; the row still picks', async () => {
+    const chosen = [];
+    linked({ onChooseSource: (id) => chosen.push(id) });
+    openTables();
+    fireEvent.click(await within(group()).findByRole('link', { name: 'Open Under 26.5 at Novig' }));
+    expect(chosen).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: /^Novig 26.5/ }));
+    expect(chosen).toEqual(['provider:novig']);
+  });
+
+  test('links leave an open table when they expire, and reopening reads again', async () => {
+    linked();
+    openTables();
+    await within(group()).findAllByRole('link');
+    act(() => jest.advanceTimersByTime(60 * 60 * 1000));
+    expect(within(group()).queryAllByRole('link')).toEqual([]);
+
+    reopenTables();
+    expect(betLinkCalls()).toHaveLength(2);
+  });
+
+  test.each([
+    ['a failed read', () => Promise.reject(new Error('Network Error'))],
+    ['an older backend’s 404', () => Promise.resolve({ status: 404, data: answer([kalshi]).data })],
+    ['a malformed answer', () => Promise.resolve({ status: 200, data: { links: 'none' } })],
+    ['an answer for another player', () => Promise.resolve(answer([kalshi], { player_id: 1 }))],
+    [
+      'links already expired',
+      () => Promise.resolve(answer([kalshi], { expires_at: '2026-10-21T21:00:00Z' })),
+    ],
+  ])('%s leaves the tables as they were, with no error', async (_, read) => {
+    apiClient.get.mockImplementation(read);
+    linked();
+    openTables();
+    const before = tableRows();
+    await act(async () => {});
+    expect(within(group()).queryAllByRole('link')).toEqual([]);
+    expect(tableRows()).toEqual(before);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  test('a link to any other host, or not https, is dropped and the rest kept', async () => {
+    apiClient.get.mockResolvedValue(
+      answer([
+        { ...kalshi, over: 'javascript:alert(1)' },
+        { ...novig, under: 'http://novig.onelink.me/abc?u=1' },
+        { ...novig, line: 27.5, source: 'dabble' },
+        { ...kalshi, line: 26.5, market: 'PTS', source: 'novig' },
+      ]),
+    );
+    linked();
+    openTables();
+    await act(async () => {});
+    expect(within(group()).queryAllByRole('link')).toEqual([]);
+
+    apiClient.get.mockResolvedValue(
+      answer([{ ...kalshi, under: 'https://kalshi.com.evil.example/x' }, novig]),
+    );
+    reopenTables();
+    expect(
+      (await within(group()).findAllByRole('link')).map((link) => link.getAttribute('aria-label')),
+    ).toEqual(['Open Under 26.5 at Novig']);
+  });
+
+  test('a reader without an account never reads links', async () => {
+    linked({ linksAllowed: false });
+    openTables();
+    await act(async () => {});
+    expect(betLinkCalls()).toEqual([]);
+    expect(within(group()).queryAllByRole('link')).toEqual([]);
+  });
+
+  test('a late answer for the previous player is ignored', async () => {
+    let answerFirst;
+    apiClient.get.mockImplementationOnce(() => new Promise((resolve) => (answerFirst = resolve)));
+    const { rerender } = linked();
+    openTables();
+    apiClient.get.mockImplementation(() => new Promise(() => {}));
+    rerender(
+      selectorAt({
+        postedLine: decodePosted({ ...exchangeRaw, game_id: '0022600099' }),
+        playerId: 2544,
+        linksAllowed: true,
+      }),
+    );
+    await act(async () => answerFirst(answer([kalshi])));
+    expect(within(group()).queryAllByRole('link')).toEqual([]);
+  });
 });

@@ -3,7 +3,8 @@ import { Row, Col, Form, FormControl, ListGroup } from 'react-bootstrap';
 import { LINE_TYPE_GROUPS } from './filterUtils';
 import './PlayerSelector.css';
 import { formatNumber } from './numberUtils';
-import { lineSourceId, lineSourcesFor } from './gameLogsApi';
+import { lineSourceId, lineSourcesFor, marketFor } from './gameLogsApi';
+import { useBetLinks } from './betLinks';
 import { bookName } from './matchups/displayConfig';
 import { formatPrice, staleLabel } from './matchups/linePrices';
 import { shortSlateDay } from './home/homeFormat';
@@ -70,11 +71,28 @@ function BestPrice({ line, side, best, lineSource, onChoose }) {
 
 // Every source posting one line, a row each: tapping anywhere on the row picks
 // it, and its name is the button a keyboard reaches.
-function OddsTable({ id, line, sources, best, lineSource, onChoose }) {
+function OddsTable({ id, line, sources, best, lineSource, onChoose, slipFor }) {
   const cell = (source, side) => {
     if (source[side] === null) return <td>—</td>;
     const top = best[side]?.sources.includes(source);
-    return <td className={top ? 'line-odds-best' : undefined}>{formatPrice(source[side])}</td>;
+    const slip = source.kind === 'provider' && slipFor(source.key, source.line)?.[side];
+    return (
+      <td className={top ? 'line-odds-best' : undefined}>
+        {formatPrice(source[side])}
+        {slip && (
+          <a
+            className="line-odds-slip"
+            href={slip}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Open ${SIDE_NAME[side]} ${formatNumber(source.line, 1)} at ${bookName(source.key)}`}
+            onClick={(event) => event.stopPropagation()}
+          >
+            ↗
+          </a>
+        )}
+      </td>
+    );
   };
   return (
     <table id={id} className="line-odds" aria-label={`Odds at ${formatNumber(line, 1)}`}>
@@ -114,7 +132,7 @@ function OddsTable({ id, line, sources, best, lineSource, onChoose }) {
   );
 }
 
-function LineSourcePicker({ posted, sources, lineSource, onChoose, openLines, onToggle }) {
+function LineSourcePicker({ posted, sources, lineSource, onChoose, openLines, onToggle, slipFor }) {
   const game = [posted.matchup, posted.gameDate && shortSlateDay(posted.gameDate)]
     .filter(Boolean)
     .join(' · ');
@@ -160,6 +178,7 @@ function LineSourcePicker({ posted, sources, lineSource, onChoose, openLines, on
                   best={best}
                   lineSource={lineSource}
                   onChoose={onChoose}
+                  slipFor={slipFor}
                 />
               )}
             </div>
@@ -182,6 +201,8 @@ const PlayerSelector = ({
   playerList,
   postedLine,
   playerSearchDisabled = false,
+  playerId = null,
+  linksAllowed = false,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [suggestions, setSuggestions] = useState([]);
@@ -207,6 +228,11 @@ const PlayerSelector = ({
   }, [selectedPlayer]);
 
   const sources = lineSourcesFor(postedLine, lineType);
+  const linkFor = useBetLinks(
+    postedLine?.gameId,
+    playerId,
+    linksAllowed && openLines.length > 0 && sources.length > 0,
+  );
 
   const handleSearchChange = (e) => {
     const value = e.target.value;
@@ -352,6 +378,7 @@ const PlayerSelector = ({
             onChoose={(source) => onChooseSource(lineSourceId(source))}
             openLines={openLines}
             onToggle={toggleLine}
+            slipFor={(source, line) => linkFor(marketFor(lineType), source, line)}
           />
         </Col>
       )}

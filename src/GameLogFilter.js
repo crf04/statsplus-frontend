@@ -977,6 +977,8 @@ const GameLogFilter = ({ notice = null }) => {
                     onChooseSource={line.chooseSource}
                     playerList={playerList}
                     postedLine={postedLine}
+                    playerId={playerId}
+                    linksAllowed={access.account}
                   />
                   <Suspense fallback={null}>
                     <ChartComponent

@@ -11,6 +11,7 @@ import { fetchSeasons } from '../seasonsApi';
 import { legacySeasons, publishedOnlySeasons, unpublishedSeasons } from '../seasonChoicesFixture';
 import { seasonRefusalOr } from '../servingSeason';
 import { fetchGameLogsData } from '../gameLogsApi';
+import { apiClient } from '../config';
 
 // The Matchup settings ride the URL, and a router renders each navigation in a
 // transition. user-event 13 fires its clicks outside act, so a transition
@@ -3510,6 +3511,111 @@ describe('crf04/statsplus-frontend#555: the C5 game page', () => {
 
     await userEvent.click(lead);
     expect(within(dialog).queryByRole('table', { name: 'PTS odds by source' })).toBeNull();
+  });
+
+  describe('links to an exchange’s bet slip', () => {
+    const slips = {
+      market: 'PTS',
+      line: 26.5,
+      over: 'https://novig.onelink.me/lbj?o=1',
+      under: 'https://novig.onelink.me/lbj?u=1',
+    };
+    const exchangeLebron = (closing = false) =>
+      lebronWith({
+        lines: { novig: { PTS: 26.5 }, kalshi: { PTS: 27.5 }, underdog: { PTS: 26.5 } },
+        linePrices: {
+          novig: { PTS: { over: -110, under: -108 } },
+          kalshi: { PTS: { over: -105, under: -115 } },
+          underdog: { PTS: { over: -120, under: 100 } },
+        },
+        bookLines: {
+          PTS: {
+            asOf: '2026-01-15T11:40:00Z',
+            closing,
+            books: [book('draftkings', 26.5, -115, -105)],
+          },
+        },
+      });
+    const betLinkReads = () =>
+      apiClient.get.mock.calls.filter(([url]) => url.endsWith('/api/games/bet_links'));
+    const openOdds = async () => {
+      const dialog = await screen.findByRole('dialog', { name: 'LeBron James' });
+      await userEvent.click(within(dialog).getByRole('button', { name: /sources/ }));
+      return within(dialog).getByRole('table', { name: 'PTS odds by source' });
+    };
+
+    beforeEach(() => {
+      apiClient.get.mockImplementation((url) =>
+        Promise.resolve(
+          url.endsWith('/api/games/bet_links')
+            ? {
+                status: 200,
+                data: {
+                  game_id: 'game-1',
+                  player_id: 2544,
+                  expires_at: '2099-01-01T00:00:00Z',
+                  links: [
+                    { ...slips, source: 'novig' },
+                    // Kalshi posts 27.5 here, so its 26.5 link has no row.
+                    {
+                      ...slips,
+                      source: 'kalshi',
+                      over: 'https://kalshi.com/o',
+                      under: 'https://kalshi.com/u',
+                    },
+                  ],
+                },
+              }
+            : { data: [] },
+        ),
+      );
+    });
+    afterEach(() => apiClient.get.mockImplementation(() => Promise.resolve({ data: [] })));
+
+    test('a price with a link is the link to its side of the slip', async () => {
+      fetchMatchup.mockResolvedValueOnce(fetched(exchangeLebron()));
+      renderMatchup('/matchups/game-1?player=2544');
+      const table = await openOdds();
+      expect(betLinkReads().map(([, { params }]) => params)).toEqual([
+        { game_id: 'game-1', player_id: 2544 },
+      ]);
+      await within(table).findAllByRole('link');
+      expect(
+        within(table)
+          .getAllByRole('link')
+          .map((link) => [link.getAttribute('aria-label'), link.getAttribute('href')]),
+      ).toEqual([
+        ['Open Over 26.5 at Novig', slips.over],
+        ['Open Under 26.5 at Novig', slips.under],
+      ]);
+      const over = within(table).getByRole('link', { name: 'Open Over 26.5 at Novig' });
+      expect(over).toHaveTextContent('-110');
+      expect(over).toHaveAttribute('target', '_blank');
+      expect(over).toHaveAttribute('rel', 'noopener noreferrer');
+      // The table reads as it did without links.
+      expect(
+        within(table)
+          .getAllByRole('row')
+          .map((row) => row.textContent),
+      ).toEqual([
+        'BookLineOverUnder',
+        'Apps',
+        'Underdog26.5-120+100 best under',
+        'Novig26.5-110 best over-108',
+        'Kalshi27.5 (different line)-105-115',
+        'Sportsbooks',
+        'DraftKings26.5-115-105',
+      ]);
+    });
+
+    test('closing prices read no links', async () => {
+      fetchMatchup.mockResolvedValueOnce(fetched(exchangeLebron(true)));
+      renderMatchup('/matchups/game-1?player=2544');
+      const table = await openOdds();
+      await act(async () => {});
+      expect(betLinkReads()).toEqual([]);
+      expect(within(table).queryAllByRole('link')).toEqual([]);
+    });
   });
 
   test('the last 20 games stand as bars against tonight’s line', async () => {

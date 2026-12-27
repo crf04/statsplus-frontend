@@ -32,9 +32,16 @@ const PAGE_PREVIEWS = {
       "Have Claude read tonight's NBA injury report with CourtAI: who gains, checked against tonight's lines, in a short graded brief.",
   },
   '/connect': {
-    title: 'Connect CourtAI to Claude, ChatGPT or your agent | CourtAI',
+    title: 'NBA Stats MCP Server for Claude, ChatGPT and AI Agents | CourtAI',
     description:
-      'Add the CourtAI MCP server, https://mcp.courtai.app/mcp, and sign in with Google. No API key, and no account needed first.',
+      'Connect CourtAI, a hosted NBA stats MCP server: https://mcp.courtai.app/mcp. Player stats, game logs, matchups, prop lines, injuries and minutes. Sign in with Google; no API key.',
+    // Real answers from finished seasons, so they stay true.
+    notes: [
+      'How often did Cade Cunningham top 9.5 assists at home in 2025-26? In 19 of 29 home games.',
+      'How did Jamal Murray do with Nikola Jokić off the floor in 2025-26? 25.8 points and 8.5 assists per 36 minutes, over 946 minutes.',
+      'What did Jalen Brunson average in 2024-25? 26.0 points, 7.3 assists and 2.9 rebounds in 65 games.',
+      'Game logs start with the 2025-26 season. 2023-24 and 2024-25 have season averages only, and nothing earlier is covered.',
+    ],
   },
   '/targets': {
     title: 'NBA Defense Targets | CourtAI',

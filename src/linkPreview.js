@@ -98,14 +98,14 @@ const replaceTag = (html, attribute, name, replacement) =>
  * Name the page in the block index.html keeps for readers that run no
  * JavaScript, such as AI agents and some search crawlers.
  */
-export const applyPageText = (html, { title, description, links = [] }) => {
+export const applyPageText = (html, { title, description, notes = [], links = [] }) => {
   const items = links.map(
     ({ href, text }) => `<li><a href="${escapeHtml(href)}">${escapeHtml(text)}</a></li>`,
   );
   return html.replace('<h1>CourtAI</h1>', () =>
     [
       `<h1>${escapeHtml(title)}</h1>`,
-      `<p>${escapeHtml(description)}</p>`,
+      ...[description, ...notes].map((text) => `<p>${escapeHtml(text)}</p>`),
       items.length > 0 ? `<ul>${items.join('')}</ul>` : '',
     ].join(''),
   );

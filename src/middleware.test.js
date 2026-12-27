@@ -63,15 +63,18 @@ test('a fetch of the Connect page names the MCP server without running the app',
   const html = await (await middleware(request('connect'))).text();
 
   expect(html).toContain(
-    '<title>Connect CourtAI to Claude, ChatGPT or your agent | CourtAI</title>',
+    '<title>NBA Stats MCP Server for Claude, ChatGPT and AI Agents | CourtAI</title>',
   );
   expect(html).toMatch(
-    /property="og:description"\s+content="Add the CourtAI MCP server, https:\/\/mcp\.courtai\.app\/mcp, and sign in with Google\. No API key, and no account needed first\."/,
+    /property="og:description"\s+content="Connect CourtAI, a hosted NBA stats MCP server: https:\/\/mcp\.courtai\.app\/mcp\./,
   );
   expect(html).toContain(
     'claude mcp add --transport http --scope user courtai https://mcp.courtai.app/mcp',
   );
   expect(html).toContain('Then the user types <code>/mcp</code> in Claude Code');
+  const text = new JSDOM(html).window.document.querySelector('.no-js').textContent;
+  expect(text).toContain('top 9.5 assists at home in 2025-26? In 19 of 29 home games.');
+  expect(text).toContain('Game logs start with the 2025-26 season.');
 });
 
 test('describes the injury brief skill page for link unfurlers', async () => {
@@ -420,7 +423,6 @@ test('the sitemap lists only public pages, on the host that serves them, and rob
   expect([...sitemap.querySelectorAll('urlset > url > loc')].map((l) => l.textContent)).toEqual([
     'https://www.courtai.app/',
     'https://www.courtai.app/connect',
-    'https://www.courtai.app/nba-stats-mcp',
     'https://www.courtai.app/matchups',
     'https://www.courtai.app/research',
     'https://www.courtai.app/targets',
@@ -430,18 +432,4 @@ test('the sitemap lists only public pages, on the host that serves them, and rob
     'https://www.courtai.app/terms',
   ]);
   expect(read('robots.txt')).toContain('Sitemap: https://www.courtai.app/sitemap.xml');
-});
-
-test('the NBA stats MCP page gives the same setup commands as llms.txt', () => {
-  const read = (name) => fs.readFileSync(path.resolve(process.cwd(), 'public', name), 'utf8');
-  const page = new JSDOM(read('nba-stats-mcp/index.html')).window.document;
-  const commands = [...page.querySelectorAll('pre')].map((pre) => pre.textContent.trim());
-
-  expect(page.querySelector('h1').textContent).toBe('NBA stats MCP server');
-  expect(commands).toEqual([
-    'https://mcp.courtai.app/mcp',
-    'claude mcp add --transport http --scope user courtai https://mcp.courtai.app/mcp',
-    'codex mcp add courtai --url https://mcp.courtai.app/mcp',
-  ]);
-  for (const command of commands) expect(read('llms.txt')).toContain(command);
 });

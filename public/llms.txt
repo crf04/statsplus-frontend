@@ -38,6 +38,7 @@ Call `get_slate` for the current NBA slate, or ask: "Use CourtAI to show Cade Cu
 ## Pages
 
 - [Connect](https://courtai.app/connect): setup steps and examples
+- [NBA stats MCP server](https://courtai.app/nba-stats-mcp): what it answers, what it does not, and other servers
 - [Matchups](https://courtai.app/matchups): each date's games and matchup scores
 - [Research](https://courtai.app/research): published reports
 - [Privacy](https://courtai.app/privacy)

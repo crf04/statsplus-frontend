@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NBA Stats MCP Server for Claude, ChatGPT and AI Agents | CourtAI</title>
+    <meta
+      name="description"
+      content="CourtAI is a hosted NBA stats MCP server: player stats, game logs, matchups, prop lines, injuries and minutes in Claude, ChatGPT and other AI agents. No API key or install."
+    />
+    <link rel="canonical" href="https://www.courtai.app/nba-stats-mcp" />
+    <link rel="alternate" type="text/plain" title="Instructions for AI agents" href="/llms.txt" />
+    <link rel="icon" href="/favicon.ico" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="CourtAI" />
+    <meta property="og:title" content="NBA Stats MCP Server | CourtAI" />
+    <meta
+      property="og:description"
+      content="Ask Claude, ChatGPT or your own agent about NBA stats, game logs, matchups and injuries."
+    />
+    <meta property="og:image" content="https://courtai.app/logo512.png" />
+    <meta name="twitter:card" content="summary" />
+    <!-- The visitor's theme before anything paints: the rule of src/theme/themeStore.js. -->
+    <script>
+      (function () {
+        var preference = null;
+        try {
+          preference = localStorage.getItem('courtai:theme');
+        } catch (error) {}
+        var light =
+          preference === 'light' ||
+          (preference !== 'dark' && matchMedia('(prefers-color-scheme: light)').matches);
+        document.documentElement.setAttribute('data-theme', light ? 'light' : 'dark');
+      })();
+    </script>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0d0b07;
+        --surface: #16130d;
+        --text: #efe9dc;
+        --dim: #a9a18d;
+        --line: rgba(255, 255, 255, 0.14);
+        --link: #e8a33d;
+      }
+      [data-theme='light'] {
+        color-scheme: light;
+        --bg: #f3f4f6;
+        --surface: #ffffff;
+        --text: #15181d;
+        --dim: #555b66;
+        --line: rgba(21, 24, 29, 0.16);
+        --link: #8a5a0b;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          16px/1.6 Barlow,
+          system-ui,
+          sans-serif;
+      }
+      header,
+      main,
+      footer {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 20px 16px;
+      }
+      h1,
+      h2,
+      .brand {
+        font-family: 'Barlow Condensed', system-ui, sans-serif;
+        line-height: 1.15;
+      }
+      h1 {
+        margin: 12px 0;
+        font-size: 40px;
+      }
+      h2 {
+        margin: 40px 0 10px;
+        font-size: 26px;
+      }
+      a {
+        color: var(--link);
+      }
+      .brand {
+        color: var(--text);
+        font-size: 22px;
+        font-weight: 700;
+        text-decoration: none;
+      }
+      pre,
+      .answer {
+        margin: 8px 0 16px;
+        padding: 12px 14px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--surface);
+      }
+      pre {
+        overflow-x: auto;
+        font-size: 14px;
+      }
+      .answer p {
+        margin: 0;
+      }
+      .answer p + p {
+        margin-top: 6px;
+      }
+      .dim,
+      footer {
+        color: var(--dim);
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 15px;
+      }
+      th,
+      td {
+        padding: 10px 12px 10px 0;
+        border-bottom: 1px solid var(--line);
+        text-align: left;
+        vertical-align: top;
+      }
+    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@400;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <header><a class="brand" href="/">CourtAI</a></header>
+    <main>
+      <h1>NBA stats MCP server</h1>
+      <p>
+        CourtAI gives Claude, ChatGPT and other AI agents NBA player stats, game logs, matchups,
+        posted prop lines, injuries, rotations and minutes. It is hosted, so there is nothing to
+        install and no API key. You sign in with Google.
+      </p>
+
+      <h2>Connect it</h2>
+      <p>The server URL is:</p>
+      <pre><code>https://mcp.courtai.app/mcp</code></pre>
+      <p>Claude Code (then type <code>/mcp</code> and choose courtai to sign in):</p>
+      <pre><code>claude mcp add --transport http --scope user courtai https://mcp.courtai.app/mcp</code></pre>
+      <p>Codex:</p>
+      <pre><code>codex mcp add courtai --url https://mcp.courtai.app/mcp</code></pre>
+      <p>
+        For the Claude, ChatGPT and Gemini apps, follow the <a href="/connect">setup steps</a>. An
+        AI agent can follow <a href="/llms.txt">llms.txt</a>.
+      </p>
+
+      <h2>What you can ask</h2>
+      <div class="answer">
+        <p><strong>How often did Cade Cunningham top 9.5 assists at home in 2025-26?</strong></p>
+        <p>In 19 of 29 home games. He averaged 10.2 assists in them.</p>
+      </div>
+      <div class="answer">
+        <p>
+          <strong>How did Jamal Murray do with Nikola Jokić off the floor in 2025-26?</strong>
+        </p>
+        <p>
+          25.8 points and 8.5 assists per 36 minutes, over 946 minutes. Across his full season it
+          was 25.9 and 7.3.
+        </p>
+      </div>
+      <div class="answer">
+        <p><strong>What did Jalen Brunson average in 2024-25?</strong></p>
+        <p>26.0 points, 7.3 assists and 2.9 rebounds in 65 games.</p>
+      </div>
+      <p>
+        It also answers which defenses allow the most of a stat, who is on tonight's injury report,
+        how a team's minutes change when a player sits, and what lines are posted.
+      </p>
+
+      <h2>Which NBA MCP server should you use?</h2>
+      <p>It depends on the question. These are from each project's own documentation.</p>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Server</th>
+              <th scope="col">Good for</th>
+              <th scope="col">Setup</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">CourtAI</th>
+              <td>Matchups, filtered game logs, on/off splits, prop lines, injuries, minutes</td>
+              <td>Hosted, Google sign-in</td>
+            </tr>
+            <tr>
+              <th scope="row">
+                <a href="https://github.com/labeveryday/nba_mcp_server">nba-stats-mcp</a>
+              </th>
+              <td>Live scores and general NBA stats, open source</td>
+              <td>Runs on your computer</td>
+            </tr>
+            <tr>
+              <th scope="row">
+                <a href="https://github.com/ziyadmir/nba-player-stats-mcp">nba-player-stats-mcp</a>
+              </th>
+              <td>Career stats, awards and history from Basketball Reference, open source</td>
+              <td>Runs on your computer</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>What CourtAI does not cover</h2>
+      <p>
+        Game logs start with the 2025-26 season. For 2023-24 and 2024-25 it has season averages
+        only, and nothing earlier. For career or all-time questions, use a history server.
+      </p>
+    </main>
+    <footer>
+      <a href="/connect">Connect</a> · <a href="/matchups">Matchups</a> ·
+      <a href="/research">Research</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a>
+      <p>Checked December 27, 2026.</p>
+    </footer>
+  </body>
+</html>

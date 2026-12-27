@@ -80,8 +80,7 @@
   padding: 10px 12px 12px;
 }
 
-.home-tick:hover,
-.home-tick-more:hover {
+.home-tick-cell:hover {
   background: var(--ct-gold-soft);
 }
 

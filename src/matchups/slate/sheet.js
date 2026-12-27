@@ -31,6 +31,8 @@ const WINDOW = 'season';
 export const rowMeasure = (row) => (row.key.includes(':') ? row.key.split(':')[1] : null);
 // Turnovers are forced, not allowed, so they are no funnel.
 const isForced = (row) => rowMeasure(row) === 'TOV' || row.key === 'OPP_TOV';
+// Assists by location are left off the funnels; the game page's sheet still shows them.
+const FUNNEL_BASES = SHEET_BASES.filter((base) => base !== 'assistLocations');
 // Catch-and-shoot 2s and under-10-ft 3s are too rare to read.
 export const isRareShotType = (row) => /^(Catch and Shoot:FG2|Less Than 10 ft:FG3)/.test(row.key);
 
@@ -38,7 +40,6 @@ const measureWord = (base, row) => {
   const measure = rowMeasure(row);
   if (base === 'playTypes') return { PTS: 'pts' }[measure];
   if (base === 'shotTypes' || base === 'shotZones') return /M$/.test(measure) ? 'makes' : 'att';
-  if (base === 'assistLocations') return 'assists';
   return null;
 };
 
@@ -52,7 +53,7 @@ const lineName = (base, row) => {
 };
 
 const sheetRows = (team) =>
-  SHEET_BASES.filter((base) => team.defenseSheet[base]).flatMap((base) =>
+  FUNNEL_BASES.filter((base) => team.defenseSheet[base]).flatMap((base) =>
     team.defenseSheet[base]
       .filter(
         (row) =>

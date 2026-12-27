@@ -142,6 +142,8 @@ signedInTest(
           injured('Shai Gilgeous-Alexander', 'Doubtful'),
           injured('Nickeil Alexander-Walker', 'Questionable'),
           injured('Kentavious Caldwell-Pope', 'Out'),
+          injured('Dorian Finney-Smith', 'Out'),
+          injured('Luka Dončić', 'Out'),
         ],
       },
       home_team: {
@@ -165,6 +167,14 @@ signedInTest(
     expect(await tickerColumnsBroken(browser)).toBe(false);
     expect(await overflowsHorizontally(browser)).toBe(false);
     await app.screenshot('home-ticker-long-names');
+
+    // Past four players the rest wait behind the button, which stays on the page.
+    await expect(cell).not.toContainText('Finney-Smith');
+    await screen.getByRole('button', 'All injured players, LAL at BOS').click();
+    await expect(cell).toContainText('Finney-Smith');
+    await expect(cell).toContainText('Dončić');
+    expect(await tickerColumnsBroken(browser)).toBe(false);
+    await app.screenshot('home-ticker-expanded');
   },
 );
 

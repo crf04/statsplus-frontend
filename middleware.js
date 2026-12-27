@@ -13,6 +13,7 @@ export const config = {
     '/',
     '/matchups',
     '/matchups/:gameId',
+    '/connect',
     '/skills/injury-brief',
     '/reports/:id',
     '/research',
@@ -26,6 +27,12 @@ export const SKILL_PREVIEW = {
     "Have Claude read tonight's NBA injury report with CourtAI: who gains, checked against tonight's lines, in a short graded brief.",
 };
 
+export const CONNECT_PREVIEW = {
+  title: 'Connect CourtAI to Claude, ChatGPT or your agent | CourtAI',
+  description:
+    'Add the CourtAI MCP server, https://mcp.courtai.app/mcp, and sign in with Google. No API key, and no account needed first.',
+};
+
 export const describeLink = async (request, now) => {
   const url = new URL(request.url);
   const today = getTodaySlateDate(now);
@@ -35,9 +42,11 @@ export const describeLink = async (request, now) => {
       ? await researchPreviewFor(url.pathname, url.origin)
       : url.pathname === '/skills/injury-brief'
         ? SKILL_PREVIEW
-        : url.pathname.startsWith('/matchups')
-          ? matchupPreviewFor(url.pathname, url.searchParams, { today })
-          : linkPreviewFor(url.searchParams, { lineDate: today });
+        : url.pathname === '/connect'
+          ? CONNECT_PREVIEW
+          : url.pathname.startsWith('/matchups')
+            ? matchupPreviewFor(url.pathname, url.searchParams, { today })
+            : linkPreviewFor(url.searchParams, { lineDate: today });
   if (preview === null) return undefined;
 
   const response = await fetch(new URL('/index.html', url.origin), {

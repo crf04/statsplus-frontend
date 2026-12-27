@@ -39,18 +39,34 @@ test('serves the rewritten head unencoded when the document came compressed', as
   expect(await response.text()).toContain('<title>LeBron James Game Logs | CourtAI</title>');
 });
 
-test('runs only for the Workspace, Slate, Matchup and injury brief skill routes', () => {
+test('runs only for the Workspace, Slate, Matchup, Connect and injury brief skill routes', () => {
   expect(config).toEqual({
     matcher: [
       '/',
       '/matchups',
       '/matchups/:gameId',
+      '/connect',
       '/skills/injury-brief',
       '/reports/:id',
       '/research',
       '/research/:author',
     ],
   });
+});
+
+test('a fetch of the Connect page names the MCP server without running the app', async () => {
+  const html = await (await middleware(request('connect'))).text();
+
+  expect(html).toContain(
+    '<title>Connect CourtAI to Claude, ChatGPT or your agent | CourtAI</title>',
+  );
+  expect(html).toMatch(
+    /property="og:description"\s+content="Add the CourtAI MCP server, https:\/\/mcp\.courtai\.app\/mcp, and sign in with Google\. No API key, and no account needed first\."/,
+  );
+  expect(html).toContain(
+    'claude mcp add --transport http --scope user courtai https://mcp.courtai.app/mcp',
+  );
+  expect(html).toContain('Then the user types <code>/mcp</code> in Claude Code');
 });
 
 test('describes the injury brief skill page for link unfurlers', async () => {

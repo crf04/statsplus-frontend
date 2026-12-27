@@ -420,6 +420,7 @@ test('the sitemap lists only public pages, on the host that serves them, and rob
   expect([...sitemap.querySelectorAll('urlset > url > loc')].map((l) => l.textContent)).toEqual([
     'https://www.courtai.app/',
     'https://www.courtai.app/connect',
+    'https://www.courtai.app/nba-stats-mcp',
     'https://www.courtai.app/matchups',
     'https://www.courtai.app/research',
     'https://www.courtai.app/targets',
@@ -429,4 +430,18 @@ test('the sitemap lists only public pages, on the host that serves them, and rob
     'https://www.courtai.app/terms',
   ]);
   expect(read('robots.txt')).toContain('Sitemap: https://www.courtai.app/sitemap.xml');
+});
+
+test('the NBA stats MCP page gives the same setup commands as llms.txt', () => {
+  const read = (name) => fs.readFileSync(path.resolve(process.cwd(), 'public', name), 'utf8');
+  const page = new JSDOM(read('nba-stats-mcp/index.html')).window.document;
+  const commands = [...page.querySelectorAll('pre')].map((pre) => pre.textContent.trim());
+
+  expect(page.querySelector('h1').textContent).toBe('NBA stats MCP server');
+  expect(commands).toEqual([
+    'https://mcp.courtai.app/mcp',
+    'claude mcp add --transport http --scope user courtai https://mcp.courtai.app/mcp',
+    'codex mcp add courtai --url https://mcp.courtai.app/mcp',
+  ]);
+  for (const command of commands) expect(read('llms.txt')).toContain(command);
 });

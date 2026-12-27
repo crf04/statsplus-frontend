@@ -8,6 +8,8 @@ const SiteFooter = () => (
     <nav aria-label="Legal">
       <Link to="/privacy">Privacy</Link>
       <Link to="/terms">Terms</Link>
+      {/* A static page in public/, outside the router. */}
+      <a href="/nba-stats-mcp">NBA stats MCP</a>
       <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
     </nav>
   </footer>

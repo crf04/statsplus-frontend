@@ -178,7 +178,6 @@ test.each([
   ).toEqual([
     ['Privacy', '/privacy'],
     ['Terms', '/terms'],
-    ['NBA stats MCP', '/nba-stats-mcp'],
     ['support@courtai.app', 'mailto:support@courtai.app'],
   ]);
   await waitFor(() =>

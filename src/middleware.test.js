@@ -48,6 +48,7 @@ test('runs only for the Workspace, Slate, Matchup, Research and named static rou
       '/matchups/:gameId',
       '/connect',
       '/targets',
+      '/help',
       '/privacy',
       '/terms',
       '/skills/injury-brief',
@@ -107,6 +108,9 @@ test('falls back to the static document when it cannot be fetched', async () => 
   fetch.mockResolvedValueOnce(new Response('', { status: 503 }));
 
   expect(await middleware(request('?player_name=LeBron+James'))).toBeUndefined();
+
+  fetch.mockRejectedValueOnce(new TypeError('network'));
+  expect(await middleware(request('targets'))).toBeUndefined();
 });
 
 // 23:30 in New York on Oct 21 is already Oct 22 in UTC; the posted-line day is ET.
@@ -377,6 +381,8 @@ test('links every listed report for a reader without JavaScript, as plain text',
       { ...listed('report001', '2026-10-20T10:00:00Z'), title: 'Kings <b>threes</b> & "drop"' },
       listed('report002', '2026-10-27T10:00:00Z'),
       { ...listed('x', '2026-10-27T10:00:00Z'), id: '../connect' },
+      { ...listed('x', '2026-10-27T10:00:00Z'), id: undefined },
+      null,
     ]),
   );
   const page = await plainText('research');
@@ -391,25 +397,33 @@ test('links every listed report for a reader without JavaScript, as plain text',
 });
 
 test.each([
-  ['targets', 'NBA Defense Targets | CourtAI'],
-  ['privacy', 'Privacy Policy | CourtAI'],
-  ['terms', 'Terms of Service | CourtAI'],
-])('names /%s in its title and its text without JavaScript', async (path, title) => {
+  ['targets', 'NBA Defense Targets | CourtAI', 'NBA defenses you want to target'],
+  ['help', 'Search Reference | CourtAI', 'What you can ask in the CourtAI search'],
+  ['privacy', 'Privacy Policy | CourtAI', 'What CourtAI collects'],
+  ['terms', 'Terms of Service | CourtAI', 'The terms for using CourtAI'],
+])('names /%s in its title and its text without JavaScript', async (path, title, description) => {
   const html = await (await middleware(request(path))).text();
 
   expect(html).toContain(`<title>${title}</title>`);
-  expect((await plainText(path)).querySelector('h1').textContent).toBe(title);
+  expect(
+    new JSDOM(html).window.document.querySelector('meta[name="description"]').content,
+  ).toContain(description);
+  const page = await plainText(path);
+  expect(page.querySelector('h1').textContent).toBe(title);
+  expect(page.textContent).toContain(description);
 });
 
 test('the sitemap lists only public pages, on the host that serves them, and robots.txt names it', () => {
   const read = (name) => fs.readFileSync(path.resolve(process.cwd(), 'public', name), 'utf8');
 
-  expect(read('sitemap.xml').match(/(?<=<loc>)[^<]+/g)).toEqual([
+  const sitemap = new JSDOM(read('sitemap.xml'), { contentType: 'text/xml' }).window.document;
+  expect([...sitemap.querySelectorAll('urlset > url > loc')].map((l) => l.textContent)).toEqual([
     'https://www.courtai.app/',
     'https://www.courtai.app/connect',
     'https://www.courtai.app/matchups',
     'https://www.courtai.app/research',
     'https://www.courtai.app/targets',
+    'https://www.courtai.app/help',
     'https://www.courtai.app/skills/injury-brief',
     'https://www.courtai.app/privacy',
     'https://www.courtai.app/terms',

@@ -15,6 +15,7 @@ export const config = {
     '/matchups/:gameId',
     '/connect',
     '/targets',
+    '/help',
     '/privacy',
     '/terms',
     '/skills/injury-brief',
@@ -40,6 +41,10 @@ const PAGE_PREVIEWS = {
     description:
       'Save the NBA defenses you want to target, backtest the idea on past games and see which players fit.',
   },
+  '/help': {
+    title: 'Search Reference | CourtAI',
+    description: 'What you can ask in the CourtAI search, with example NBA game log questions.',
+  },
   '/privacy': {
     title: 'Privacy Policy | CourtAI',
     description: 'What CourtAI collects, how it is used and how to have it deleted.',
@@ -63,15 +68,21 @@ export const describeLink = async (request, now) => {
           : linkPreviewFor(url.searchParams, { lineDate: today })));
   if (preview === null) return undefined;
 
-  const response = await fetch(new URL('/index.html', url.origin), {
-    headers: { cookie: request.headers.get('cookie') ?? '' },
-  });
-  if (!response.ok) return undefined;
-
-  const html = applyLinkPreview(applyPageText(await response.text(), preview), {
-    ...preview,
-    image: preview.image && new URL(preview.image, url.origin).href,
-  });
+  let response;
+  let html;
+  try {
+    response = await fetch(new URL('/index.html', url.origin), {
+      headers: { cookie: request.headers.get('cookie') ?? '' },
+    });
+    if (!response.ok) return undefined;
+    html = applyLinkPreview(applyPageText(await response.text(), preview), {
+      ...preview,
+      image: preview.image && new URL(preview.image, url.origin).href,
+    });
+  } catch {
+    // Vercel then serves the static document itself.
+    return undefined;
+  }
   const headers = new Headers(response.headers);
   // The body is the decoded text, so the fetched encoding and length no longer
   // describe it; a browser told `br` fails to decode it (staging serves `br`).

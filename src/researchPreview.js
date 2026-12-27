@@ -32,7 +32,12 @@ export const researchPreviewFor = async (pathname, origin) => {
     const image = newestPreview(reports);
     if (!image) return null;
     const links = reports
-      .filter((entry) => reportIdFrom(`/reports/${entry?.id}`) && typeof entry.title === 'string')
+      .filter(
+        (entry) =>
+          typeof entry?.id === 'string' &&
+          typeof entry.title === 'string' &&
+          reportIdFrom(`/reports/${entry.id}`),
+      )
       .map((entry) => ({ href: `/reports/${entry.id}`, text: entry.title }));
     return author
       ? {

@@ -24,6 +24,13 @@
           .setAttribute('content', light ? '#f3f4f6' : '#0d0b07');
       })();
     </script>
+    <style>
+      /* The script above sets data-theme, so only a page without JavaScript shows this. */
+      [data-theme] .no-js {
+        display: none;
+      }
+    </style>
+    <link rel="alternate" type="text/plain" title="Instructions for AI agents" href="/llms.txt" />
     <title>CourtAI | NBA Game Log Analytics</title>
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="CourtAI" />
@@ -47,7 +54,33 @@
     />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- For readers that run no JavaScript, such as AI agents. React replaces it. -->
+      <div class="no-js">
+        <h1>CourtAI</h1>
+        <p>
+          NBA matchups, player game logs, posted lines, injuries and minutes. The site needs
+          JavaScript; an AI agent can use the MCP server instead.
+        </p>
+        <h2>Connect an AI agent</h2>
+        <p>
+          MCP server URL: <code>https://mcp.courtai.app/mcp</code> (streamable HTTP, OAuth, no API
+          key). The user signs in with Google in their browser, which creates a CourtAI account if
+          they have none.
+        </p>
+        <p>
+          Claude Code:
+          <code
+            >claude mcp add --transport http --scope user courtai https://mcp.courtai.app/mcp</code
+          >
+        </p>
+        <p>Codex: <code>codex mcp add courtai --url https://mcp.courtai.app/mcp</code></p>
+        <p>
+          Full instructions: <a href="/llms.txt">https://courtai.app/llms.txt</a>. Setup page:
+          <a href="/connect">https://courtai.app/connect</a>.
+        </p>
+      </div>
+    </div>
     <script type="module" src="/src/index.js"></script>
   </body>
 </html>

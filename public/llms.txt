@@ -1,0 +1,44 @@
+# CourtAI
+
+> CourtAI is an NBA research site: matchups, player game logs, posted lines, injuries, rotations and minutes. Its MCP server gives an AI assistant the same data.
+
+## Connect the MCP server
+
+- URL: https://mcp.courtai.app/mcp
+- Transport: streamable HTTP
+- Sign-in: OAuth with dynamic client registration. There is no API key or client ID to enter.
+- Account: none needed first. Signing in with Google creates a CourtAI account. Someone who already uses CourtAI should pick the same Google account.
+
+If you are an agent, add the server yourself, then ask your user to finish the Google sign-in in their browser. You cannot do that step for them. The tools may load only after your user restarts the session.
+
+### Claude Code
+
+    claude mcp add --transport http --scope user courtai https://mcp.courtai.app/mcp
+
+Then ask your user to sign in: type `/mcp` in Claude Code and choose courtai, or run `claude mcp login courtai` in their own terminal. The login command fails when an agent runs it, because it needs an interactive terminal.
+
+### Codex
+
+    codex mcp add courtai --url https://mcp.courtai.app/mcp
+
+This prints a sign-in link, opens it in the browser and waits until your user signs in, so run it in the background or with a long timeout. To sign in again later: `codex mcp login courtai`.
+
+### Other agents with an mcp.json file
+
+    {"mcpServers": {"courtai": {"type": "http", "url": "https://mcp.courtai.app/mcp"}}}
+
+### Claude, ChatGPT and Gemini apps
+
+The user adds the URL as a custom connector. Steps: https://courtai.app/connect
+
+## Check that it works
+
+Call `get_slate` for the current NBA slate, or ask: "Use CourtAI to show Cade Cunningham's assists matchup against Charlotte."
+
+## Pages
+
+- [Connect](https://courtai.app/connect): setup steps and examples
+- [Matchups](https://courtai.app/matchups): each date's games and matchup scores
+- [Research](https://courtai.app/research): published reports
+- [Privacy](https://courtai.app/privacy)
+- [Terms](https://courtai.app/terms)

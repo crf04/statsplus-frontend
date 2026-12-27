@@ -63,7 +63,7 @@ const sheetRow = (sliceKey, measure, percent, sigma, rank) => ({
 });
 
 // LAL's defense gives up five play types by at least 1σ, one of them by 2σ;
-// BOS's gives up one, by less than 2σ. Possessions and turnovers are never funnels.
+// BOS's gives up one, by less than 2σ. Possessions, turnovers and assists are never funnels.
 const lalSheet = {
   playTypes: [
     sheetRow('Transition', 'PTS', 18.4, 2.3, 29),
@@ -75,6 +75,8 @@ const lalSheet = {
     sheetRow('PRRollMan', 'POSS', 30, 3, 30),
     sheetRow('PRBallHandler', 'TOV', 30, 3, 30),
   ],
+  assistLocations: [sheetRow('Corner3Assists', 'Corner3Assists', 30, 3, 30)],
+  traditional: [{ ...sheetRow('OPP_AST', null, 25, 2.5, 30), key: 'OPP_AST' }],
 };
 const bosSheet = { shotZones: [sheetRow('Corner 3', 'FG3A', 11, 1.3, 26)] };
 
@@ -221,7 +223,7 @@ test('each defense lists its funnels at ≥1σ, largest first, four until Show a
 
   const lal = within(await screen.findByRole('region', { name: 'What LAL allows' }));
   expect(lal.getByText('5 at ≥1σ')).toBeVisible();
-  // Possessions, turnovers and rows under 1σ never count.
+  // Possessions, turnovers, assists and rows under 1σ never count.
   expect(lal.getAllByRole('link').map((link) => link.getAttribute('aria-label'))).toEqual([
     'LAL allows Transition pts 18% above league, rank 29 of 30',
     'LAL allows Isolation pts 12% above league, rank 27 of 30',

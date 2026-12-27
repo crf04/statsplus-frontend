@@ -407,6 +407,14 @@ describe('links to an exchange’s bet slip', () => {
     ['a malformed answer', () => Promise.resolve({ status: 200, data: { links: 'none' } })],
     ['an answer for another player', () => Promise.resolve(answer([kalshi], { player_id: 1 }))],
     [
+      'an answer for another game',
+      () => Promise.resolve(answer([kalshi], { game_id: '0022600099' })),
+    ],
+    [
+      'a link for another market at the same line',
+      () => Promise.resolve(answer([{ ...kalshi, market: 'PRA' }])),
+    ],
+    [
       'links already expired',
       () => Promise.resolve(answer([kalshi], { expires_at: '2026-10-21T21:00:00Z' })),
     ],
@@ -449,6 +457,15 @@ describe('links to an exchange’s bet slip', () => {
     openTables();
     await act(async () => {});
     expect(betLinkCalls()).toEqual([]);
+    expect(within(group()).queryAllByRole('link')).toEqual([]);
+  });
+
+  test('links already shown leave when the player changes', async () => {
+    const { rerender } = linked();
+    openTables();
+    await within(group()).findAllByRole('link');
+    apiClient.get.mockImplementation(() => new Promise(() => {}));
+    rerender(selectorAt({ postedLine: exchangeLine, playerId: 2544, linksAllowed: true }));
     expect(within(group()).queryAllByRole('link')).toEqual([]);
   });
 

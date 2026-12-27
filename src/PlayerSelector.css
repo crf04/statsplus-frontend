@@ -182,7 +182,8 @@
 
 .line-best:focus-visible,
 .line-sources-toggle:focus-visible,
-.line-source:focus-visible {
+.line-source:focus-visible,
+.line-odds-slip:focus-visible {
   outline: 2px solid var(--ct-gold);
   outline-offset: -2px;
 }
@@ -269,6 +270,21 @@
 .line-odds-best {
   color: var(--ct-hit);
   font-weight: 700;
+}
+
+/* Sits in the cell's right padding, so prices stay aligned, with a tap
+   target that adds no height to the row. */
+.line-odds-slip {
+  display: inline-block;
+  margin: -8px -16px -8px 0;
+  padding: 8px 6px 8px 2px;
+  color: var(--ct-dim);
+  font-weight: 400;
+  text-decoration: none;
+}
+
+.line-odds-slip:hover {
+  color: var(--ct-gold);
 }
 
 .line-source {

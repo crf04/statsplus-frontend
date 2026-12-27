@@ -1,5 +1,6 @@
 import { setTargetThreshold } from '../fixtures/targetControls';
 import {
+  exchangeLinesMatchupPayload,
   expect,
   fitsWidth,
   HISTORICAL_GAME_ID,
@@ -881,6 +882,67 @@ test('the card’s line opens every source’s odds, the best marked only on the
   const austin = page.getByRole('dialog', { name: 'Austin Reaves' });
   await expect(austin.getByText(/^no line/)).toBeVisible();
   await expect(austin.getByRole('button', { name: /sources$/ })).toHaveCount(0);
+});
+
+test('a Kalshi or Novig price opens that side of its bet slip until the links expire', async ({
+  authenticatedPage: page,
+}, testInfo) => {
+  await page.clock.install({ time: new Date('2026-01-16T00:00:00Z') });
+  await installApiContract(page, { '/api/games/matchup': exchangeLinesMatchupPayload });
+  await page.goto('/matchups/0022500584?player=2544');
+  const card = page.getByRole('dialog', { name: 'LeBron James' });
+  await card.getByRole('button', { name: /sources$/ }).click();
+  const table = card.getByRole('table', { name: 'PTS odds by source' });
+  const links = table.getByRole('link');
+  // Kalshi's 26.5 link names a line no row posts, so it shows nowhere.
+  await expect(links).toHaveCount(4);
+  expect(
+    await links.evaluateAll((anchors) =>
+      anchors.map((a) => [a.getAttribute('aria-label'), a.textContent, a.href, a.target, a.rel]),
+    ),
+  ).toEqual([
+    [
+      'Open Over 27.5 at Novig',
+      '-108',
+      'https://novig.onelink.me/e2e/PTS-27.5?side=over',
+      '_blank',
+      'noopener noreferrer',
+    ],
+    [
+      'Open Under 27.5 at Novig',
+      '-112',
+      'https://novig.onelink.me/e2e/PTS-27.5?side=under',
+      '_blank',
+      'noopener noreferrer',
+    ],
+    [
+      'Open Over 27.5 at Kalshi',
+      '-104',
+      'https://kalshi.com/e2e/PTS-27.5?side=over',
+      '_blank',
+      'noopener noreferrer',
+    ],
+    [
+      'Open Under 27.5 at Kalshi',
+      '-118',
+      'https://kalshi.com/e2e/PTS-27.5?side=under',
+      '_blank',
+      'noopener noreferrer',
+    ],
+  ]);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.screenshot({ path: testInfo.outputPath('matchup-links-1280.png') });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await table.scrollIntoViewIfNeeded();
+  expect(await fitsWidth(page)).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath('matchup-links-390.png') });
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.screenshot({ path: testInfo.outputPath('matchup-links-390-light.png') });
+
+  // Tip-off is the links' expiry: the open table drops them, its prices stay.
+  await page.clock.fastForward('30:00');
+  await expect(links).toHaveCount(0);
+  await expect(table.getByRole('row', { name: /^Novig/ })).toHaveText('Novig27.5-108-112');
 });
 
 test('selection clamps on a player switch, and the Defense tab reads the defense he faces', async ({

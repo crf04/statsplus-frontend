@@ -1591,6 +1591,19 @@ button.selection-strip-tile:focus-visible {
   font-weight: 700;
 }
 
+.matchup-detail .odds-table .odds-slip {
+  display: inline-block;
+  margin: -8px -6px;
+  padding: 8px 6px;
+  color: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.matchup-detail .odds-table .odds-slip:hover {
+  color: var(--ct-gold);
+}
+
 .matchup-detail .odds-table .odds-group th {
   padding: 10px 0 4px;
   color: var(--ct-dim);

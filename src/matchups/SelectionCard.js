@@ -8,6 +8,7 @@ import { readMatchup, scoreText } from '../profileMatchup/matchupReading';
 import TeamBadge from './TeamBadge';
 import GameLogBars from './GameLogBars';
 import { quoteFor } from './quote';
+import { useBetLinks } from '../betLinks';
 
 const RESPONSE_WINDOWS = { season: 'season', last15: 'last_15' };
 
@@ -82,15 +83,29 @@ export const bestOnLine = (rows, headline) => {
 };
 
 // Every source's line and prices, BestBook style, opened from the lead.
-function OddsTable({ id, market, rows, best, asOf, closing }) {
+function OddsTable({ id, market, rows, best, asOf, closing, linkFor }) {
   const books = rows.filter((row) => row.source === 'book').length;
   const time = asOfTime(asOf);
   const price = (row, side) => {
     const isBest =
       row.line === best.line && !row.stale && row[side] !== null && row[side] === best[side];
+    const slip =
+      row.source === 'app' && row[side] !== null && linkFor(market, row.name, row.line)?.[side];
     return (
       <td className={isBest ? 'odds-best' : undefined}>
-        {formatPrice(row[side])}
+        {slip ? (
+          <a
+            className="odds-slip"
+            href={slip}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Open ${side === 'over' ? 'Over' : 'Under'} ${row.line} at ${bookName(row.name)}`}
+          >
+            {formatPrice(row[side])}
+          </a>
+        ) : (
+          formatPrice(row[side])
+        )}
         {isBest && <span className="visually-hidden"> best {side}</span>}
       </td>
     );
@@ -371,6 +386,11 @@ export default function SelectionCard({
   // The odds table stays open or closed across stats while this player's card is open.
   const [oddsOpen, setOddsOpen] = useState(false);
   useEffect(() => setOddsOpen(false), [player.id]);
+  const linkFor = useBetLinks(
+    game.gameId,
+    player.id,
+    oddsOpen && !line && !historical && !player.bookLines?.[activeStat]?.closing,
+  );
   // The card opens with focus on his tab; Escape closes it.
   useEffect(() => {
     heading.current?.focus();
@@ -542,6 +562,7 @@ export default function SelectionCard({
                 best={best}
                 asOf={player.bookLines?.[activeStat]?.asOf}
                 closing={player.bookLines?.[activeStat]?.closing}
+                linkFor={linkFor}
               />
             )}
             <div className="selection-card-body">

@@ -35,6 +35,7 @@ const config = {
     SEASONS: '/api/games/seasons',
     MATCHUP: '/api/games/matchup',
     MATCHUP_SELECTION: '/api/games/matchup/selection',
+    BET_LINKS: '/api/games/bet_links',
     MATCHUP_UNSCHEDULED: '/api/matchups/unscheduled',
     NEXT_OPPONENT: '/api/players/next-opponent',
     TEAM_STATS: '/api/teams/stats',

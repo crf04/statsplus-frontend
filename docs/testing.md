@@ -158,6 +158,12 @@ Published Season (2025-26) is refused with `503 season_unavailable`, as the back
 Unpublished Season until its cutover. The contract does not count anonymous reads, so a journey
 covers the per-IP limit by overriding the route with `RATE_LIMITED`.
 
+`GET /api/games/bet_links` (crf04/statsplus#613) needs the bearer and refuses a waitlisted
+account like other signed-in reads. It names Kalshi and Novig slip links for LeBron's 27.5 and 26.5
+points in the live game, expiring at its tip, and Novig's 4.5 threes for Curry's next game. Only
+`exchangeLinesMatchupPayload` prices LeBron at Novig and Kalshi, so the default Matchup shows none;
+nobody posts the 26.5 Kalshi line. Any other player answers `links: []`, and an unknown game `404`.
+
 Both Matchups carry `as_of.season` and no Serving Season fields, as today's backend sends them.
 `servingSeasonMatchupPayload` is the live game after a Season Cutover to 2026-27
 (crf04/statsplus#304): play types still serve 2025-26 under a `trailing` Synergy entry, and each

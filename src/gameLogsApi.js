@@ -103,6 +103,7 @@ const postedLine = (value) => {
   );
   if (Object.keys(markets).length === 0) return null;
   return {
+    gameId: typeof value.game_id === 'string' && value.game_id ? value.game_id : null,
     gameDate: typeof value.game_date === 'string' ? value.game_date : null,
     matchup: typeof value.matchup === 'string' ? value.matchup : null,
     markets,
@@ -111,13 +112,14 @@ const postedLine = (value) => {
 
 // Line Types are market keys except FG3M, whose market is spelled 3PM.
 const MARKET_FOR_LINE_TYPE = { FG3M: '3PM' };
+export const marketFor = (lineType) => MARKET_FOR_LINE_TYPE[lineType] || lineType;
 
 /** Names one LineSource among a market's sources. */
 export const lineSourceId = (source) => `${source.kind}:${source.key}`;
 
 /** Every source a user can choose for one Line Type; empty when none is listed. */
 export const lineSourcesFor = (posted, lineType) =>
-  posted?.markets?.[MARKET_FOR_LINE_TYPE[lineType] || lineType]?.sources ?? [];
+  posted?.markets?.[marketFor(lineType)]?.sources ?? [];
 
 /**
  * The posted line one source draws for one Line Type, with its game: the
@@ -125,7 +127,7 @@ export const lineSourcesFor = (posted, lineType) =>
  * market or source is not posted.
  */
 export const postedLineFor = (posted, lineType, sourceId) => {
-  const market = posted?.markets?.[MARKET_FOR_LINE_TYPE[lineType] || lineType];
+  const market = posted?.markets?.[marketFor(lineType)];
   if (!market) return null;
   const source =
     sourceId === undefined

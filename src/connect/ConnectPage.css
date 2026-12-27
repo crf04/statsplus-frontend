@@ -633,3 +633,33 @@
   padding: 10px 14px;
   background: var(--ct-surface);
 }
+
+.agent-setup > p {
+  margin: 0 0 12px;
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+.agent-command {
+  margin-bottom: 14px;
+}
+.agent-command > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+.agent-command pre {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--ct-line-strong);
+  border-radius: 8px;
+  background: var(--ct-surface-2);
+  color: var(--ct-text);
+  font-family: var(--ct-mono);
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

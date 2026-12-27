@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { CONNECTOR_URL, geminiConnector } from './gemini';
 import ConnectGuide, { Lesson } from './ConnectGuide';
 import ResearchDemo from './ResearchDemo';
+import AgentSetup from './AgentSetup';
 import SetupSteps from './SetupSteps';
 import CopyPrompt from './CopyPrompt';
 import SetupTabs from './SetupTabs';
@@ -45,14 +46,17 @@ if (geminiUrl) {
   });
 }
 
+const AGENTS = { id: 'agents', name: 'Agents' };
+const TABS = [...CLIENTS, AGENTS];
+
 function Handoff({ client }) {
   const url = window.location.origin + '/connect?app=' + client.id + '#guide-setup';
   return (
     <div className="demo-handoff">
       <strong>Continue on your computer</strong>
       <span>
-        Send yourself the {client.name} setup guide. Use the same Google account you use for
-        CourtAI.
+        Send yourself the {client.name} setup guide. New to CourtAI? Signing in with Google creates
+        your account.
       </span>
       <div className="demo-actions">
         <CopyPrompt text={url} label="Copy setup link" />
@@ -105,7 +109,8 @@ const ConnectPage = () => {
   const { search } = useLocation();
   const requested = new URLSearchParams(search).get('app');
   const client = CLIENTS.find(({ id }) => id === requested) ?? CLIENTS[0];
-  const app = client.id;
+  const agents = requested === AGENTS.id;
+  const app = agents ? AGENTS.id : client.id;
   const headingRef = useRef(null);
   const navigate = useNavigate();
   const [copyState, setCopyState] = useState('');
@@ -179,44 +184,48 @@ const ConnectPage = () => {
       <Lesson id="guide-setup">
         <div id="connect-setup">
           <SetupTabs
-            clients={CLIENTS}
+            clients={TABS}
             label="Chat app"
             idPrefix="connect"
             selectedId={app}
             onSelect={select}
           >
-            <SetupSteps
-              key={app + launch}
-              handoff={<Handoff client={client} />}
-              client={client}
-              orgUrl={CLAUDE_ORG_INSTALL_URL}
-              copyUrl={() => copyUrl(client.connector)}
-            >
-              <div className="connect-url" role="group" aria-label="Connector URL">
-                <code>{client.connector}</code>
-                <button
-                  type="button"
-                  className="connect-copy"
-                  onClick={() => copyUrl(client.connector)}
-                >
-                  <span aria-live="polite">
-                    {copyState === 'copied' ? (
-                      'Copied'
-                    ) : (
-                      <>
-                        Copy<span className="visually-hidden"> connector URL</span>
-                      </>
-                    )}
-                  </span>
-                </button>
-              </div>
-              {copyState === 'blocked' && (
-                <p role="status">
-                  Clipboard blocked. Select and copy the URL above, then paste it into the server
-                  field.
-                </p>
-              )}
-            </SetupSteps>
+            {agents ? (
+              <AgentSetup />
+            ) : (
+              <SetupSteps
+                key={app + launch}
+                handoff={<Handoff client={client} />}
+                client={client}
+                orgUrl={CLAUDE_ORG_INSTALL_URL}
+                copyUrl={() => copyUrl(client.connector)}
+              >
+                <div className="connect-url" role="group" aria-label="Connector URL">
+                  <code>{client.connector}</code>
+                  <button
+                    type="button"
+                    className="connect-copy"
+                    onClick={() => copyUrl(client.connector)}
+                  >
+                    <span aria-live="polite">
+                      {copyState === 'copied' ? (
+                        'Copied'
+                      ) : (
+                        <>
+                          Copy<span className="visually-hidden"> connector URL</span>
+                        </>
+                      )}
+                    </span>
+                  </button>
+                </div>
+                {copyState === 'blocked' && (
+                  <p role="status">
+                    Clipboard blocked. Select and copy the URL above, then paste it into the server
+                    field.
+                  </p>
+                )}
+              </SetupSteps>
+            )}
           </SetupTabs>
         </div>
       </Lesson>

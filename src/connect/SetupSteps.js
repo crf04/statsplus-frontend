@@ -91,7 +91,7 @@ function setupSteps(client, launch) {
         body: (
           <>
             Review what Gemini can share with CourtAI. If you agree, select <strong>Connect</strong>{' '}
-            and sign in with the Google account you use for CourtAI.
+            and sign in with Google. New to CourtAI? This creates your account.
           </>
         ),
         example: ['Connect to CourtAI', 'Review access', 'Connect'],
@@ -138,8 +138,8 @@ function setupSteps(client, launch) {
         title: 'Sign in to CourtAI',
         body: (
           <>
-            Select <strong>Connect</strong> next to CourtAI. Sign in with the Google account you use
-            for CourtAI and review the access request.
+            Select <strong>Connect</strong> next to CourtAI. Sign in with Google and review the
+            access request. New to CourtAI? This creates your account.
           </>
         ),
         example: ['Connectors', 'CourtAI', 'Connect'],
@@ -185,7 +185,7 @@ function setupSteps(client, launch) {
         <>
           Read the notice and, if you agree, check the box. Select{' '}
           <strong>Create as a plugin</strong>, then <strong>Continue to CourtAI</strong>. Sign in
-          with the Google account you use for CourtAI.
+          with Google. New to CourtAI? This creates your account.
         </>
       ),
       example: ['CourtAI', '☑   I understand and want to continue', 'Create as a plugin'],

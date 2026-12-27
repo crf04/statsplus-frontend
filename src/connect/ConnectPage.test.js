@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../App';
@@ -118,7 +120,7 @@ test('Chat app steps sit behind tabs, Claude first, and arrow keys switch them',
 
   const setup = screen.getByRole('region', { name: 'Connect CourtAI' });
   const tabs = within(setup).getAllByRole('tab');
-  expect(tabs.map((tab) => tab.textContent)).toEqual(['Claude', 'ChatGPT', 'Gemini']);
+  expect(tabs.map((tab) => tab.textContent)).toEqual(['Claude', 'ChatGPT', 'Gemini', 'Agents']);
 
   let panel = within(setup).getByRole('tabpanel', { name: 'Claude' });
   expect(within(panel).getByRole('list').tagName).toBe('OL');
@@ -152,9 +154,13 @@ test('Chat app steps sit behind tabs, Claude first, and arrow keys switch them',
   expect(within(setup).getByRole('tab', { name: 'Gemini' })).toHaveFocus();
   expect(within(setup).getByRole('tabpanel', { name: 'Gemini' })).toBeVisible();
   fireEvent.keyDown(document.activeElement, { key: 'ArrowRight' });
+  expect(within(setup).getByRole('tab', { name: 'Agents' })).toHaveFocus();
+  fireEvent.keyDown(document.activeElement, { key: 'ArrowRight' });
   expect(within(setup).getByRole('tab', { name: 'Claude' })).toHaveFocus();
   expect(within(setup).getByRole('tabpanel', { name: 'Claude' })).toBeInTheDocument();
 
+  fireEvent.keyDown(document.activeElement, { key: 'ArrowLeft' });
+  expect(within(setup).getByRole('tab', { name: 'Agents' })).toHaveFocus();
   fireEvent.keyDown(document.activeElement, { key: 'ArrowLeft' });
   expect(within(setup).getByRole('tab', { name: 'Gemini' })).toHaveFocus();
   fireEvent.keyDown(document.activeElement, { key: 'ArrowLeft' });
@@ -173,6 +179,42 @@ test('Chat app steps sit behind tabs, Claude first, and arrow keys switch them',
 
   fireEvent.click(within(setup).getByRole('tab', { name: 'ChatGPT' }));
   expect(within(setup).getByRole('tabpanel', { name: 'ChatGPT' })).toBeInTheDocument();
+});
+
+test('the Agents tab copies instructions and shows the commands llms.txt gives', async () => {
+  let copied;
+  installClipboard(async (text) => {
+    copied = text;
+  });
+  await renderConnectRoute('?app=agents#guide-setup');
+  const panel = within(screen.getByRole('tabpanel', { name: 'Agents' }));
+
+  fireEvent.click(panel.getByRole('button', { name: 'Copy instructions for your agent' }));
+  expect(await panel.findByRole('button', { name: 'Copied' })).toBeVisible();
+  expect(copied).toContain('URL: https://mcp.courtai.app/mcp');
+  expect(copied).toContain("I don't need a CourtAI account first");
+
+  const llms = fs.readFileSync(path.resolve(process.cwd(), 'public/llms.txt'), 'utf8');
+  for (const [name, commands] of [
+    [
+      'Claude Code',
+      [
+        'claude mcp add --transport http --scope user courtai https://mcp.courtai.app/mcp',
+        'claude mcp login courtai',
+      ],
+    ],
+    ['Codex', ['codex mcp add courtai --url https://mcp.courtai.app/mcp']],
+    [
+      'Other agents (mcp.json)',
+      ['{"mcpServers": {"courtai": {"type": "http", "url": "https://mcp.courtai.app/mcp"}}}'],
+    ],
+  ]) {
+    const group = panel.getByRole('group', { name });
+    for (const command of commands) {
+      expect(group).toHaveTextContent(command);
+      expect(llms).toContain(command);
+    }
+  }
 });
 
 test('the page shows the real card and a guide of six lessons, each linked from its contents', async () => {

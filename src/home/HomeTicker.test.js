@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import HomeTicker from './HomeTicker';
 
@@ -99,4 +100,50 @@ test('no Matchup Score rows are shown', () => {
   const cell = cellOf('POR at IND');
   expect(cell.textContent).not.toMatch(/Siakam|AST|%/);
   expect(cell.getAttribute('aria-label')).not.toMatch(/Siakam|%/);
+});
+
+const outPlayers = (...names) => names.map((name) => ({ playerId: null, name, status: 'Out' }));
+const okcAtHou = {
+  ...porAtInd,
+  away: {
+    tricode: 'OKC',
+    postedPlayerCount: 6,
+    injured: outPlayers('A Shai', 'B Jalen', 'C Chet', 'D Ajay', 'E Isaiah', 'F Alex'),
+  },
+  home: { tricode: 'HOU', postedPlayerCount: 8, injured: outPlayers('A Amen') },
+};
+const names = (column) =>
+  within(column)
+    .getAllByRole('listitem')
+    .map((row) => row.textContent);
+
+test('a team with more than four injured lists its first four until expanded', async () => {
+  renderTicker([okcAtHou]);
+
+  const cell = cellOf('OKC at HOU');
+  const [away, home] = columns(cell);
+  const more = screen.getByRole('button', { name: 'All injured players, OKC at HOU' });
+  expect(names(away)).toEqual(['OShai', 'OJalen', 'OChet', 'OAjay']);
+  expect(names(home)).toEqual(['OAmen']);
+  expect(more).toHaveTextContent(/^\+2 ▾$/);
+  expect(more).toHaveAttribute('aria-expanded', 'false');
+  expect(cell).not.toContainElement(more);
+  // The spoken label names everyone, hidden or not.
+  expect(cell.getAttribute('aria-label')).toMatch(/Isaiah Out, Alex Out/);
+
+  await userEvent.click(more);
+  expect(names(away)).toEqual(['OShai', 'OJalen', 'OChet', 'OAjay', 'OIsaiah', 'OAlex']);
+  expect(more).toHaveTextContent(/^Less ▴$/);
+  expect(more).toHaveAttribute('aria-expanded', 'true');
+
+  await userEvent.click(more);
+  expect(names(away)).toHaveLength(4);
+});
+
+test('exactly four injured players show with no button', () => {
+  const four = { ...okcAtHou.away, injured: okcAtHou.away.injured.slice(0, 4) };
+  renderTicker([{ ...okcAtHou, away: four }]);
+
+  expect(names(columns(cellOf('OKC at HOU'))[0])).toHaveLength(4);
+  expect(screen.queryByRole('button')).not.toBeInTheDocument();
 });

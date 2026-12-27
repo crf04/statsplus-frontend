@@ -62,19 +62,20 @@ const sheetRow = (sliceKey, measure, percent, sigma, rank) => ({
   last15: null,
 });
 
-// LAL's defense gives up five play types by at least 1σ, one of them by 2σ;
-// BOS's gives up one, by less than 2σ. Possessions and turnovers are never funnels.
+// LAL's defense gives up four play types and assists by at least 1σ, one of them by 2σ;
+// BOS's gives up one, by less than 2σ. Possessions, turnovers and assists by location are never funnels.
 const lalSheet = {
   playTypes: [
     sheetRow('Transition', 'PTS', 18.4, 2.3, 29),
     sheetRow('Isolation', 'PTS', 12, 1.6, 27),
     sheetRow('Spotup', 'PTS', 9.6, 1.2, 25),
     sheetRow('Cut', 'PTS', 8, 1.1, 24),
-    sheetRow('Postup', 'PTS', 7.2, 1.05, 23),
     sheetRow('Handoff', 'PTS', 4, 0.5, 18),
     sheetRow('PRRollMan', 'POSS', 30, 3, 30),
     sheetRow('PRBallHandler', 'TOV', 30, 3, 30),
   ],
+  assistLocations: [sheetRow('Corner3Assists', 'Corner3Assists', 30, 3, 30)],
+  traditional: [{ ...sheetRow('OPP_AST', null, 7.2, 1.05, 23), key: 'OPP_AST' }],
 };
 const bosSheet = { shotZones: [sheetRow('Corner 3', 'FG3A', 11, 1.3, 26)] };
 
@@ -221,7 +222,7 @@ test('each defense lists its funnels at ≥1σ, largest first, four until Show a
 
   const lal = within(await screen.findByRole('region', { name: 'What LAL allows' }));
   expect(lal.getByText('5 at ≥1σ')).toBeVisible();
-  // Possessions, turnovers and rows under 1σ never count.
+  // Possessions, turnovers, assists by location and rows under 1σ never count.
   expect(lal.getAllByRole('link').map((link) => link.getAttribute('aria-label'))).toEqual([
     'LAL allows Transition pts 18% above league, rank 29 of 30',
     'LAL allows Isolation pts 12% above league, rank 27 of 30',
@@ -233,7 +234,7 @@ test('each defense lists its funnels at ≥1σ, largest first, four until Show a
 
   fireEvent.click(lal.getByRole('button', { name: 'Show all 5' }));
   expect(lal.getAllByRole('link')).toHaveLength(5);
-  expect(lal.getByRole('link', { name: /Post up pts 7% above league/ })).toBeVisible();
+  expect(lal.getByRole('link', { name: /allows Assists 7% above league/ })).toBeVisible();
   fireEvent.click(lal.getByRole('button', { name: 'Show fewer' }));
   expect(lal.getAllByRole('link')).toHaveLength(4);
 

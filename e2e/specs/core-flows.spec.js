@@ -223,6 +223,9 @@ test('@smoke public home ticker renders the games and team columns the page was 
   for (const game of slate.games) {
     const cell = page.locator(`a[href="/matchups/${game.game_id}"]`);
     await expect(cell).toBeVisible();
+    // More than four injured on a team hides the rest behind the cell's button.
+    const more = page.locator('.home-tick-cell', { has: cell }).getByRole('button');
+    if (await more.count()) await more.click();
     const columns = cell.locator('.home-tick-team');
     await expect(columns).toHaveCount(2);
     for (const [index, team] of [game.away_team, game.home_team].entries()) {

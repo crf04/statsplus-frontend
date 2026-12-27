@@ -27,7 +27,9 @@ export const matchupPreviewFor = (pathname, searchParams, { today }) => {
     if (date) params.set('date', date);
     params.set('v', today);
     return {
-      title: date ? `NBA Slate · ${describeDay(date)} | ${SITE_NAME}` : `NBA Slate | ${SITE_NAME}`,
+      title: date
+        ? `NBA Matchups · ${describeDay(date)} | ${SITE_NAME}`
+        : `NBA Matchups | ${SITE_NAME}`,
       description: 'Softest and toughest points matchups in every game.',
       image: `/api/games/slate/preview.png?${params}`,
     };

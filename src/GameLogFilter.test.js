@@ -546,14 +546,14 @@ test('names the tab after the player the URL shows, and hands the default back',
   await waitFor(() => expect(document.title).toBe('Stephen Curry Game Logs | CourtAI'));
 
   unmount();
-  expect(document.title).toBe('CourtAI | NBA Game Log Analytics');
+  expect(document.title).toBe('CourtAI | NBA Research, Game Logs and MCP Server');
 });
 
 test('does not name a tab after a link it refuses', async () => {
   renderAt(['/?player_name=LeBron+James&game_filter=0']);
 
   expect(await screen.findByRole('alert')).toHaveTextContent('game_filter');
-  expect(document.title).toBe('CourtAI | NBA Game Log Analytics');
+  expect(document.title).toBe('CourtAI | NBA Research, Game Logs and MCP Server');
 });
 
 test('returning to a full Filter Set reuses results and reapplying it refreshes', async () => {

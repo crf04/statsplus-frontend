@@ -1,5 +1,5 @@
 import { getTodaySlateDate } from './src/calendarDate';
-import { applyLinkPreview, linkPreviewFor } from './src/linkPreview';
+import { applyLinkPreview, applyPageText, linkPreviewFor } from './src/linkPreview';
 import { matchupPreviewFor } from './src/matchupPreview';
 import { reportPreviewFor } from './src/reportPreview';
 import { researchPreviewFor } from './src/researchPreview';
@@ -14,6 +14,9 @@ export const config = {
     '/matchups',
     '/matchups/:gameId',
     '/connect',
+    '/targets',
+    '/privacy',
+    '/terms',
     '/skills/injury-brief',
     '/reports/:id',
     '/research',
@@ -21,16 +24,30 @@ export const config = {
   ],
 };
 
-export const SKILL_PREVIEW = {
-  title: 'Injury brief skill | CourtAI',
-  description:
-    "Have Claude read tonight's NBA injury report with CourtAI: who gains, checked against tonight's lines, in a short graded brief.",
-};
-
-export const CONNECT_PREVIEW = {
-  title: 'Connect CourtAI to Claude, ChatGPT or your agent | CourtAI',
-  description:
-    'Add the CourtAI MCP server, https://mcp.courtai.app/mcp, and sign in with Google. No API key, and no account needed first.',
+const PAGE_PREVIEWS = {
+  '/skills/injury-brief': {
+    title: 'Injury brief skill | CourtAI',
+    description:
+      "Have Claude read tonight's NBA injury report with CourtAI: who gains, checked against tonight's lines, in a short graded brief.",
+  },
+  '/connect': {
+    title: 'Connect CourtAI to Claude, ChatGPT or your agent | CourtAI',
+    description:
+      'Add the CourtAI MCP server, https://mcp.courtai.app/mcp, and sign in with Google. No API key, and no account needed first.',
+  },
+  '/targets': {
+    title: 'NBA Defense Targets | CourtAI',
+    description:
+      'Save the NBA defenses you want to target, backtest the idea on past games and see which players fit.',
+  },
+  '/privacy': {
+    title: 'Privacy Policy | CourtAI',
+    description: 'What CourtAI collects, how it is used and how to have it deleted.',
+  },
+  '/terms': {
+    title: 'Terms of Service | CourtAI',
+    description: 'The terms for using CourtAI, its website and its MCP server.',
+  },
 };
 
 export const describeLink = async (request, now) => {
@@ -40,13 +57,10 @@ export const describeLink = async (request, now) => {
     ? await reportPreviewFor(url.pathname, url.origin)
     : url.pathname.startsWith('/research')
       ? await researchPreviewFor(url.pathname, url.origin)
-      : url.pathname === '/skills/injury-brief'
-        ? SKILL_PREVIEW
-        : url.pathname === '/connect'
-          ? CONNECT_PREVIEW
-          : url.pathname.startsWith('/matchups')
-            ? matchupPreviewFor(url.pathname, url.searchParams, { today })
-            : linkPreviewFor(url.searchParams, { lineDate: today });
+      : (PAGE_PREVIEWS[url.pathname] ??
+        (url.pathname.startsWith('/matchups')
+          ? matchupPreviewFor(url.pathname, url.searchParams, { today })
+          : linkPreviewFor(url.searchParams, { lineDate: today })));
   if (preview === null) return undefined;
 
   const response = await fetch(new URL('/index.html', url.origin), {
@@ -54,7 +68,7 @@ export const describeLink = async (request, now) => {
   });
   if (!response.ok) return undefined;
 
-  const html = applyLinkPreview(await response.text(), {
+  const html = applyLinkPreview(applyPageText(await response.text(), preview), {
     ...preview,
     image: preview.image && new URL(preview.image, url.origin).href,
   });

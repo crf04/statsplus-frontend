@@ -54,7 +54,7 @@ const ResearchPage = () => {
   }, [author, handle]);
 
   useEffect(() => {
-    document.title = handle ? `@${handle} · Research | CourtAI` : 'Research | CourtAI';
+    document.title = handle ? `@${handle} · NBA Research | CourtAI` : 'NBA Research | CourtAI';
   }, [handle]);
 
   if (author !== undefined && !handle) return <Navigate to="/research" replace />;

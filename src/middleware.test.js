@@ -3,6 +3,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { JSDOM } from 'jsdom';
 import middleware, { config, describeLink } from '../middleware';
 
 const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
@@ -39,13 +40,16 @@ test('serves the rewritten head unencoded when the document came compressed', as
   expect(await response.text()).toContain('<title>LeBron James Game Logs | CourtAI</title>');
 });
 
-test('runs only for the Workspace, Slate, Matchup, Connect and injury brief skill routes', () => {
+test('runs only for the Workspace, Slate, Matchup, Research and named static routes', () => {
   expect(config).toEqual({
     matcher: [
       '/',
       '/matchups',
       '/matchups/:gameId',
       '/connect',
+      '/targets',
+      '/privacy',
+      '/terms',
       '/skills/injury-brief',
       '/reports/:id',
       '/research',
@@ -232,7 +236,7 @@ describe('Slate and Matchup links', () => {
   test('describes /matchups without naming a day, which may fall forward', async () => {
     expect(tags(await describedPath('/matchups'))).toEqual(
       slateTags(
-        'NBA Slate | CourtAI',
+        'NBA Matchups | CourtAI',
         'https://courtai.app/api/games/slate/preview.png?v=2026-10-24',
       ),
     );
@@ -241,7 +245,7 @@ describe('Slate and Matchup links', () => {
   test('describes /matchups with the date asked for, ignoring other params', async () => {
     expect(tags(await describedPath('/matchups?date=2026-01-02&player=Jokic'))).toEqual(
       slateTags(
-        'NBA Slate · Friday, Jan 2 | CourtAI',
+        'NBA Matchups · Friday, Jan 2 | CourtAI',
         'https://courtai.app/api/games/slate/preview.png?date=2026-01-02&v=2026-10-24',
       ),
     );
@@ -336,9 +340,9 @@ test('describes the Research feed with the newest listed report image, Featured 
   );
   const html = await (await middleware(request('research'))).text();
 
-  expect(html).toContain('<title>Research | CourtAI</title>');
+  expect(html).toContain('<title>NBA Research | CourtAI</title>');
   expect(html).toContain('https://courtai.app/api/reports/newest001/preview.png');
-  expect(html).not.toContain('oldfeat01');
+  expect(html).not.toContain('/api/reports/oldfeat01/preview.png');
 });
 
 test("describes an author's page from that author's newest listed report", async () => {
@@ -349,7 +353,7 @@ test("describes an author's page from that author's newest listed report", async
   });
   const html = await (await middleware(request('research/@BigHatProps'))).text();
 
-  expect(html).toContain('<title>@bighatprops · Research | CourtAI</title>');
+  expect(html).toContain('<title>@bighatprops · NBA Research | CourtAI</title>');
   expect(html).toContain('https://courtai.app/api/reports/mine00001/preview.png');
 });
 
@@ -359,4 +363,56 @@ test('leaves an empty feed, an unknown author or a malformed handle to the stati
   answering('/api/research/authors/nobody', { error: 'not_found' }, 404);
   expect(await middleware(request('research/@nobody'))).toBeUndefined();
   expect(await middleware(request('research/bighatprops'))).toBeUndefined();
+});
+
+const plainText = async (path) => {
+  const html = await (await middleware(request(path))).text();
+  return new JSDOM(html).window.document.querySelector('.no-js');
+};
+
+test('links every listed report for a reader without JavaScript, as plain text', async () => {
+  answering(
+    '/api/research',
+    researchPage([
+      { ...listed('report001', '2026-10-20T10:00:00Z'), title: 'Kings <b>threes</b> & "drop"' },
+      listed('report002', '2026-10-27T10:00:00Z'),
+      { ...listed('x', '2026-10-27T10:00:00Z'), id: '../connect' },
+    ]),
+  );
+  const page = await plainText('research');
+
+  expect(page.querySelector('h1').textContent).toBe('NBA Research | CourtAI');
+  expect(
+    [...page.querySelectorAll('li a')].map((a) => [a.getAttribute('href'), a.textContent]),
+  ).toEqual([
+    ['/reports/report001', 'Kings <b>threes</b> & "drop"'],
+    ['/reports/report002', 'report002'],
+  ]);
+});
+
+test.each([
+  ['targets', 'NBA Defense Targets | CourtAI'],
+  ['privacy', 'Privacy Policy | CourtAI'],
+  ['terms', 'Terms of Service | CourtAI'],
+])('names /%s in its title and its text without JavaScript', async (path, title) => {
+  const html = await (await middleware(request(path))).text();
+
+  expect(html).toContain(`<title>${title}</title>`);
+  expect((await plainText(path)).querySelector('h1').textContent).toBe(title);
+});
+
+test('the sitemap lists only public pages, on the host that serves them, and robots.txt names it', () => {
+  const read = (name) => fs.readFileSync(path.resolve(process.cwd(), 'public', name), 'utf8');
+
+  expect(read('sitemap.xml').match(/(?<=<loc>)[^<]+/g)).toEqual([
+    'https://www.courtai.app/',
+    'https://www.courtai.app/connect',
+    'https://www.courtai.app/matchups',
+    'https://www.courtai.app/research',
+    'https://www.courtai.app/targets',
+    'https://www.courtai.app/skills/injury-brief',
+    'https://www.courtai.app/privacy',
+    'https://www.courtai.app/terms',
+  ]);
+  expect(read('robots.txt')).toContain('Sitemap: https://www.courtai.app/sitemap.xml');
 });

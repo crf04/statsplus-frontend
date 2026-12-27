@@ -75,7 +75,7 @@ describe('applyLinkPreview', () => {
         `<meta ${attribute} content="Luka Dončić NBA game logs: vs BOS &amp; MIA. Explore on CourtAI." />`,
       );
     }
-    expect(html).not.toContain('CourtAI helps explore');
+    expect(html).not.toContain('NBA research: player matchups');
   });
 
   // `$1`, `$&`, `` $` `` and `$'` are patterns in a string passed to replace().

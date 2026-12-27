@@ -958,6 +958,20 @@ export const servingSeasonMatchupPayload = (() => {
   return candidate;
 })();
 
+// The live game with Novig and Kalshi pricing LeBron's 27.5 points, the line
+// their bet-slip links name (crf04/statsplus#613).
+export const exchangeLinesMatchupPayload = (() => {
+  const candidate = JSON.parse(JSON.stringify(matchupPayload));
+  const lebron = candidate.players.find((player) => player.canonical_id === 2544);
+  Object.assign(lebron.provenance, { novig: ['PTS'], kalshi: ['PTS'] });
+  Object.assign(lebron.lines, { novig: { PTS: 27.5 }, kalshi: { PTS: 27.5 } });
+  Object.assign(lebron.line_prices, {
+    novig: { PTS: { over: -108, under: -112 } },
+    kalshi: { PTS: { over: -104, under: -118 } },
+  });
+  return candidate;
+})();
+
 // The live game once the backend scores every posted market (crf04/statsplus#407).
 // LeBron's defensive markets restate their one component as a Blend, PTS gains a
 // Traditional cell, FTA and FGM score, and FTM keeps the empty windows of a
@@ -2156,6 +2170,38 @@ const seasonsByPlayer = {
 const playerIdsByName = {
   'Stephen Curry': 201939,
   ...Object.fromEntries(leaguePlayers.map((player) => [player.name, player.canonical_id])),
+};
+
+/*
+ * Bet-slip links (crf04/statsplus#613) by game and player, expiring at tip.
+ * LeBron's live game names 27.5 points at Novig and Kalshi, which only
+ * exchangeLinesMatchupPayload prices, and a 26.5 Kalshi line no source posts.
+ * Curry's next game names Novig's 4.5 threes.
+ */
+const slip = (
+  market,
+  source,
+  line,
+  host = source === 'kalshi' ? 'kalshi.com' : 'novig.onelink.me',
+) => ({
+  market,
+  source,
+  line,
+  over: `https://${host}/e2e/${market}-${line}?side=over`,
+  under: `https://${host}/e2e/${market}-${line}?side=under`,
+});
+const betLinks = {
+  '0022500584': {
+    expires_at: '2026-01-16T00:30:00Z',
+    players: {
+      2544: [slip('PTS', 'kalshi', 26.5), slip('PTS', 'kalshi', 27.5), slip('PTS', 'novig', 27.5)],
+    },
+  },
+  [HISTORICAL_GAME_ID]: { expires_at: null, players: {} },
+  '0022600012': {
+    expires_at: '2026-10-22T02:00:00Z',
+    players: { 201939: [slip('3PM', 'novig', 4.5)] },
+  },
 };
 
 const curryBook = (book, line, over, under) => ({
@@ -3806,6 +3852,40 @@ export const installApiContract = async (page, overrides = {}, { waitlisted = fa
 
     if (override) {
       await fulfillOverride(route, override);
+      return;
+    }
+
+    if (url.pathname === '/api/games/bet_links') {
+      if (!hasBearer(request)) return refuseMissingBearer(route);
+      const gameId = url.searchParams.get('game_id');
+      const playerId = Number(url.searchParams.get('player_id'));
+      if (!gameId || !Number.isInteger(playerId) || playerId <= 0) {
+        await route.fulfill({
+          status: 400,
+          json: {
+            error: { code: 'invalid_input', message: 'game_id and player_id are required.' },
+          },
+        });
+        return;
+      }
+      const game = betLinks[gameId];
+      if (!game) {
+        await route.fulfill({
+          status: 404,
+          json: { error: { code: 'not_found', message: 'Unknown game.' } },
+        });
+        return;
+      }
+      const links = game.players[playerId] ?? [];
+      await route.fulfill({
+        headers: { 'Cache-Control': 'no-store' },
+        json: {
+          game_id: gameId,
+          player_id: playerId,
+          expires_at: links.length ? game.expires_at : null,
+          links,
+        },
+      });
       return;
     }
 

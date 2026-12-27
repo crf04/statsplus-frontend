@@ -1899,6 +1899,53 @@ const openOddsTables = async (sources) => {
   await expect(closed).toHaveCount(0);
 };
 
+test('a Novig price opens its bet slip without changing the picked line', async ({
+  authenticatedPage: page,
+}, testInfo) => {
+  await page.clock.install({ time: new Date('2026-10-21T22:00:00Z') });
+  await page
+    .context()
+    .route('https://novig.onelink.me/**', (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<title>Novig slip</title>' }),
+    );
+  await page.goto('/?player_name=Stephen+Curry&line_type=FG3M');
+  const lineValue = page.getByLabel('Line Value:');
+  const sources = page.getByRole('group', { name: 'Posted Lines:' });
+  await expect(lineValue).toHaveValue('4.5');
+  await sources.getByRole('button', { name: /^Best Over 3\.5 / }).click();
+  await expect(lineValue).toHaveValue('3.5');
+  await openOddsTables(sources);
+
+  const over = sources.getByRole('link', { name: 'Open Over 4.5 at Novig' });
+  await expect(over).toHaveAttribute('href', 'https://novig.onelink.me/e2e/3PM-4.5?side=over');
+  await expect(sources.getByRole('link', { name: 'Open Under 4.5 at Novig' })).toHaveAttribute(
+    'href',
+    'https://novig.onelink.me/e2e/3PM-4.5?side=under',
+  );
+  // Only Novig carries a link; the books and the 3.5 table carry none.
+  await expect(sources.getByRole('link')).toHaveCount(2);
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await sources.scrollIntoViewIfNeeded();
+    expect(await fitsWidth(page)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath(`game-logs-links-${width}.png`) });
+  }
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.screenshot({
+    path: testInfo.outputPath('game-logs-links-390-light.png'),
+    animations: 'disabled',
+  });
+
+  const slip = page.waitForEvent('popup');
+  await over.click();
+  await expect(await slip).toHaveTitle('Novig slip');
+  await expect(lineValue).toHaveValue('3.5');
+
+  // Tip-off is the links' expiry.
+  await page.clock.fastForward('04:00:00');
+  await expect(sources.getByRole('link')).toHaveCount(0);
+});
+
 test('choosing a posted line source redraws the line and its over counts', async ({
   authenticatedPage: page,
 }) => {

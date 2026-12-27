@@ -53,26 +53,24 @@ const fetchBetLinks = async (gameId, playerId, signal) => {
  * drop at their expiry; a failed read is no links.
  */
 export const useBetLinks = (gameId, playerId, enabled) => {
-  const key = enabled && gameId && playerId ? `${gameId}|${playerId}` : null;
-  const [state, setState] = useState(null);
+  const [links, setLinks] = useState([]);
   useEffect(() => {
-    if (!key) return undefined;
+    if (!enabled || !gameId || !playerId) return undefined;
     const controller = new AbortController();
     let expiry;
     fetchBetLinks(gameId, playerId, controller.signal)
       .then((answer) => {
         if (controller.signal.aborted || !answer?.links.length) return;
-        setState({ key, links: answer.links });
-        expiry = setTimeout(() => setState(null), answer.expiresAt - Date.now());
+        setLinks(answer.links);
+        expiry = setTimeout(() => setLinks([]), answer.expiresAt - Date.now());
       })
       .catch(() => {});
     return () => {
       controller.abort();
       clearTimeout(expiry);
-      setState(null);
+      setLinks([]);
     };
-  }, [key, gameId, playerId]);
-  const links = state?.key === key ? state.links : [];
+  }, [enabled, gameId, playerId]);
   return (market, source, line) =>
     links.find((link) => link.market === market && link.source === source && link.line === line);
 };

@@ -66,6 +66,7 @@ test('a fetch of the Connect page names the MCP server without running the app',
   expect(html).toContain(
     'claude mcp add --transport http --scope user courtai https://mcp.courtai.app/mcp',
   );
+  expect(html).toContain('Then the user types <code>/mcp</code> in Claude Code');
 });
 
 test('describes the injury brief skill page for link unfurlers', async () => {

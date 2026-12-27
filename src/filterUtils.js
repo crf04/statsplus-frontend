@@ -173,6 +173,14 @@ export const convertNLToFilters = (nlResult = {}) => {
     filters.season_filter = nlResult.season;
   }
 
+  if (hasValue(nlResult.date_filter)) {
+    filters.date_filter = nlResult.date_filter;
+  }
+
+  if (hasValue(nlResult.date_to)) {
+    filters.date_to = nlResult.date_to;
+  }
+
   if (Array.isArray(nlResult.teams_against) && nlResult.teams_against.length > 0) {
     filters['teams_against[]'] = nlResult.teams_against;
   }

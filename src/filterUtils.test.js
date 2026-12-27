@@ -49,6 +49,15 @@ describe('filterUtils', () => {
     });
   });
 
+  test('applies the start or end date a query names', () => {
+    expect(
+      convertNLToFilters({ player_name: 'LeBron James', date_filter: '2026-12-25', date_to: null }),
+    ).toEqual({ player_name: 'LeBron James', date_filter: '2026-12-25' });
+    expect(
+      convertNLToFilters({ player_name: 'LeBron James', date_filter: null, date_to: '2026-02-12' }),
+    ).toEqual({ player_name: 'LeBron James', date_to: '2026-02-12' });
+  });
+
   test('adds no opponent when the result names none or predates the field', () => {
     expect(convertNLToFilters({ player_name: 'Nikola Jokić', opponent_tricode: null })).toEqual({
       player_name: 'Nikola Jokić',

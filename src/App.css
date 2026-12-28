@@ -81,7 +81,11 @@
     grid-column: 1 / -1;
     grid-row: 2;
     justify-content: safe center;
-    gap: 20px;
+    /* Six links fit a 360px phone. */
+    gap: clamp(6px, calc((100vw - 330px) / 5), 20px);
+    font-size: 0.82rem;
+    /* The desktop size's line, so the header keeps its height. */
+    line-height: calc(0.88rem * 1.5);
     padding-bottom: 12px;
     /* A narrow phone, or an admin's extra link, scrolls the row instead of the page. */
     overflow-x: auto;

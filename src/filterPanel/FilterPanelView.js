@@ -1,4 +1,4 @@
-import { playByPlayFilterLabels } from '../playByPlay';
+import { advancedFilterLabels } from '../playByPlay';
 import { useState } from 'react';
 import { opponentFilterRankLabel } from '../opponentFilters';
 import { TEAM_CODES } from '../targets/opponentContextApi';
@@ -342,7 +342,7 @@ const FilterPanelView = ({
     rules.push(
       <Rule
         key={`s-${filter.column}`}
-        name={playByPlayFilterLabels[filter.column] ?? filter.column}
+        name={advancedFilterLabels[filter.column] ?? filter.column}
         kind="own"
         onEdit={() => {
           panel.editSelfFilter(filter);

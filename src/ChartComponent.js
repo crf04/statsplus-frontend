@@ -301,6 +301,7 @@ const ChartComponent = ({
             index={pickedIndex}
             lineType={lineType}
             opponentRanks={opponentRanks}
+            seasonAverages={averages?.[1]}
             onPick={setPick}
           />
         </>

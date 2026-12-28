@@ -1,9 +1,13 @@
 import { formatPercent, formatNumber } from './numberUtils';
 
-export const playByPlayGroups = [
+// The Game Logs Advanced view: NBA.com tracking values (the `tracking` columns)
+// beside PBPStats play-by-play averages, grouped by what they describe.
+export const advancedGroups = [
   {
     label: 'Scoring',
     columns: [
+      { key: 'CONTESTED_FGA', label: 'Contested shots', width: '128px', tracking: true },
+      { key: 'UNCONTESTED_FGA', label: 'Open shots', width: '92px', tracking: true },
       { key: 'PBP_SHOT_QUALITY', label: 'Shot quality', width: '104px', max: 1.5 },
       { key: 'PBP_SELF_FG_PCT', label: 'Unassisted FG%', width: '124px', max: 1 },
       { key: 'PBP_PUTBACK_PTS', label: 'Putback points', width: '120px' },
@@ -16,6 +20,10 @@ export const playByPlayGroups = [
   {
     label: 'Playmaking',
     columns: [
+      { key: 'TOUCHES', label: 'Touches', width: '76px', tracking: true },
+      { key: 'PASSES_MADE', label: 'Passes made', width: '100px', tracking: true },
+      { key: 'PASSES_RECEIVED', label: 'Passes received', width: '128px', tracking: true },
+      { key: 'SECONDARY_AST', label: 'Hockey assists', width: '120px', tracking: true },
       { key: 'PBP_AST_POINTS', label: 'Assist points', width: '108px' },
       { key: 'PBP_LIVE_TOV', label: 'Live ball turnovers', width: '140px' },
       { key: 'PBP_DEAD_TOV', label: 'Dead ball turnovers', width: '146px' },
@@ -36,6 +44,9 @@ export const playByPlayGroups = [
   {
     label: 'Defense',
     columns: [
+      { key: 'RIM_DFGA', label: 'Rim shots defended', width: '150px', tracking: true },
+      { key: 'RIM_DFGM', label: 'Rim makes allowed', width: '144px', tracking: true },
+      { key: 'DIST_MILES', label: 'Distance run', width: '108px', unit: 'mi', tracking: true },
       { key: 'PBP_BAD_PASS_STL', label: 'Bad pass steals', width: '124px' },
       { key: 'PBP_LOST_BALL_STL', label: 'Lost ball steals', width: '124px' },
       { key: 'PBP_RECOVERED_BLK', label: 'Blocks recovered', width: '136px' },
@@ -43,9 +54,10 @@ export const playByPlayGroups = [
   },
 ];
 
-export const playByPlayColumns = playByPlayGroups.flatMap((group) => group.columns);
+export const advancedColumns = advancedGroups.flatMap((group) => group.columns);
+export const playByPlayColumns = advancedColumns.filter(({ tracking }) => !tracking);
 
-// The play-by-play averages that explain each Line Type, in the order the
+// The averages that explain each Line Type, in the order the
 // strip under the chart shows them. A Line Type not listed shows no strip.
 const SCORING = ['PBP_SHOT_QUALITY', 'PBP_SELF_FG_PCT', 'PBP_AVG_2PT_DISTANCE', 'PBP_PUTBACK_PTS'];
 const THREES = [
@@ -56,8 +68,15 @@ const THREES = [
 ];
 const FREE_THROWS = ['PBP_SHOOTING_FOULS_DRAWN', 'PBP_PENALTY_PTS', 'PBP_AND_ONE_PCT'];
 const COMBO = ['PBP_SHOT_QUALITY', 'PBP_AST_POINTS', 'PBP_SHOOTING_FOULS_DRAWN'];
-export const playByPlayForLineType = {
-  PTS: ['PBP_SHOT_QUALITY', 'PBP_SELF_FG_PCT', 'PBP_SHOOTING_FOULS_DRAWN', 'PBP_AND_ONE_PCT'],
+const BALL = ['TOUCHES', 'PASSES_MADE'];
+export const advancedForLineType = {
+  PTS: [
+    'TOUCHES',
+    'PBP_SHOT_QUALITY',
+    'PBP_SELF_FG_PCT',
+    'PBP_SHOOTING_FOULS_DRAWN',
+    'PBP_AND_ONE_PCT',
+  ],
   FGM: SCORING,
   FGA: SCORING,
   FG2M: SCORING,
@@ -67,22 +86,22 @@ export const playByPlayForLineType = {
   FTM: FREE_THROWS,
   FTA: FREE_THROWS,
   REB: ['PBP_SELF_OREB', 'PBP_PUTBACK_PTS', 'PBP_SECOND_CHANCE_PTS'],
-  AST: ['PBP_AST_POINTS', 'PBP_BAD_PASS_TOV'],
-  TOV: ['PBP_LIVE_TOV', 'PBP_DEAD_TOV', 'PBP_BAD_PASS_TOV', 'PBP_LOST_BALL_TOV'],
+  AST: [...BALL, 'PBP_AST_POINTS', 'PBP_BAD_PASS_TOV'],
+  TOV: ['TOUCHES', 'PBP_LIVE_TOV', 'PBP_DEAD_TOV', 'PBP_BAD_PASS_TOV', 'PBP_LOST_BALL_TOV'],
   STL: ['PBP_BAD_PASS_STL', 'PBP_LOST_BALL_STL'],
   BLK: ['PBP_RECOVERED_BLK'],
   STKS: ['PBP_BAD_PASS_STL', 'PBP_LOST_BALL_STL', 'PBP_RECOVERED_BLK'],
-  PRA: COMBO,
-  PA: COMBO,
+  PRA: [...BALL, ...COMBO],
+  PA: [...BALL, ...COMBO],
   FD_PTS: COMBO,
   PR: ['PBP_SHOT_QUALITY', 'PBP_SHOOTING_FOULS_DRAWN', 'PBP_SELF_OREB'],
-  RA: ['PBP_AST_POINTS', 'PBP_SELF_OREB'],
+  RA: [...BALL, 'PBP_AST_POINTS', 'PBP_SELF_OREB'],
 };
 
-export const playByPlayFilterLabels = Object.fromEntries(
-  playByPlayColumns.map(({ key, label, max, unit }) => [
+export const advancedFilterLabels = Object.fromEntries(
+  advancedColumns.map(({ key, label, max, unit }) => [
     key,
-    label + (max ? ' (fraction)' : unit ? ' (ft)' : ''),
+    label + (max ? ' (fraction)' : unit ? ` (${unit})` : ''),
   ]),
 );
 

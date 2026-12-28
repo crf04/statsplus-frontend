@@ -57,7 +57,7 @@ beforeEach(() => {
   scrolled = [];
   // Each scroll records its target and whether the opened view had rendered.
   Element.prototype.scrollIntoView = function scrollIntoView() {
-    scrolled.push([this, Boolean(screen.queryByRole('table', { name: 'Play-by-play averages' }))]);
+    scrolled.push([this, Boolean(screen.queryByRole('table', { name: 'Advanced averages' }))]);
   };
   apiClient.get.mockImplementation((url) =>
     url === '/api/game_logs' ? Promise.resolve({ data: GAME_LOGS }) : new Promise(() => {}),
@@ -69,20 +69,20 @@ afterEach(() => {
   jest.clearAllMocks();
 });
 
-test("All 20 metrics opens Game Logs' Play-by-play view on the strip's first category", async () => {
+test("All 20 metrics opens Game Logs' Advanced view on the strip's first category", async () => {
   render(
     <MemoryRouter initialEntries={['/?player_name=Stephen+Curry&game_filter=10&line_type=AST']}>
       <GameLogFilter />
     </MemoryRouter>,
   );
 
-  const toggle = await screen.findByRole('button', { name: 'Play-by-play' });
+  const toggle = await screen.findByRole('button', { name: 'Advanced' });
   expect(toggle).toHaveAttribute('aria-pressed', 'false');
 
   fireEvent.click(screen.getByRole('button', { name: 'All 20 metrics →' }));
 
   expect(toggle).toHaveAttribute('aria-pressed', 'true');
-  const categories = within(screen.getByRole('group', { name: 'Play-by-play category' }));
+  const categories = within(screen.getByRole('group', { name: 'Advanced category' }));
   expect(categories.getByRole('button', { name: 'Playmaking' })).toHaveAttribute(
     'aria-pressed',
     'true',

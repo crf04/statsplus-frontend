@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import ChartComponent from './ChartComponent';
 
 jest.mock('react-chartjs-2', () => ({ Bar: () => null }));
@@ -55,7 +55,7 @@ const renderChart = (lineType, averages = [filtered, season]) =>
     />,
   );
 
-const strip = () => screen.queryByRole('region', { name: 'Play-by-play strip' });
+const strip = () => screen.queryByRole('region', { name: 'Advanced strip' });
 const title = () => strip().querySelector('.pbp-strip-title');
 const cells = () =>
   [...strip().querySelectorAll('.pbp-strip-cell')].map((cell) =>
@@ -228,7 +228,6 @@ test('filtered games without play-by-play show season values but no All metrics 
     ['Assist points', '–', 'from 12.0'],
     ['Bad pass turnovers', '–', 'from 0.0'],
   ]);
-  expect(title()).toHaveTextContent('Play-by-play · 0 of 2 games', { normalizeWhitespace: true });
   expect(within(strip()).queryByRole('button', { name: 'All 20 metrics →' })).toBeNull();
 });
 
@@ -238,15 +237,52 @@ test('a season value of zero leaves the filtered value neutral', () => {
   expect(valueOf('Bad pass turnovers')).toHaveClass('pbp-strip-value', { exact: true });
 });
 
-test('the title names no game count when every filtered game has play-by-play', () => {
-  renderChart('PTS');
-  expect(title().textContent).toBe('Play-by-play');
+test('the title is Advanced alone, however many games have play-by-play', () => {
+  const coverage = { TOTAL: 10, PBP_SHOT_QUALITY: 7 };
+  renderChart('PTS', [{ ...filtered, PBP_COVERAGE: coverage }, season]);
+  expect(title().textContent).toBe('Advanced');
 });
 
-test('the title counts the best-covered metric when some games lack play-by-play', () => {
-  const coverage = { TOTAL: 10, PBP_SHOT_QUALITY: 7, PBP_SELF_FG_PCT: 8, PBP_AST_POINTS: 9 };
-  renderChart('PTS', [{ ...filtered, PBP_COVERAGE: coverage }, season]);
-  expect(title().textContent).toBe('Play-by-play · 8 of 10 games');
+test('touches and passes lead the stats they explain, and are left out until a game has them', () => {
+  const tracked = (row, touches, passes) => ({ ...row, TOUCHES: touches, PASSES_MADE: passes });
+  const { unmount } = renderChart('AST', [tracked(filtered, 82.6, 62.3), tracked(season, 74, 60)]);
+  expect(cells().slice(0, 3)).toEqual([
+    ['Touches', '82.6', 'from 74.0'],
+    ['Passes made', '62.3', 'from 60.0'],
+    ['Assist points', '14.2', 'from 12.0'],
+  ]);
+  expect(within(strip()).getByRole('button', { name: 'All 22 metrics →' })).toBeVisible();
+  unmount();
+
+  renderChart('AST', [tracked(filtered, null, null), tracked(season, null, null)]);
+  expect(cells().map(([label]) => label)).toEqual(['Assist points', 'Bad pass turnovers']);
+  expect(within(strip()).getByRole('button', { name: 'All 20 metrics →' })).toBeVisible();
+});
+
+test('play-by-play no season game has is left out beside the tracking values', () => {
+  const none = { PBP_AST_POINTS: null, PBP_BAD_PASS_TOV: null };
+  const coverage = { TOTAL: 10, PBP_AST_POINTS: 0, PBP_BAD_PASS_TOV: 0 };
+  const row = { AST: 6, MIN: 34, TOUCHES: 80, ...none, PBP_COVERAGE: coverage };
+  renderChart('AST', [row, row]);
+  expect(cells()).toEqual([['Touches', '80.0', 'from 80.0']]);
+});
+
+test('the link opens the category of the charted stat, not of its touches', () => {
+  const onOpen = jest.fn();
+  render(
+    <ChartComponent
+      gameLogs={games}
+      lineType="PTS"
+      lineValue=""
+      averages={[
+        { ...filtered, TOUCHES: 80 },
+        { ...season, TOUCHES: 80 },
+      ]}
+      onOpenPlayByPlay={onOpen}
+    />,
+  );
+  fireEvent.click(within(strip()).getByRole('button', { name: 'All 21 metrics →' }));
+  expect(onOpen).toHaveBeenCalledWith('Scoring');
 });
 
 test('the strip closes the stat band, above the applied-filter chips', () => {

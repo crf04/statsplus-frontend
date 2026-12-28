@@ -3,7 +3,7 @@ import { Card } from 'react-bootstrap';
 import './GameLogFilter.css';
 import AppliedFilters from './AppliedFilters';
 import PlayByPlayChart from './PlayByPlayChart';
-import { playByPlayGroups, formatPlayByPlay } from './playByPlay';
+import { advancedColumns, advancedGroups, formatPlayByPlay } from './playByPlay';
 import { numericOrZero, toFiniteNumber } from './numberUtils';
 import { formatGameLogDate } from './calendarDate';
 
@@ -11,7 +11,7 @@ function PlayByPlaySummary({ averages, group }) {
   const has = (metric) => group.columns.some(({ key }) => key === metric);
   return (
     <div className="pbp-summary">
-      <table aria-label="Play-by-play averages">
+      <table aria-label="Advanced averages">
         <thead>
           <tr>
             <th scope="col">Metric</th>
@@ -53,7 +53,7 @@ function PlayByPlaySummary({ averages, group }) {
   );
 }
 
-// `playByPlay` is the Play-by-play view, { open, category }, which the strip
+// `playByPlay` is the Advanced view, { open, category }, which the strip
 // under the chart can also open; any change to it starts the sort over.
 const GameLogsTable = ({
   gameLogs,
@@ -64,13 +64,14 @@ const GameLogsTable = ({
   onPlayByPlayChange,
 }) => {
   const { open: showPlayByPlay, category } = playByPlay;
-  const groups = playByPlayGroups
+  const groups = advancedGroups
     .map((group) => ({
       ...group,
       columns: group.columns.filter(
-        ({ key }) =>
+        ({ key, tracking }) =>
           gameLogs?.some((game) => Object.hasOwn(game, key)) &&
-          averages[1]?.PBP_COVERAGE?.[key] !== 0,
+          // No season game has it: a tracking average is then null, a play-by-play count 0.
+          (tracking ? averages[1]?.[key] != null : averages[1]?.PBP_COVERAGE?.[key] !== 0),
       ),
     }))
     .filter((group) => group.columns.length);
@@ -168,7 +169,10 @@ const GameLogsTable = ({
 
       const aNumber = toFiniteNumber(aVal);
       const bNumber = toFiniteNumber(bVal);
-      if (sortField.startsWith('PBP_') && (aNumber === null || bNumber === null)) {
+      if (
+        advancedColumns.some(({ key }) => key === sortField) &&
+        (aNumber === null || bNumber === null)
+      ) {
         return Number(aNumber === null) - Number(bNumber === null);
       }
       let comparison;
@@ -255,7 +259,7 @@ const GameLogsTable = ({
               className="pbp-switch"
               onClick={() => onPlayByPlayChange({ ...playByPlay, open: !advanced })}
             >
-              Play-by-play
+              Advanced
             </button>
           )}
         </div>
@@ -265,7 +269,7 @@ const GameLogsTable = ({
 
         {advanced && (
           <>
-            <div className="pbp-categories" role="group" aria-label="Play-by-play category">
+            <div className="pbp-categories" role="group" aria-label="Advanced category">
               {groups.map(({ label }) => (
                 <button
                   type="button"
@@ -324,7 +328,7 @@ const GameLogsTable = ({
                 <tr key={index} className={`table-row ${index % 2 === 0 ? 'even' : 'odd'}`}>
                   {columns.map((col) => {
                     const value = game[col.key];
-                    if (col.key.startsWith('PBP_'))
+                    if (advanced && group.columns.includes(col))
                       return (
                         <td key={col.key} className="table-cell">
                           {formatPlayByPlay(col, value)}

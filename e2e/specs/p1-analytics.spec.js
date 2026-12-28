@@ -51,16 +51,20 @@ test.describe('P1 game-log analytics', () => {
       .getByRole('heading', { name: 'Per 36 Minutes Comparison' })
       .locator('..');
     await expect(per36Card.getByText('53.8%', { exact: true })).toHaveCount(2);
-    await page.getByRole('button', { name: 'Play-by-play', exact: true }).click();
-    await expect(januaryTenth.getByRole('cell').nth(4)).toHaveText('54.7%');
+    await page.getByRole('button', { name: 'Advanced', exact: true }).click();
+    await expect(januaryTenth.getByRole('cell').nth(4)).toHaveText('9');
+    await expect(januaryTenth.getByRole('cell').nth(6)).toHaveText('54.7%');
     await expect(januaryEighth.nth(4)).toHaveText('–');
     await expect(
-      page.getByRole('table', { name: 'Play-by-play averages' }).getByText('1/2 games'),
+      page.getByRole('table', { name: 'Advanced averages' }).getByText('1/2 games'),
     ).toHaveCount(14);
     await page.getByLabel('Chart metric').selectOption('PBP_PUTBACK_PTS');
     await expect(page.getByRole('img', { name: 'Putback points by game' })).toBeVisible();
     await page.getByRole('button', { name: 'Defense', exact: true }).click();
-    await expect(page.getByLabel('Chart metric')).toHaveValue('PBP_BAD_PASS_STL');
+    await expect(page.getByLabel('Chart metric')).toHaveValue('RIM_DFGA');
+    await page.getByRole('button', { name: 'Playmaking', exact: true }).click();
+    await expect(januaryTenth.getByRole('cell').nth(4)).toHaveText('68');
+    await expect(januaryEighth.nth(4)).toHaveText('–');
   });
   test('play-by-play filter retains a recorded zero', async ({ authenticatedPage: page }) => {
     await page.goto('/?player_name=LeBron+James&self_filters%5BPBP_LIVE_TOV%5D=0%2C0');

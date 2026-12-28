@@ -1,40 +1,35 @@
 {
   "schemaVersion": "trace-1",
-  "createdAt": "2026-10-28T06:10:52.207Z",
+  "createdAt": "2026-12-28T07:55:23.644Z",
   "payload": {
     "actions": [
       {
         "name": "tap",
-        "summary": "tap button \"+ Last N\"",
+        "summary": "tap button \"+ Last N games most recent only\" in \"+ Last N games\"",
         "target": {
           "role": "button",
-          "name": "+ Last N"
+          "name": "+ Last N games most recent only",
+          "within": "+ Last N games"
         }
       },
       {
         "name": "type",
-        "summary": "type \"1\" into spinbutton \"Last N games\"",
+        "summary": "type \"1\" into spinbutton \"Last N games\" in \"Filters\"",
         "target": {
           "role": "spinbutton",
           "name": "Last N games",
-          "placeholder": "Custom"
+          "placeholder": "Custom",
+          "within": "Filters"
         },
         "value": "1"
       },
       {
         "name": "tap",
-        "summary": "tap button \"Done\"",
+        "summary": "tap button \"Apply 1 change\" in \"Filters\"",
         "target": {
           "role": "button",
-          "name": "Done"
-        }
-      },
-      {
-        "name": "tap",
-        "summary": "tap button \"Apply 1 change\"",
-        "target": {
-          "role": "button",
-          "name": "Apply 1 change"
+          "name": "Apply 1 change",
+          "within": "Filters"
         }
       }
     ],
@@ -50,7 +45,7 @@
       "callIndex": 0,
       "agent": "default"
     },
-    "summary": "Set the Last N filter to 1 and applied it. The page now shows the URL game_filter=1, the active filter “last 1 games,” “1 of 2 games match,” and a single Game Logs row.",
+    "summary": "Added the Last N games filter with value 1 and applied it. The page now shows game_filter=1, “GAMES <= 1,” a 1/1 hit rate, and only the most recent 1/10 game in Game Logs.",
     "startPath": "/?player_name=LeBron+James",
     "endPath": "/?player_name=LeBron+James&game_filter=1",
     "endAnchors": [
@@ -58,10 +53,16 @@
         "text": "1/1"
       },
       {
+        "text": "100%"
+      },
+      {
         "text": "L5 1/1 · L10 1/1"
       },
       {
         "text": "GAMES <= 1"
+      },
+      {
+        "text": "vs ATL · game 1 of 1"
       },
       {
         "text": "last"
@@ -73,13 +74,6 @@
         "role": "button",
         "name": "Remove last",
         "text": "×"
-      },
-      {
-        "text": "1 of 2 games match"
-      },
-      {
-        "role": "button",
-        "name": "Clear all"
       }
     ],
     "goneAnchors": [
@@ -87,32 +81,28 @@
         "text": "1/2"
       },
       {
+        "text": "50%"
+      },
+      {
         "text": "L5 1/2 · L10 1/2"
       },
       {
-        "text": "2 of 2 games match"
+        "text": "vs ATL · game 2 of 2"
       },
       {
-        "text": "2 of 2 games"
+        "text": "+ Last N games"
       },
       {
-        "role": "cell",
-        "name": "1/8"
+        "text": "most recent only"
       },
       {
-        "role": "cell",
-        "name": "DAL"
+        "text": "+ Since a date"
       },
       {
-        "role": "cell",
-        "name": "L"
-      },
-      {
-        "role": "cell",
-        "name": "53%"
+        "text": "from a start date"
       }
     ],
-    "endWaitMs": 12377,
+    "endWaitMs": 12713,
     "keyedBy": {
       "cacheSchema": "trace-1",
       "policyVersion": "conservative/6",

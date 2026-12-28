@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import GameLogsTable from './GameLogsTable';
 
-// The Workspace owns the Play-by-play view; this holds it as GameLogFilter does.
+// The Workspace owns the Advanced view; this holds it as GameLogFilter does.
 const Table = (props) => {
   const [playByPlay, setPlayByPlay] = useState({ open: false, category: undefined });
   return <GameLogsTable playByPlay={playByPlay} onPlayByPlayChange={setPlayByPlay} {...props} />;
@@ -136,7 +136,7 @@ test('play-by-play shows covered samples and separates missing values from zero'
       averages={[sample, { ...sample, PBP_AST_POINTS: 18.2 }]}
     />,
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Play-by-play' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Advanced' }));
   expect(screen.queryByRole('button', { name: 'Defense' })).toBeNull();
   expect(screen.getAllByText('1/2 games')).toHaveLength(4);
   const rows = within(screen.getByRole('table', { name: 'Game Logs' }));
@@ -148,7 +148,7 @@ test('play-by-play shows covered samples and separates missing values from zero'
   expect(rows.getByText('21')).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: 'Fouls' }));
   expect(rows.getByText('0')).toBeVisible();
-  fireEvent.click(screen.getByRole('button', { name: 'Play-by-play' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Advanced' }));
   expect(screen.getByText('POT AST')).toBeVisible();
 });
 
@@ -160,10 +160,10 @@ test('play-by-play stays hidden until some game has a value', () => {
     PBP_SHOOTING_FOULS_DRAWN: null,
   };
   const { rerender } = render(<Table gameLogs={[{ ...gameLog, ...empty }]} />);
-  expect(screen.queryByRole('button', { name: 'Play-by-play' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Advanced' })).toBeNull();
 
   rerender(<Table gameLogs={[{ ...gameLog, ...empty, PBP_AST_POINTS: 0 }]} />);
-  expect(screen.getByRole('button', { name: 'Play-by-play' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Advanced' })).toBeVisible();
 });
 
 test('the chart follows category and metric, keeping zero and missing games in date order', () => {
@@ -175,7 +175,7 @@ test('the chart follows category and metric, keeping zero and missing games in d
       ]}
     />,
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Play-by-play' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Advanced' }));
   expect(screen.getByRole('img', { name: 'Putback points by game' })).toHaveAccessibleDescription(
     /1\/8.*unavailable.*1\/10.*0/,
   );
@@ -196,7 +196,7 @@ test('the chart follows category and metric, keeping zero and missing games in d
 
 test('an unsupported category stays hidden and an all-missing metric never charts as zero', () => {
   render(<Table gameLogs={[{ ...gameLog, PBP_PUTBACK_PTS: null, PBP_LIVE_TOV: 1 }]} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Play-by-play' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Advanced' }));
   expect(screen.queryByRole('button', { name: 'Fouls' })).toBeNull();
   expect(screen.getByRole('img', { name: 'Putback points by game' })).toHaveTextContent(
     'No data for these games',
@@ -213,7 +213,7 @@ test('a missing play-by-play stat sorts after observed zero in either direction'
       ]}
     />,
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Play-by-play' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Advanced' }));
   const table = within(screen.getByRole('table', { name: 'Game Logs' }));
   for (const order of [
     ['2', '0', '–'],
@@ -236,12 +236,12 @@ test('a partially republished season hides categories with no season coverage', 
       averages={[{}, { PBP_COVERAGE: { PBP_AST_POINTS: 1, PBP_BAD_PASS_STL: 0 } }]}
     />,
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Play-by-play' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Advanced' }));
   expect(screen.getByRole('button', { name: 'Playmaking' })).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Defense' })).toBeNull();
 });
 
-test('choosing a category or leaving Play-by-play starts the sort over by date', () => {
+test('choosing a category or leaving Advanced starts the sort over by date', () => {
   render(
     <Table
       gameLogs={[
@@ -258,7 +258,7 @@ test('choosing a category or leaving Play-by-play starts the sort over by date',
       .map((row) => row.firstChild.textContent);
   const sortByPutbacks = () =>
     fireEvent.click(screen.getByRole('button', { name: /Sort by Putback points/ }));
-  fireEvent.click(screen.getByRole('button', { name: 'Play-by-play' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Advanced' }));
   sortByPutbacks();
   expect(dates()).toEqual(['1/8', '1/9', '1/10']);
 
@@ -266,6 +266,57 @@ test('choosing a category or leaving Play-by-play starts the sort over by date',
   expect(dates()).toEqual(['1/10', '1/9', '1/8']);
 
   sortByPutbacks();
-  fireEvent.click(screen.getByRole('button', { name: 'Play-by-play' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Advanced' }));
   expect(dates()).toEqual(['1/10', '1/9', '1/8']);
+});
+
+test('tracking values sit in the play-by-play categories, with a missing game dashed and sorted last', () => {
+  const season = { TOUCHES: 74.2, CONTESTED_FGA: 8, RIM_DFGA: 3.4, DIST_MILES: 2.49 };
+  render(
+    <Table
+      gameLogs={[
+        { ...gameLog, TOUCHES: 68, CONTESTED_FGA: 4, RIM_DFGA: 0, DIST_MILES: 2.41 },
+        { ...gameLog, GAME_DATE: '2025-01-08', TOUCHES: null, RIM_DFGA: null, DIST_MILES: null },
+        { ...gameLog, GAME_DATE: '2025-01-06', TOUCHES: 92, RIM_DFGA: 5, DIST_MILES: 2.6 },
+      ]}
+      averages={[{ ...season, TOUCHES: 80 }, season]}
+    />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Advanced' }));
+  const category = (name) => fireEvent.click(screen.getByRole('button', { name }));
+  const table = within(screen.getByRole('table', { name: 'Game Logs' }));
+  const lastCells = () =>
+    table
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => row.lastChild.textContent);
+  expect(table.getByText('Contested shots')).toBeVisible();
+
+  category('Playmaking');
+  const averages = within(screen.getByRole('table', { name: 'Advanced averages' }));
+  expect(averages.getByRole('row', { name: 'Touches 80.0 74.2' })).toBeVisible();
+  expect(lastCells()).toEqual(['68', '–', '92']);
+  fireEvent.click(table.getByRole('button', { name: /Sort by Touches/ }));
+  expect(lastCells()).toEqual(['92', '68', '–']);
+  fireEvent.click(table.getByRole('button', { name: /Sort by Touches/ }));
+  expect(lastCells()).toEqual(['68', '92', '–']);
+
+  category('Defense');
+  expect(table.getByText('Rim shots defended')).toBeVisible();
+  expect(lastCells()).toEqual(['2.4 mi', '–', '2.6 mi']);
+});
+
+test('tracking columns stay hidden until a season game has a value', () => {
+  render(
+    <Table
+      gameLogs={[{ ...gameLog, TOUCHES: null, PBP_AST_POINTS: 21 }]}
+      averages={[
+        { TOUCHES: null, PBP_AST_POINTS: 21 },
+        { TOUCHES: null, PBP_AST_POINTS: 21 },
+      ]}
+    />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Advanced' }));
+  expect(screen.getAllByText('Assist points').length).toBeGreaterThan(0);
+  expect(screen.queryByText('Touches')).toBeNull();
 });

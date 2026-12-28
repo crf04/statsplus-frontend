@@ -1,0 +1,154 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { apiClient } from '../config';
+import { mockAuth } from '../contexts/signedOutAuthFixture';
+import ConnectPrompt from './ConnectPrompt';
+
+jest.mock('../contexts/AuthContext', () => jest.requireActual('../contexts/signedOutAuthFixture'));
+jest.mock('../utils/axiosConfig', () => ({ get: jest.fn() }));
+
+const PROMPT = 'Use CourtAI in Claude or ChatGPT';
+let uid = 0;
+
+const signIn = (id = `account-${(uid += 1)}`) =>
+  Object.assign(mockAuth, { currentUser: { uid: id }, isAuthenticated: true });
+
+const answer = (data) => apiClient.get.mockResolvedValue({ data });
+
+const show = (path = '/') =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <ConnectPrompt />
+    </MemoryRouter>,
+  );
+
+// Lets a resolved status request reach the component.
+const settle = () => act(async () => {});
+
+beforeEach(() => {
+  window.localStorage.clear();
+  apiClient.get.mockReset();
+  Object.assign(mockAuth, { currentUser: null, isAuthenticated: false });
+});
+
+test('an account that never connected sees the prompt and a link to set it up', async () => {
+  signIn();
+  answer({ last_success_at: null, connected: false });
+  show();
+
+  expect(await screen.findByText(PROMPT)).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Set it up' })).toHaveAttribute(
+    'href',
+    '/connect#guide-setup',
+  );
+  expect(screen.getByRole('button', { name: 'Dismiss' })).toBeEnabled();
+  expect(apiClient.get).toHaveBeenCalledTimes(1);
+  expect(new URL(apiClient.get.mock.calls[0][0]).pathname).toBe('/api/usage/mcp-status');
+});
+
+test.each([
+  ['connected', { last_success_at: null, connected: true }],
+  ['a backend without the field', { last_success_at: null }],
+  ['a string', { connected: 'false' }],
+  ['null', { connected: null }],
+  ['no body', null],
+])('nothing shows for %s', async (_, data) => {
+  signIn();
+  answer(data);
+  show();
+  await settle();
+
+  expect(apiClient.get).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText(PROMPT)).toBeNull();
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+test('a failed request shows nothing, not an error', async () => {
+  signIn();
+  apiClient.get.mockRejectedValue(new Error('Network Error'));
+  show();
+  await settle();
+
+  expect(apiClient.get).toHaveBeenCalledTimes(1);
+  expect(document.body.textContent).toBe('');
+});
+
+test('a signed-out visitor sends no request and sees nothing', async () => {
+  answer({ connected: false });
+  show();
+  await settle();
+
+  expect(apiClient.get).not.toHaveBeenCalled();
+  expect(screen.queryByText(PROMPT)).toBeNull();
+});
+
+test('the Connect page does not show it', async () => {
+  signIn();
+  answer({ connected: false });
+  show('/connect');
+  await settle();
+
+  expect(screen.queryByText(PROMPT)).toBeNull();
+});
+
+test('a dismissal holds after a reload and sends no further request', async () => {
+  signIn('dismisser');
+  answer({ connected: false });
+  const { unmount } = show();
+  fireEvent.click(await screen.findByRole('button', { name: 'Dismiss' }));
+
+  expect(screen.queryByText(PROMPT)).toBeNull();
+  unmount();
+  apiClient.get.mockClear();
+
+  show();
+  await settle();
+  expect(screen.queryByText(PROMPT)).toBeNull();
+  expect(apiClient.get).not.toHaveBeenCalled();
+});
+
+test('a dismissal belongs to the account that made it', async () => {
+  signIn('first');
+  answer({ connected: false });
+  const { rerender } = show();
+  fireEvent.click(await screen.findByRole('button', { name: 'Dismiss' }));
+
+  signIn('second');
+  rerender(
+    <MemoryRouter>
+      <ConnectPrompt />
+    </MemoryRouter>,
+  );
+  expect(await screen.findByText(PROMPT)).toBeVisible();
+});
+
+test('the status is read once per account however often the prompt remounts', async () => {
+  signIn('steady');
+  answer({ connected: true });
+  const { unmount } = show();
+  await settle();
+  unmount();
+  show('/matchups');
+  await settle();
+
+  expect(apiClient.get).toHaveBeenCalledTimes(1);
+});
+
+test('storage that throws still shows the prompt and lets it be dismissed', async () => {
+  const getItem = jest.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+    throw new Error('SecurityError');
+  });
+  const setItem = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new Error('QuotaExceededError');
+  });
+  try {
+    signIn();
+    answer({ connected: false });
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Dismiss' }));
+    expect(screen.queryByText(PROMPT)).toBeNull();
+  } finally {
+    getItem.mockRestore();
+    setItem.mockRestore();
+  }
+});

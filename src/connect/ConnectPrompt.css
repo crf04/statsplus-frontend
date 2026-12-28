@@ -1,0 +1,74 @@
+/* The status answer can arrive after the page has drawn, so the prompt floats
+   at the foot of the viewport instead of pushing content down. It sits above
+   the home page's fixed layer (1000) and below Bootstrap modals (1050), the
+   phone player sheet (2002+) and the feedback layers, and clear of the header
+   and the search toggle at the top. */
+.connect-prompt {
+  position: fixed;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  z-index: 1010;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 0 0 0 16px;
+  transform: translateX(-50%);
+  border: 1px solid var(--ct-line-strong);
+  border-radius: var(--ct-radius-card);
+  background: var(--ct-surface);
+  box-shadow: 0 10px 30px var(--ct-shadow-35);
+  font-size: 0.88rem;
+  text-align: left;
+}
+
+.connect-prompt p {
+  margin: 0;
+  color: var(--ct-text);
+}
+
+.connect-prompt a,
+.connect-prompt button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.connect-prompt a {
+  padding: 0 8px;
+  color: var(--ct-gold);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.connect-prompt a:hover {
+  text-decoration: underline;
+}
+
+.connect-prompt button {
+  padding: 0;
+  border: 0;
+  border-radius: var(--ct-radius-ctl);
+  background: none;
+  color: var(--ct-dim);
+  cursor: pointer;
+}
+
+.connect-prompt button:hover {
+  color: var(--ct-text);
+}
+
+.connect-prompt a:focus-visible,
+.connect-prompt button:focus-visible {
+  outline: 2px solid var(--ct-gold);
+  outline-offset: -2px;
+}
+
+/* Room past the footer, so the prompt never hides the last links. */
+.App:has(.connect-prompt) {
+  padding-bottom: 80px;
+}

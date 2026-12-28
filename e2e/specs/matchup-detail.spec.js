@@ -770,12 +770,13 @@ test('@critical selection card supports selection, deep links, and tab flips wit
     'true',
   );
 
+  await expect(card.getByRole('region', { name: 'BOS by position, PTS' })).toBeVisible();
   await card
     .getByRole('group', { name: 'Selection log stat' })
     .getByRole('button', { name: 'PRA' })
     .click();
   const headToHead = card.getByRole('region', { name: 'Games vs this opponent' });
-  await headToHead.getByText(/^vs BOS/).click();
+  // Beside the position tiles on a desktop, the games start open.
   await expect(headToHead.getByRole('columnheader', { name: 'PRA' })).toBeVisible();
   await expect(headToHead.getByText('+0.102').first()).toBeVisible();
   expect(selectionRequests).toBe(1);

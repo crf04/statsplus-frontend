@@ -3899,6 +3899,7 @@ describe('defense by position', () => {
     const tiles = await within(sheet).findByRole('region', { name: 'By position, PTS' });
     expect(within(tiles).getByText('vs players’ own averages')).toBeVisible();
     expect(tileNames(tiles)).toHaveLength(8);
+    expect(tileNames(tiles)[0]).toBe('Guards +6%, rank 27 of 30');
     await pickMarket('All');
     expect(screen.queryByRole('region', { name: /^By position/ })).not.toBeInTheDocument();
   });

@@ -130,7 +130,15 @@ for (const guide of [
       });
       const endpoint = '/api/usage/mcp-status';
       let latest: string | null = null;
-      await api.override({ [endpoint]: () => ({ body: { last_success_at: latest } }) });
+      await api.override({
+        [endpoint]: () => ({
+          body: {
+            last_success_at: latest,
+            connected: latest !== null,
+            month_calls: latest === null ? 0 : 1,
+          },
+        }),
+      });
       await app.open('/');
       await screen.getByRole('link', 'New Ask CourtAI in Claude, ChatGPT or Gemini').tap();
       const phone = await browser.evaluate(() => window.innerWidth <= 760);
@@ -194,6 +202,8 @@ for (const guide of [
         return null;
       });
       await expect(panel.getByText(/New CourtAI activity/)).toBeVisible();
+      // The check that confirms the first call also brings in the month's count.
+      await expect(screen.getByText(/^1 call in [A-Z][a-z]+, across all/)).toBeVisible();
       // Production Google sign-in returns via a full page load. An earlier
       // result from this same attempt must still count after the redirect.
       await browser.reload();

@@ -109,7 +109,7 @@ const useScrollToHash = () => {
 
 const ConnectPage = () => {
   useConnectVisit();
-  const monthCalls = useMonthCalls();
+  const [monthCalls, updateMonthCalls] = useMonthCalls();
   const { search } = useLocation();
   const requested = new URLSearchParams(search).get('app');
   const client = CLIENTS.find(({ id }) => id === requested) ?? CLIENTS[0];
@@ -208,6 +208,7 @@ const ConnectPage = () => {
                 client={client}
                 orgUrl={CLAUDE_ORG_INSTALL_URL}
                 copyUrl={() => copyUrl(client.connector)}
+                onStatus={updateMonthCalls}
               >
                 <div className="connect-url" role="group" aria-label="Connector URL">
                   <code>{client.connector}</code>

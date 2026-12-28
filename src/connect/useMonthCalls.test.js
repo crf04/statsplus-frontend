@@ -25,7 +25,7 @@ test.each([
   answer({ last_success_at: null, connected: true, month_calls });
   const { result } = renderHook(() => useMonthCalls());
 
-  await waitFor(() => expect(result.current).toBe(line));
+  await waitFor(() => expect(result.current[0]).toBe(line));
   expect(new URL(apiClient.get.mock.calls[0][0]).pathname).toBe('/api/usage/mcp-status');
 });
 
@@ -42,7 +42,7 @@ test.each([
   await settle();
 
   expect(apiClient.get).toHaveBeenCalledTimes(1);
-  expect(result.current).toBeNull();
+  expect(result.current[0]).toBeNull();
 });
 
 test('nothing when the request fails, as it does for a waitlisted account', async () => {
@@ -51,7 +51,7 @@ test('nothing when the request fails, as it does for a waitlisted account', asyn
   await settle();
 
   expect(apiClient.get).toHaveBeenCalledTimes(1);
-  expect(result.current).toBeNull();
+  expect(result.current[0]).toBeNull();
 });
 
 test('a signed-out visitor sends no request', async () => {
@@ -60,25 +60,35 @@ test('a signed-out visitor sends no request', async () => {
   await settle();
 
   expect(apiClient.get).not.toHaveBeenCalled();
-  expect(result.current).toBeNull();
+  expect(result.current[0]).toBeNull();
+});
+
+test('a status read elsewhere on the page updates the count', async () => {
+  answer({ connected: false, month_calls: 0 });
+  const { result } = renderHook(() => useMonthCalls());
+  await settle();
+  expect(result.current[0]).toBeNull();
+
+  act(() => result.current[1]({ connected: true, month_calls: 1 }));
+  expect(result.current[0]).toBe('1 call in December, across all your chat apps.');
 });
 
 test('a count never carries over to the next account', async () => {
   answer({ connected: true, month_calls: 640 });
   const { result, rerender } = renderHook(() => useMonthCalls());
-  await waitFor(() => expect(result.current).toMatch(/^640 calls/));
+  await waitFor(() => expect(result.current[0]).toMatch(/^640 calls/));
 
   let replyLate;
   apiClient.get.mockReturnValueOnce(new Promise((resolve) => (replyLate = resolve)));
   mockAuth.currentUser = { uid: 'second' };
   rerender();
-  expect(result.current).toBeNull();
+  expect(result.current[0]).toBeNull();
 
   answer({ connected: true, month_calls: 3 });
   mockAuth.currentUser = { uid: 'third' };
   rerender();
-  await waitFor(() => expect(result.current).toMatch(/^3 calls/));
+  await waitFor(() => expect(result.current[0]).toMatch(/^3 calls/));
   replyLate({ data: { connected: true, month_calls: 99 } });
   await settle();
-  expect(result.current).toMatch(/^3 calls/);
+  expect(result.current[0]).toMatch(/^3 calls/);
 });

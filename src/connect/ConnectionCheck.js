@@ -14,8 +14,9 @@ const time = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/New_York',
 });
 
-async function lastSuccess() {
+async function lastSuccess(onStatus) {
   const { data } = await apiClient.get(getApiUrl('MCP_STATUS'));
+  onStatus?.(data);
   const value = data?.last_success_at;
   if (value === null) return null;
   if (
@@ -28,16 +29,16 @@ async function lastSuccess() {
   return Date.parse(value);
 }
 
-export default function ConnectionCheck({ startedAt }) {
+export default function ConnectionCheck({ startedAt, onStatus }) {
   const { currentUser } = useAuth();
   return currentUser ? (
-    <Activity key={currentUser.uid} startedAt={startedAt} />
+    <Activity key={currentUser.uid} startedAt={startedAt} onStatus={onStatus} />
   ) : (
     <LoginButton size="sm" label="Sign in to check activity" />
   );
 }
 
-function Activity({ startedAt }) {
+function Activity({ startedAt, onStatus }) {
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -47,7 +48,7 @@ function Activity({ startedAt }) {
     pending.current = true;
     setBusy(true);
     try {
-      const last = await lastSuccess();
+      const last = await lastSuccess(onStatus);
       // This endpoint reports account-wide calls. An older call cannot prove
       // this setup, nor can we identify which client made a fresh call.
       if (last !== null && last >= startedAt) {
@@ -72,7 +73,7 @@ function Activity({ startedAt }) {
       setBusy(false);
       pending.current = false;
     }
-  }, [startedAt]);
+  }, [startedAt, onStatus]);
 
   useEffect(() => {
     if (success) return undefined;

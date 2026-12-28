@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { apiClient, getApiUrl } from '../config';
 
@@ -18,21 +18,22 @@ const describe = (data) => {
 
 // The signed-in account's successful connector calls this Eastern month, as a
 // sentence (crf04/statsplus#643). Null until known, and for good when the account
-// never connected or the count is missing.
+// never connected or the count is missing. The second value takes a connector
+// status read elsewhere on the page, such as the activity check's.
 export default function useMonthCalls() {
   const uid = useAuth().currentUser?.uid;
-  const [line, setLine] = useState(null);
+  // Kept per account, so a late answer never shows under the next one.
+  const [lines, setLines] = useState({});
+  const update = useCallback(
+    (status) => setLines((known) => ({ ...known, [uid]: describe(status) })),
+    [uid],
+  );
   useEffect(() => {
-    if (!uid) return undefined;
-    let current = true;
+    if (!uid) return;
     apiClient.get(getApiUrl('MCP_STATUS'), { expectedUserId: uid }).then(
-      ({ data }) => current && setLine(describe(data)),
+      ({ data }) => update(data),
       () => {},
     );
-    return () => {
-      current = false;
-      setLine(null);
-    };
-  }, [uid]);
-  return line;
+  }, [uid, update]);
+  return [lines[uid] ?? null, update];
 }

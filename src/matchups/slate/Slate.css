@@ -813,3 +813,8 @@
     padding: 2px 0;
   }
 }
+
+/* A defense's biggest soft spot by position, ruled off above its funnels. */
+.matchups-slate .ms-soft {
+  border-bottom: 1px solid var(--ct-line-strong);
+}

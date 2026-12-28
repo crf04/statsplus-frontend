@@ -10,10 +10,15 @@ import { fetchResolvedTargets, fetchTargetBacktests } from './targets/targetsApi
 import { fetchSeasons } from './seasonsApi';
 import { legacySeasons, publishedOnlySeasons, unpublishedSeasons } from './seasonChoicesFixture';
 import { seasonRefusalOr } from './servingSeason';
+import { apiClient } from './config';
 
 jest.mock('./slateApi', () => ({ fetchSlate: jest.fn() }));
 jest.mock('./matchups/matchupApi', () => ({ fetchMatchup: jest.fn() }));
 jest.mock('./seasonsApi', () => ({ fetchSeasons: jest.fn() }));
+jest.mock('./config', () => ({
+  ...jest.requireActual('./config'),
+  apiClient: { get: jest.fn() },
+}));
 jest.mock('./targets/targetsApi', () => ({
   fetchResolvedTargets: jest.fn(),
   fetchTargetBacktests: jest.fn(),
@@ -167,6 +172,46 @@ const quietMatchup = (away, home) => ({
   response: { injuries: { teams: [] } },
 });
 
+/*
+ * Defense by position, groups only: [vs expected, rank, allowed a game] for
+ * each defense, Position and stat. LAL's biggest is Bigs REB; Wings AST is
+ * bigger but greyed (too few a game) and Bigs 3PM has no comparison. BOS's
+ * best is just under +5%.
+ */
+const POSITION_FIGURES = {
+  LAL: {
+    Guard: { PTS: [0.06, 24, 20], REB: [0.01, 15, 5], AST: [0.02, 16, 6], '3PM': [0.03, 17, 3] },
+    Wing: { PTS: [-0.02, 12, 18], REB: [0.04, 20, 6], AST: [0.3, 30, 1], '3PM': [0.01, 14, 3] },
+    Big: { PTS: [0.08, 26, 14], REB: [0.153, 30, 12], AST: [0, 15, 2], '3PM': [null, null, 3] },
+  },
+  BOS: {
+    Guard: { PTS: [0.0499, 22, 20], REB: [-0.01, 13, 5], AST: [0.02, 16, 6], '3PM': [0, 15, 3] },
+    Wing: { PTS: [-0.02, 12, 18], REB: [0.04, 20, 6], AST: [0.01, 14, 1], '3PM': [0.01, 14, 3] },
+    Big: { PTS: [-0.06, 6, 14], REB: [0.02, 17, 12], AST: [0, 15, 3], '3PM': [null, null, 3] },
+  },
+};
+const positionAnswer = () => ({
+  season: '2025-26',
+  split: 'group',
+  status: 'ok',
+  reason: null,
+  as_of: '2026-01-14',
+  provenance: {},
+  players: {},
+  rows: ['Guard', 'Wing', 'Big', 'All'].flatMap((position) =>
+    ['PTS', 'REB', 'AST', '3PM'].map((stat) => ({
+      position,
+      stat,
+      teams: ['LAL', 'BOS'].map((tricode) => {
+        const [vsExpected, rank, allowed] = POSITION_FIGURES[tricode][position]?.[stat] ?? [
+          0.01, 15, 40,
+        ];
+        return { tricode, games: 40, allowed_per_game: allowed, vs_expected: vsExpected, rank };
+      }),
+    })),
+  ),
+});
+
 const Url = () => {
   const { pathname, search } = useLocation();
   return <output aria-label="Current URL">{pathname + search}</output>;
@@ -195,6 +240,8 @@ beforeEach(() => {
   fetchResolvedTargets.mockResolvedValue({ slateDate: '2026-01-15', entries: [] });
   fetchTargetBacktests.mockResolvedValue([]);
   fetchSeasons.mockResolvedValue(legacySeasons);
+  // No position read unless a test serves one.
+  apiClient.get.mockRejectedValue({ response: { status: 404 } });
 });
 
 afterEach(() => {
@@ -1283,5 +1330,78 @@ describe("the fit cards' Backtest season", () => {
     expect(within(screen.getByRole('article')).getByText('LeBron James')).toBeVisible();
     await waitFor(() => expect(batchSeasons()).toEqual(['2026-27']));
     expect(screen.queryByText(/backtest:/)).not.toBeInTheDocument();
+  });
+});
+
+describe('soft spot by position', () => {
+  const softSpot = (tricode) =>
+    within(defense(tricode)).queryByRole('link', { name: /vs their own averages/ });
+  const legend = () => screen.getByText(/% vs league average/);
+  beforeEach(() => apiClient.get.mockResolvedValue({ data: positionAnswer() }));
+
+  test('each defense shows its biggest soft spot by position above its funnels', async () => {
+    renderSlate();
+
+    await waitFor(() => expect(softSpot('LAL')).toBeInTheDocument());
+    expect(softSpot('LAL')).toHaveAccessibleName(
+      'LAL allows Bigs REB +15% vs their own averages, rank 30 of 30',
+    );
+    expect(softSpot('LAL')).toHaveTextContent('Bigs REB+15%');
+    // BOS's best, +4.99%, rounds to +5% but is under the floor.
+    expect(softSpot('BOS')).toBeNull();
+    expect(within(defense('LAL')).getAllByRole('link')[0]).toBe(softSpot('LAL'));
+    expect(legend()).toHaveTextContent(
+      '% vs league average, season; positions vs players’ own averages · rank 1 allows the fewest, 30 the most',
+    );
+    expect(
+      apiClient.get.mock.calls
+        .filter(([url]) => url.endsWith('/teams/position-defense'))
+        .map(([, { params }]) => params),
+    ).toEqual([{ split: 'group' }]);
+  });
+
+  test('a linked season reads that season and carries it into the link', async () => {
+    fetchSeasons.mockResolvedValue(unpublishedSeasons);
+    renderAt('/matchups?date=2026-01-15&season=2026-27');
+
+    await waitFor(() => expect(softSpot('LAL')).toBeInTheDocument());
+    expect(softSpot('LAL')).toHaveAttribute(
+      'href',
+      `/matchups/0022500584?team=${LAL}&season=2026-27`,
+    );
+    expect(
+      apiClient.get.mock.calls
+        .filter(([url]) => url.endsWith('/teams/position-defense'))
+        .map(([, { params }]) => params),
+    ).toEqual([{ split: 'group', season: '2026-27' }]);
+  });
+
+  test('the soft spot opens that defense’s Defense Sheet on its stat', async () => {
+    renderSlate();
+
+    await waitFor(() => expect(softSpot('LAL')).toBeInTheDocument());
+    expect(softSpot('LAL')).toHaveAttribute('href', `/matchups/0022500584?team=${LAL}`);
+    fireEvent.click(softSpot('LAL'));
+    expect(window.localStorage.getItem('courtai:matchups-market')).toBe('REB');
+  });
+
+  test.each([
+    [
+      'unavailable',
+      () => Promise.resolve({ data: { ...positionAnswer(), status: 'unavailable' } }),
+    ],
+    ['refused', () => Promise.reject({ response: { status: 403 } })],
+  ])('an %s read shows no soft spot and the plain legend', async (_label, answer) => {
+    apiClient.get.mockImplementation(answer);
+    renderSlate();
+
+    await screen.findByRole('region', { name: 'What LAL allows' });
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalled());
+    await act(async () => {});
+    expect(softSpot('LAL')).toBeNull();
+    expect(softSpot('BOS')).toBeNull();
+    expect(legend()).toHaveTextContent(
+      '% vs league average, season · rank 1 allows the fewest, 30 the most',
+    );
   });
 });

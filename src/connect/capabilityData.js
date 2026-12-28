@@ -4,7 +4,8 @@
 // ranks and Publish report were captured 2026-11-09, Edit Target and Delete
 // Target 2026-12-25. `card` marks answers drawn as a card where the chat app
 // supports it; `writes` marks the tools that change your account. Detroit on/off
-// uses the Dec 15 recording from the demo.
+// uses the Dec 15 recording from the demo. Defense by position uses the
+// public 2025-26 rebounding table through April 12, 2026.
 
 export const GROUPS = [
   { id: 'night', label: 'Read a night' },
@@ -91,6 +92,15 @@ export const CAPABILITIES = [
     prompt: 'Who allowed the most Restricted Area makes in 2025-26?',
     answer:
       'Washington, 21.07 per 48 (30th, +24.7% vs league); Detroit allowed the second fewest, 13.45 (2nd, −20.4%).',
+  },
+  {
+    group: 'matchup',
+    tool: 'Defense by position',
+    title: 'Compare defenses by position',
+    what: 'See how guards, wings and bigs performed against each team compared with their usual rates in the same minutes.',
+    prompt: 'Which defense gave opposing bigs the biggest rebounding boost in 2025-26?',
+    answer:
+      'Washington ranked 30th. Opposing bigs finished 16.08% above their expected rebound total for those minutes. As a group, they averaged 14.29 rebounds per game.',
   },
   {
     group: 'history',

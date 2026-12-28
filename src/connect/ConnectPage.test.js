@@ -294,7 +294,7 @@ test('Gemini starter examples copy the chart request and switch back with the ap
   expect(ask.getByText("Show Cade Cunningham's assists matchup against Charlotte.")).toBeVisible();
 });
 
-test('All opens on the first two jobs, and Show all reveals all 27 capabilities', async () => {
+test('All opens on the first two jobs, and Show all reveals all 28 capabilities', async () => {
   await renderConnectRoute();
 
   const tools = within(screen.getByRole('region', { name: 'Everything it can do' }));
@@ -302,12 +302,16 @@ test('All opens on the first two jobs, and Show all reveals all 27 capabilities'
     tools.getAllByRole('heading', { level: 4 }).map((heading) => heading.textContent);
 
   expect(tools.getByRole('button', { name: /^All/ })).toHaveAttribute('aria-pressed', 'true');
-  expect(cardTitles()).toHaveLength(8);
+  expect(cardTitles()).toHaveLength(9);
+  const position = within(
+    tools.getByRole('heading', { name: 'Compare defenses by position' }).closest('li'),
+  );
+  expect(position.getByText(/16.08% above/)).toBeVisible();
   expect(cardTitles()[0]).toBe('Scan a whole night');
 
-  fireEvent.click(tools.getByRole('button', { name: 'Show all 27 (19 more)' }));
+  fireEvent.click(tools.getByRole('button', { name: 'Show all 28 (19 more)' }));
 
-  expect(cardTitles()).toHaveLength(27);
+  expect(cardTitles()).toHaveLength(28);
   expect(tools.queryByRole('button', { name: /^Show all/ })).not.toBeInTheDocument();
 
   fireEvent.click(tools.getByRole('button', { name: /^Check the history/ }));

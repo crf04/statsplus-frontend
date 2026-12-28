@@ -77,7 +77,7 @@ signedOutTest(
 );
 
 signedOutTest(
-  'the guide links its six lessons, folds its replays and opens all 27 capabilities',
+  'the guide links its six lessons, folds its replays and opens all 28 capabilities',
   async ({ app, screen, browser }) => {
     await app.open('/connect');
 
@@ -115,10 +115,10 @@ signedOutTest(
     await contents.getByRole('link', 'Everything it can do').tap();
     await expect(browser).toHaveURL(/#guide-tools$/);
     const tools = screen.getByRole('region', 'Everything it can do');
-    await expect(tools.getByRole('heading', { level: 4 })).toHaveCount(8);
-    await tools.getByRole('button', 'Show all 27 (19 more)').tap();
-    await expect(tools.getByRole('heading', { level: 4 })).toHaveCount(27);
-    await expect(tools.getByRole('button', 'Show all 27 (19 more)')).toHaveCount(0);
+    await expect(tools.getByRole('heading', { level: 4 })).toHaveCount(9);
+    await tools.getByRole('button', 'Show all 28 (19 more)').tap();
+    await expect(tools.getByRole('heading', { level: 4 })).toHaveCount(28);
+    await expect(tools.getByRole('button', 'Show all 28 (19 more)')).toHaveCount(0);
   },
 );
 

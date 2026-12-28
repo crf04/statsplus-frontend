@@ -1,4 +1,4 @@
-import { playByPlayColumns } from '../playByPlay';
+import { advancedColumns } from '../playByPlay';
 // Controls shared by the filter editors.
 import ReactSlider from 'react-slider';
 import { formatNumber } from '../numberUtils';
@@ -106,9 +106,9 @@ export const StatSelect = ({ panel, columns = STAT_COLUMNS }) => (
         {STAT_LABELS[column] || column} ({column})
       </option>
     ))}
-    {columns === STAT_COLUMNS && playByPlayColumns.some(({ key }) => panel.columnRanges[key]) && (
-      <optgroup label="Play-by-play">
-        {playByPlayColumns
+    {columns === STAT_COLUMNS && advancedColumns.some(({ key }) => panel.columnRanges[key]) && (
+      <optgroup label="Advanced">
+        {advancedColumns
           .filter(({ key }) => panel.columnRanges[key])
           .map(({ key }) => (
             <option key={key} value={key}>
@@ -170,7 +170,7 @@ export const selfChipLabel = (filter) => {
       ? 0
       : 1;
   const name =
-    filter.column.startsWith('PBP_') ||
+    advancedColumns.some(({ key }) => key === filter.column) ||
     ['USG_PCT', 'REB_CHANCES', 'POTENTIAL_AST', 'REB_CONV_PCT', 'AST_CONV_PCT'].includes(
       filter.column,
     )

@@ -1,9 +1,8 @@
-import { playByPlayColumns, playByPlayFilterLabels } from '../playByPlay';
+import { advancedColumns, advancedFilterLabels } from '../playByPlay';
 // One state model owns draft filters and the URL patch emitted on Apply.
 import { useEffect, useState } from 'react';
 import { useReadAccess } from '../components/Auth/readAccess';
 import { fetchSeasons } from '../seasonsApi';
-import { seasonChoiceLabel } from '../servingSeason';
 import {
   OPPONENT_FILTERS,
   encodeRankRange,
@@ -66,7 +65,7 @@ export const STAT_COLUMNS = [
 ];
 
 export const STAT_LABELS = {
-  ...playByPlayFilterLabels,
+  ...advancedFilterLabels,
   PTS: 'Points',
   REB: 'Rebounds',
   REB_CHANCES: 'Rebound chances',
@@ -103,7 +102,7 @@ export const STAT_LABELS = {
    on the step grid so every value the slider reaches is what the chip shows. */
 export const STAT_PRECISION = {
   ...Object.fromEntries(
-    playByPlayColumns.map(({ key, max, unit }) => [
+    advancedColumns.map(({ key, max, unit }) => [
       key,
       max ? { digits: 3, step: 0.001 } : unit ? { digits: 1, step: 0.1 } : { digits: 0, step: 1 },
     ]),
@@ -196,7 +195,7 @@ const useFilterPanel = ({
     }
     // The original four fields predate API support for play-by-play filters.
     const columns = seasonGameLogs.some((row) => Object.hasOwn(row, 'PBP_LIVE_TOV'))
-      ? [...STAT_COLUMNS, ...playByPlayColumns.map(({ key }) => key)]
+      ? [...STAT_COLUMNS, ...advancedColumns.map(({ key }) => key)]
       : STAT_COLUMNS;
     const ranges = columns.reduce((acc, col) => {
       const values = seasonGameLogs
@@ -588,7 +587,7 @@ const useFilterPanel = ({
       ? defaultSeason
       : linkedSeason;
   const listed = choices
-    ? choices.map((choice) => ({ season: choice.season, label: seasonChoiceLabel(choice) }))
+    ? choices.map((choice) => ({ season: choice.season, label: choice.season }))
     : seasonChoices?.seasons.map((value) => ({ season: value, label: value }));
   const seasonOptions =
     listed && listed.length >= 2

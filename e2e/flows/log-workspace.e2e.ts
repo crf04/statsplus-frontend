@@ -253,7 +253,7 @@ signedInTest(
     await app.open('/?player_name=LeBron+James');
     const season = screen.getByRole('combobox', 'Season');
     await expect(season).toHaveValue('2026-27');
-    await expect(screen.getByRole('option', '2026-27 · early, 2–4 games per team')).toHaveCount(1);
+    await expect(screen.getByRole('option', '2026-27')).toHaveCount(1);
     await expect(screen.getByRole('cell', '31')).toBeVisible();
     await expect(browser).toHaveURL('/?player_name=LeBron+James');
     expect(new Set(sentSeasons())).toEqual(new Set(['2026-27']));

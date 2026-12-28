@@ -17,11 +17,6 @@
   color: var(--ct-dim);
 }
 
-.pbp-strip-coverage {
-  text-transform: none;
-  letter-spacing: 0;
-}
-
 .pbp-strip-cell {
   display: inline-flex;
   align-items: baseline;

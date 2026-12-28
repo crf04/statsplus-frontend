@@ -120,9 +120,7 @@ test('an Evidence season choice is sent as season and named over the bars', asyn
   expect(sentParams()).toEqual([
     { category: 'Traditional', team: 'Charlotte Hornets', date: null, season: '2026-27' },
   ]);
-  expect(
-    screen.getByText('Evidence season 2026-27 · early, 2–4 games per team'),
-  ).toBeInTheDocument();
+  expect(screen.getByText('Evidence season 2026-27')).toBeInTheDocument();
   expect(screen.getByText('Points')).toBeInTheDocument();
   expect(screen.getByText('110.8')).toBeInTheDocument();
 });

@@ -1077,7 +1077,7 @@ describe('Evidence season', () => {
       ]),
     );
     expect(screen.getByRole('button', { name: 'Evidence season 2026-27' })).toBeVisible();
-    expect(seasonSelect()).toHaveDisplayValue('2026-27 · early, 2–4 games per team');
+    expect(seasonSelect()).toHaveDisplayValue('2026-27');
     expect(screen.getByRole('note')).toHaveTextContent(
       'Scores use 2025-26 team defense (80–82 games per team) until every team has played 10 games.',
     );

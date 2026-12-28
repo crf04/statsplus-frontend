@@ -125,7 +125,7 @@ const GameLogFilter = ({ notice = null }) => {
   };
   const [gameLogs, setGameLogs] = useState([]);
   const [averages, setAverages] = useState([]);
-  // The Game Logs Play-by-play view, which the strip under the chart opens too.
+  // The Game Logs Advanced view, which the strip under the chart opens too.
   const [playByPlay, setPlayByPlay] = useState({ open: false, category: undefined });
   const gameLogsRef = useRef(null);
   // Scrolled after the opened view renders: on a short page the scroll would

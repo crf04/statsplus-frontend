@@ -44,6 +44,8 @@ const FG2 = shooting('FG2M', 'FG2A', '2P');
 const FG3 = shooting('FG3M', 'FG3A', '3P');
 const FT = shooting('FTM', 'FTA', 'FT');
 const CHANCES = count('REB_CHANCES', 'Chances');
+const TOUCHES = count('TOUCHES', 'Touches');
+const BALL = [TOUCHES, count('PASSES_MADE', 'Passes')];
 
 // The box line every game shows; the charted stat's column is gold.
 const BOX = [
@@ -59,9 +61,9 @@ const BOX = [
 
 // What sits behind the charted stat: its volume, chances and usage.
 const SUPPORTING = {
-  PTS: [USG, FG, FG3, FT],
+  PTS: [USG, FG, FG3, FT, TOUCHES],
   REB: [CHANCES],
-  AST: [count('POTENTIAL_AST', 'Potential'), USG],
+  AST: [count('POTENTIAL_AST', 'Potential'), USG, ...BALL],
   FG3M: [FG3, USG],
   FG3A: [FG3, USG],
   FGM: [FG, FG2, FG3, USG],
@@ -70,11 +72,11 @@ const SUPPORTING = {
   FG2A: [FG2, FG3, USG],
   FTM: [FT, FG, USG],
   FTA: [FT, FG, USG],
-  PRA: [USG],
+  PRA: [USG, ...BALL],
   PR: [USG],
-  PA: [USG],
-  TOV: [USG],
-  RA: [CHANCES],
+  PA: [USG, ...BALL],
+  TOV: [USG, TOUCHES],
+  RA: [CHANCES, ...BALL],
 };
 
 // "Wed, Nov 4", from an ISO date.

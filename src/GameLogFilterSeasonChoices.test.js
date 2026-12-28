@@ -94,19 +94,11 @@ afterEach(() => {
 test('with 2026-27 offered and no season_filter, the first read and the Season control are 2026-27', async () => {
   renderAt('/?player_name=LeBron+James');
   const select = await seasonSelect();
-  await waitFor(() =>
-    expect(optionLabels(select)).toEqual([
-      '2026-27 · early, 2–4 games per team',
-      '2025-26',
-      '2024-25',
-    ]),
-  );
+  await waitFor(() => expect(optionLabels(select)).toEqual(['2026-27', '2025-26', '2024-25']));
   await waitFor(() => expect(select).toHaveValue('2026-27'));
   expect(requests()).toEqual([{ player_name: 'LeBron James', season_filter: '2026-27' }]);
   expect(url()).toBe('/?player_name=LeBron+James');
-  expect(screen.getByRole('combobox', { name: 'Season' })).toHaveDisplayValue(
-    '2026-27 · early, 2–4 games per team',
-  );
+  expect(screen.getByRole('combobox', { name: 'Season' })).toHaveDisplayValue('2026-27');
 });
 
 test('an unchanged apply re-reads the page season', async () => {

@@ -1,32 +1,35 @@
 {
   "schemaVersion": "trace-1",
-  "createdAt": "2026-10-28T06:12:11.077Z",
+  "createdAt": "2026-12-28T07:55:23.374Z",
   "payload": {
     "actions": [
       {
         "name": "tap",
-        "summary": "tap button \"+ Last N\"",
+        "summary": "tap button \"+ Last N games most recent only\" in \"+ Last N games\"",
         "target": {
           "role": "button",
-          "name": "+ Last N"
+          "name": "+ Last N games most recent only",
+          "within": "+ Last N games"
         }
       },
       {
         "name": "type",
-        "summary": "type \"1\" into spinbutton \"Last N games\"",
+        "summary": "type \"1\" into spinbutton \"Last N games\" in \"Filters\"",
         "target": {
           "role": "spinbutton",
           "name": "Last N games",
-          "placeholder": "Custom"
+          "placeholder": "Custom",
+          "within": "Filters"
         },
         "value": "1"
       },
       {
         "name": "tap",
-        "summary": "tap button \"Apply 1 change\"",
+        "summary": "tap button \"Apply 1 change\" in \"Filters\"",
         "target": {
           "role": "button",
-          "name": "Apply 1 change"
+          "name": "Apply 1 change",
+          "within": "Filters"
         }
       }
     ],
@@ -42,7 +45,7 @@
       "callIndex": 0,
       "agent": "default"
     },
-    "summary": "Set the Last N filter to 1 and applied it. The page now shows GAMES <= 1 and 1 of 2 games match, with only the latest 1/10 game in the game log.",
+    "summary": "Set the Last N games filter to 1 and applied it. The page now shows GAMES ≤ 1, a 1 of 2 games indicator, and a single game-log row.",
     "startPath": "/?player_name=LeBron+James",
     "endPath": "/?player_name=LeBron+James&game_filter=1",
     "endAnchors": [
@@ -50,10 +53,16 @@
         "text": "1/1"
       },
       {
+        "text": "100%"
+      },
+      {
         "text": "L5 1/1 · L10 1/1"
       },
       {
         "text": "GAMES <= 1"
+      },
+      {
+        "text": "vs ATL · game 1 of 1"
       },
       {
         "text": "last"
@@ -65,13 +74,6 @@
         "role": "button",
         "name": "Remove last",
         "text": "×"
-      },
-      {
-        "text": "Last N"
-      },
-      {
-        "role": "button",
-        "name": "Done"
       }
     ],
     "goneAnchors": [
@@ -79,28 +81,28 @@
         "text": "1/2"
       },
       {
+        "text": "50%"
+      },
+      {
         "text": "L5 1/2 · L10 1/2"
       },
       {
-        "text": "Add a filter"
+        "text": "vs ATL · game 2 of 2"
       },
       {
-        "text": "+ Teammate"
+        "text": "+ Last N games"
       },
       {
-        "text": "+ Last N"
+        "text": "most recent only"
       },
       {
-        "text": "+ Since"
+        "text": "+ Since a date"
       },
       {
-        "text": "+ Home / Away"
-      },
-      {
-        "text": "+ Minutes"
+        "text": "from a start date"
       }
     ],
-    "endWaitMs": 11978,
+    "endWaitMs": 12445,
     "keyedBy": {
       "cacheSchema": "trace-1",
       "policyVersion": "conservative/6",

@@ -44,7 +44,7 @@ const FG2 = shooting('FG2M', 'FG2A', '2P');
 const FG3 = shooting('FG3M', 'FG3A', '3P');
 const FT = shooting('FTM', 'FTA', 'FT');
 const CHANCES = count('REB_CHANCES', 'Chances');
-// Dashed for a game without one, while another game shown has it.
+// Dashed for a game without one, once a season game has it.
 const tracked = (key, label) => ({ ...count(key, label), tracking: true });
 const TOUCHES = tracked('TOUCHES', 'Touches');
 const BALL = [TOUCHES, tracked('PASSES_MADE', 'Passes')];
@@ -106,7 +106,7 @@ const rankTone = (rank) => (rank >= 21 ? 'is-soft' : rank <= 10 ? 'is-tough' : '
  * with ‹ ›: its result against the sportsbook close, the opponent's rank in
  * the charted stat, and the box line behind it.
  */
-const GameStrip = ({ gameLogs, index, lineType, opponentRanks, onPick }) => {
+const GameStrip = ({ gameLogs, index, lineType, opponentRanks, seasonAverages, onPick }) => {
   const row = gameLogs[index];
   const matchup = typeof row?.MATCHUP === 'string' ? row.MATCHUP : '';
   const opponent = matchup.split(' ')[2] || '';
@@ -124,7 +124,8 @@ const GameStrip = ({ gameLogs, index, lineType, opponentRanks, onPick }) => {
   ]
     .map((column) => ({
       ...column,
-      text: column.read(row) ?? (column.tracking && gameLogs.some(column.read) ? '–' : null),
+      text:
+        column.read(row) ?? (column.tracking && seasonAverages?.[column.key] != null ? '–' : null),
     }))
     .filter((column) => column.text !== null);
 

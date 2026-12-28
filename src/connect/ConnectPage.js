@@ -8,6 +8,7 @@ import SetupSteps from './SetupSteps';
 import CopyPrompt from './CopyPrompt';
 import SetupTabs from './SetupTabs';
 import useConnectVisit from './useConnectVisit';
+import useMonthCalls from './useMonthCalls';
 import './ConnectPage.css';
 
 // Claude's install links open its Add custom connector dialog with the name and URL filled in;
@@ -108,6 +109,7 @@ const useScrollToHash = () => {
 
 const ConnectPage = () => {
   useConnectVisit();
+  const monthCalls = useMonthCalls();
   const { search } = useLocation();
   const requested = new URLSearchParams(search).get('app');
   const client = CLIENTS.find(({ id }) => id === requested) ?? CLIENTS[0];
@@ -163,9 +165,14 @@ const ConnectPage = () => {
           <p className="connect-lede">
             Ask about NBA matchups and game logs, then explore the numbers in interactive charts.
           </p>
-          <a className="try-link" href="#try">
-            Try before connecting ↓
-          </a>
+          {/* The count takes the link's place, so its arrival moves nothing below. */}
+          {monthCalls ? (
+            <span className="connect-month-calls">{monthCalls}</span>
+          ) : (
+            <a className="try-link" href="#try">
+              Try before connecting ↓
+            </a>
+          )}
         </div>
         <div className="demo-start">
           {CLIENTS.map((choice) => (

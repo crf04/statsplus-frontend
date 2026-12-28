@@ -1,0 +1,38 @@
+import { useEffect, useState } from 'react';
+import { useAuth } from '../contexts/AuthContext';
+import { apiClient, getApiUrl } from '../config';
+
+const easternMonth = new Intl.DateTimeFormat('en-US', {
+  month: 'long',
+  timeZone: 'America/New_York',
+});
+
+const describe = (data) => {
+  const calls = data?.month_calls;
+  if (data?.connected !== true || !Number.isInteger(calls) || calls < 0) return null;
+  return (
+    `${calls.toLocaleString('en-US')} ${calls === 1 ? 'call' : 'calls'} ` +
+    `in ${easternMonth.format(new Date())}, across all your chat apps.`
+  );
+};
+
+// The signed-in account's successful connector calls this Eastern month, as a
+// sentence (crf04/statsplus#643). Null until known, and for good when the account
+// never connected or the count is missing.
+export default function useMonthCalls() {
+  const uid = useAuth().currentUser?.uid;
+  const [line, setLine] = useState(null);
+  useEffect(() => {
+    if (!uid) return undefined;
+    let current = true;
+    apiClient.get(getApiUrl('MCP_STATUS'), { expectedUserId: uid }).then(
+      ({ data }) => current && setLine(describe(data)),
+      () => {},
+    );
+    return () => {
+      current = false;
+      setLine(null);
+    };
+  }, [uid]);
+  return line;
+}

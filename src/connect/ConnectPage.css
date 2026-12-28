@@ -286,12 +286,15 @@
   background: var(--ct-gold-fill-hover);
   color: var(--ct-on-1a1206);
 }
-.try-link {
+.try-link,
+.connect-month-calls {
   display: inline-block;
   margin-top: 10px;
-  color: var(--ct-gold);
   font-size: 14px;
   font-weight: 600;
+}
+.try-link {
+  color: var(--ct-gold);
 }
 #guide-setup {
   position: relative;

@@ -1,3 +1,4 @@
+import { SLATE_TIMEOUT } from './apiSettings';
 import { apiClient, getApiUrl } from './config';
 import { isCalendarDate } from './calendarDate';
 import { isRecord, strictDecoders } from './decoding';
@@ -113,6 +114,7 @@ export const fetchSlateEdges = async ({ date, signal, fallback, season } = {}) =
         ...(season ? { season } : {}),
       },
       signal,
+      timeout: SLATE_TIMEOUT,
     });
     return decodeSlateEdges(response.data);
   } catch (error) {

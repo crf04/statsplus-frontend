@@ -1094,7 +1094,7 @@ function Detail({ matchup, gameId, evidence }) {
   const windowKey =
     WINDOWS.find((item) => item.key === searchParams.get('window'))?.key ?? 'season';
   const deviation =
-    DEVIATIONS.find((item) => String(item.value) === searchParams.get('deviation'))?.value ?? 1;
+    DEVIATIONS.find((item) => String(item.value) === searchParams.get('deviation'))?.value ?? 0;
   const [chosenMarket, setChosenMarket] = useState(readStoredMarket);
   const selectedId = searchParams.get('player');
   const selectionTriggers = useRef(new Map());
@@ -1364,7 +1364,7 @@ function Detail({ matchup, gameId, evidence }) {
                 aria-label={item.label}
                 title={item.label}
                 key={item.value}
-                onClick={() => updateSetting('deviation', item.value, 1)}
+                onClick={() => updateSetting('deviation', item.value, 0)}
               >
                 {item.value === 0 ? 'All' : `${item.value}σ`}
               </button>

@@ -42,6 +42,12 @@ body {
   box-shadow: 0 8px 25px var(--ct-gold-bg-15);
 }
 
+/* Stacked under the Player Profile, each card is as tall as its content;
+   alone, the profile matches the Opposing Team Profile beside it. */
+.profile-stack > .dark-card:not(:only-child) {
+  height: auto;
+}
+
 /* A dialog does not lift: a pointer resting on its edge would hover it, lift
    it off the pointer, and drop it back, forever. */
 .modal-content.dark-card:hover {

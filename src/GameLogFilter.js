@@ -45,6 +45,7 @@ import ErrorMessage from './feedback/ErrorMessage';
 // libraries load on demand instead of delaying the landing prompt.
 const PlayerProfile = lazy(() => import('./PlayerProfile'));
 const OpposingTeamProfile = lazy(() => import('./OpposingTeamProfile'));
+const OpponentByPosition = lazy(() => import('./positionDefense/OpponentByPosition'));
 const ChartComponent = lazy(() => import('./ChartComponent'));
 
 // Renders nothing; mounted beside a lazy section inside the same Suspense
@@ -1023,7 +1024,7 @@ const GameLogFilter = ({ notice = null }) => {
 
           {access.openReads && (
             <Row className="mb-5">
-              <Col md={6}>
+              <Col md={6} className="profile-stack">
                 {/* It shows beside the Opposing Team Profile, which waits for /seasons. */}
                 {!awaitingSeasonChoices && (
                   <Suspense fallback={null}>
@@ -1034,6 +1035,17 @@ const GameLogFilter = ({ notice = null }) => {
                       lineType={lineType}
                       setLineType={setLineType}
                       onSettled={handleProfileSettled}
+                    />
+                  </Suspense>
+                )}
+                {/* Never waited on: the page settles without it. */}
+                {!awaitingSeasonChoices && (
+                  <Suspense fallback={null}>
+                    <OpponentByPosition
+                      team={TEAM_CODES[selectedTeam] ?? null}
+                      lineType={lineType}
+                      playerId={playerId}
+                      season={profileChoice?.season ?? null}
                     />
                   </Suspense>
                 )}

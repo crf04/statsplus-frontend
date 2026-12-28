@@ -32,7 +32,7 @@ test('decodes one split into figures by Position, stat and team, with each label
   expect(table.season).toBe('2026-27');
   expect(table.asOf).toBe('2026-12-26');
   expect(table.players).toEqual({ 1642270: 'Big' });
-  expect(table.figures.Big.REB.WAS).toEqual({
+  expect(table.cells.Big.REB.WAS).toEqual({
     tricode: 'WAS',
     games: 33,
     allowedPerGame: 16.7,

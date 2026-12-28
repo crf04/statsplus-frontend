@@ -53,7 +53,7 @@ const decodePlayers = (value, positions) => {
 
 /*
  * Null when the answer is unavailable: the page then shows no block for this
- * split rather than an error. Otherwise `figures[position][stat][tricode]`,
+ * split rather than an error. Otherwise `cells[position][stat][tricode]`,
  * and each Position's league average allowed per game, which marks a stat too
  * small to read.
  */
@@ -66,16 +66,16 @@ export const decodePositionDefense = (data, split) => {
   }
   if (!Array.isArray(data.rows)) throw invalid();
   const known = [...positions, ALL];
-  const figures = {};
+  const cells = {};
   const leagueAverage = {};
   for (const row of data.rows) {
     if (!isRecord(row) || !known.includes(row.position) || !Array.isArray(row.teams)) {
       throw invalid();
     }
     const stat = requireString(row.stat);
-    figures[row.position] ??= {};
+    cells[row.position] ??= {};
     leagueAverage[row.position] ??= {};
-    if (figures[row.position][stat]) throw invalid();
+    if (cells[row.position][stat]) throw invalid();
     const teams = {};
     for (const team of row.teams.map(decodeTeam)) {
       if (teams[team.tricode]) throw invalid();
@@ -84,7 +84,7 @@ export const decodePositionDefense = (data, split) => {
     const allowed = Object.values(teams)
       .map((team) => team.allowedPerGame)
       .filter((value) => value !== null);
-    figures[row.position][stat] = teams;
+    cells[row.position][stat] = teams;
     leagueAverage[row.position][stat] = allowed.length
       ? allowed.reduce((sum, value) => sum + value, 0) / allowed.length
       : null;
@@ -94,7 +94,7 @@ export const decodePositionDefense = (data, split) => {
     season: data.season,
     asOf: data.as_of === null ? null : requireString(data.as_of),
     positions,
-    figures,
+    cells,
     leagueAverage,
     players: decodePlayers(data.players, positions),
   };
@@ -107,25 +107,25 @@ export const statOfMarket = (market) => STAT_OF_MARKET[market] ?? market;
 const NAMES = { Guard: 'Guards', Wing: 'Wings', Big: 'Bigs' };
 export const positionName = (position) => NAMES[position] ?? position;
 
-// Below this many a game across the league, a Position's figure is too small to read.
+// Below this many a game across the league, a Position's cell is too small to read.
 const THIN = 2;
 
 /*
- * One split's figures against `team` for a page market, in Position order, or
+ * One split's cells against `team` for a page market, in Position order, or
  * null when the read has no rows for that stat. `mine` is the player's own
  * label in this split.
  */
 export const figuresFor = (table, team, market, playerId) => {
   const stat = statOfMarket(market);
-  if (!table || !table.figures[ALL]?.[stat]) return null;
+  if (!table || !table.cells[ALL]?.[stat]) return null;
   const mine = playerId == null ? null : (table.players[String(playerId)] ?? null);
-  const figures = table.positions
+  const cells = table.positions
     .map((position) => {
-      const figure = table.figures[position]?.[stat]?.[team];
-      if (!figure) return null;
+      const cell = table.cells[position]?.[stat]?.[team];
+      if (!cell) return null;
       const average = table.leagueAverage[position][stat];
       return {
-        ...figure,
+        ...cell,
         position,
         stat: market,
         average,
@@ -134,7 +134,7 @@ export const figuresFor = (table, team, market, playerId) => {
       };
     })
     .filter(Boolean);
-  return figures.length ? figures : null;
+  return cells.length ? cells : null;
 };
 
 export const fetchPositionDefense = async (split, { season, signal } = {}) => {

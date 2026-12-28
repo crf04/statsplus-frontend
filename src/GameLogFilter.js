@@ -9,6 +9,8 @@ import { useLineSelection } from './lineSelection';
 import FilterOptions from './FilterOptions';
 import PerformanceAverages from './PerformanceAverages';
 import GameLogsTable from './GameLogsTable';
+import Switcher from './trackingPrototype/Switcher';
+import { isPrototypeActive, useVariant } from './trackingPrototype/mode';
 import NaturalLanguageQuery from './NaturalLanguageQuery';
 import PlayerStatsCards from './PlayerStatsCards';
 import SavedFilterSetsModal from './SavedFilterSetsModal';
@@ -127,6 +129,7 @@ const GameLogFilter = ({ notice = null }) => {
   const [averages, setAverages] = useState([]);
   // The Game Logs Play-by-play view, which the strip under the chart opens too.
   const [playByPlay, setPlayByPlay] = useState({ open: false, category: undefined });
+  const proto = useVariant();
   const gameLogsRef = useRef(null);
   // Scrolled after the opened view renders: on a short page the scroll would
   // otherwise stop at the page's old end, short of Game Logs.
@@ -1068,6 +1071,7 @@ const GameLogFilter = ({ notice = null }) => {
               </div>
 
               <div className="game-logs-main" ref={gameLogsRef}>
+                {isPrototypeActive() && <Switcher {...proto} />}
                 <GameLogsTable
                   averages={averages}
                   gameLogs={gameLogs}

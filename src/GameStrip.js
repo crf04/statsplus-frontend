@@ -1,6 +1,7 @@
 import { formatNumber, numericOrZero, ordinal, toFiniteNumber } from './numberUtils';
 import { bookName } from './matchups/displayConfig';
 import { shortSlateDay } from './home/homeFormat';
+import { useVariant } from './trackingPrototype/mode';
 
 // Line types whose code is not what a reader calls the stat.
 const STAT_NAMES = {
@@ -103,6 +104,7 @@ const rankTone = (rank) => (rank >= 21 ? 'is-soft' : rank <= 10 ? 'is-tough' : '
  * the charted stat, and the box line behind it.
  */
 const GameStrip = ({ gameLogs, index, lineType, opponentRanks, onPick }) => {
+  const { variant } = useVariant();
   const row = gameLogs[index];
   const matchup = typeof row?.MATCHUP === 'string' ? row.MATCHUP : '';
   const opponent = matchup.split(' ')[2] || '';
@@ -117,6 +119,7 @@ const GameStrip = ({ gameLogs, index, lineType, opponentRanks, onPick }) => {
   const columns = [
     ...BOX.map((column) => ({ ...column, charted: column.key === lineType })),
     ...(SUPPORTING[lineType] || []),
+    ...(variant === 'C' ? [count('TOUCHES', 'Touches'), count('PASSES_MADE', 'Passes')] : []),
   ]
     .map((column) => ({ ...column, text: column.read(row) }))
     .filter((column) => column.text !== null);

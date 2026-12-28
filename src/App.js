@@ -16,6 +16,14 @@ import { reportRenderError } from './errorReporting';
 import { isReloadingForMissingAsset } from './staleBuild';
 import { filterQueryString, filterSetFromSearchParams } from './filterUtils';
 import './App.css';
+import { PROTO_STANDALONE } from './trackingPrototype/mode';
+import { DEMO_URL, installMockApi } from './trackingPrototype/mock/install';
+
+// PROTOTYPE (throwaway, branch prototype/tracking-columns)
+if (PROTO_STANDALONE) {
+  installMockApi();
+  if (!window.location.search) window.history.replaceState(null, '', DEMO_URL);
+}
 
 const GameLogFilter = lazy(() => import('./GameLogFilter.js'));
 const SlatePage = lazy(() => import('./SlatePage'));

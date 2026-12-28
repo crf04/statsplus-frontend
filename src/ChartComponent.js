@@ -5,6 +5,7 @@ import MetricsDashboardRow from './MetricsDashboardRow';
 import AppliedFilters from './AppliedFilters';
 import PlayByPlayStrip from './PlayByPlayStrip';
 import GameStrip from './GameStrip';
+import TrackingStrip from './trackingPrototype/TrackingStrip';
 import { formatNumber, numericOrZero, toFiniteNumber } from './numberUtils';
 import { postedLineFor } from './gameLogsApi';
 import { bookName } from './matchups/displayConfig';
@@ -288,6 +289,7 @@ const ChartComponent = ({
               chances={tracking && trackingCard(tracking, averages)}
             />
             <PlayByPlayStrip lineType={lineType} averages={averages} onOpenAll={onOpenPlayByPlay} />
+            <TrackingStrip averages={averages} />
           </div>
           {/* The Player box above already names the player. */}
           <div className="chart-filters">

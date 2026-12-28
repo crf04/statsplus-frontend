@@ -6,6 +6,7 @@ import PlayByPlayChart from './PlayByPlayChart';
 import { playByPlayGroups, formatPlayByPlay } from './playByPlay';
 import { numericOrZero, toFiniteNumber } from './numberUtils';
 import { formatGameLogDate } from './calendarDate';
+import { TRACKING_COLUMNS, trackingText, useVariant } from './trackingPrototype/mode';
 
 function PlayByPlaySummary({ averages, group }) {
   const has = (metric) => group.columns.some(({ key }) => key === metric);
@@ -63,6 +64,9 @@ const GameLogsTable = ({
   playByPlay,
   onPlayByPlayChange,
 }) => {
+  const { variant } = useVariant();
+  const [trackingOpen, setTrackingOpen] = useState(true);
+  const tracking = variant === 'B' && trackingOpen;
   const { open: showPlayByPlay, category } = playByPlay;
   const groups = playByPlayGroups
     .map((group) => ({
@@ -78,7 +82,7 @@ const GameLogsTable = ({
   const available = groups.some((item) =>
     item.columns.some(({ key }) => gameLogs.some((game) => game[key] != null)),
   );
-  const advanced = available && showPlayByPlay;
+  const advanced = available && showPlayByPlay && !tracking;
   const [sortField, setSortField] = useState('GAME_DATE');
   const [sortDirection, setSortDirection] = useState('desc');
   const [sortedFor, setSortedFor] = useState(playByPlay);
@@ -233,6 +237,12 @@ const GameLogsTable = ({
     { key: 'REB_CHANCES', label: 'REB CH', width: '54px' },
     { key: 'AST', label: 'AST', width: '40px' },
     { key: 'POTENTIAL_AST', label: 'POT AST', width: '60px' },
+    ...(variant === 'A'
+      ? [
+          { key: 'TOUCHES', label: 'TOUCH', width: '50px' },
+          { key: 'PASSES_MADE', label: 'PASS', width: '44px' },
+        ]
+      : []),
     { key: 'STL', label: 'STL', width: '40px' },
     { key: 'BLK', label: 'BLK', width: '40px' },
     { key: 'TOV', label: 'TOV', width: '35px' },
@@ -242,13 +252,39 @@ const GameLogsTable = ({
     { key: 'AR', label: 'AR', width: '40px' },
   ];
 
-  const columns = advanced ? [...standardColumns.slice(0, 4), ...group.columns] : standardColumns;
+  const columns = tracking
+    ? [...standardColumns.slice(0, 4), ...TRACKING_COLUMNS]
+    : advanced
+      ? [...standardColumns.slice(0, 4), ...group.columns]
+      : standardColumns;
   return (
     <Card className="dark-card">
       <Card.Body>
         <div className="d-flex justify-content-between align-items-center mb-2">
           <h4 className="mb-0">Game Logs</h4>
-          {available && (
+          {variant === 'B' && (
+            <div className="trk-views" role="group" aria-label="Game log view">
+              {[
+                ['Box score', !tracking && !advanced, false, false],
+                ['Tracking', tracking, true, false],
+                ['Play-by-play', advanced, false, true],
+              ].map(([label, on, showTracking, open]) => (
+                <button
+                  type="button"
+                  key={label}
+                  className="pbp-switch"
+                  aria-pressed={on}
+                  onClick={() => {
+                    setTrackingOpen(showTracking);
+                    onPlayByPlayChange({ ...playByPlay, open });
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+          {available && variant !== 'B' && (
             <button
               type="button"
               aria-pressed={advanced}
@@ -320,10 +356,29 @@ const GameLogsTable = ({
               </tr>
             </thead>
             <tbody>
+              {tracking && (
+                <tr className="table-row trk-average">
+                  <td className="table-cell" colSpan={3}>
+                    Average
+                  </td>
+                  <td className="table-cell">{averages[0]?.MIN?.toFixed(0) ?? '–'}</td>
+                  {TRACKING_COLUMNS.map((col) => (
+                    <td key={col.key} className="table-cell">
+                      {trackingText(col, averages[0], true)}
+                    </td>
+                  ))}
+                </tr>
+              )}
               {sortedGames.map((game, index) => (
                 <tr key={index} className={`table-row ${index % 2 === 0 ? 'even' : 'odd'}`}>
                   {columns.map((col) => {
                     const value = game[col.key];
+                    if (tracking && TRACKING_COLUMNS.includes(col))
+                      return (
+                        <td key={col.key} className="table-cell">
+                          {trackingText(col, game)}
+                        </td>
+                      );
                     if (col.key.startsWith('PBP_'))
                       return (
                         <td key={col.key} className="table-cell">

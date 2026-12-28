@@ -14,6 +14,9 @@ export const NL_QUERY_TIMEOUT = parseApiTimeout(
 // A Target backtest or preview is a league-wide game-log scan, slower than the
 // default request budget even on a warm backend.
 export const TARGET_READ_TIMEOUT = 20000;
+// The slate and its edges are slowest when nothing is cached, such as right
+// after the morning data load: over 5 s, past the default budget.
+export const SLATE_TIMEOUT = 15000;
 // The backend cancels a web query at 30 s (statement_timeout); the request
 // gives up just after, instead of hanging open.
 export const GAME_LOGS_TIMEOUT = 35000;

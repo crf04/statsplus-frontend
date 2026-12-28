@@ -259,6 +259,14 @@ test('touches and passes lead the stats they explain, and are left out until a g
   expect(within(strip()).getByRole('button', { name: 'All 20 metrics →' })).toBeVisible();
 });
 
+test('play-by-play no season game has is left out beside the tracking values', () => {
+  const none = { PBP_AST_POINTS: null, PBP_BAD_PASS_TOV: null };
+  const coverage = { TOTAL: 10, PBP_AST_POINTS: 0, PBP_BAD_PASS_TOV: 0 };
+  const row = { AST: 6, MIN: 34, TOUCHES: 80, ...none, PBP_COVERAGE: coverage };
+  renderChart('AST', [row, row]);
+  expect(cells()).toEqual([['Touches', '80.0', 'from 80.0']]);
+});
+
 test('the link opens the category of the charted stat, not of its touches', () => {
   const onOpen = jest.fn();
   render(

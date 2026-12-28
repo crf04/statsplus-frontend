@@ -298,6 +298,8 @@ test('tracking values sit in the play-by-play categories, with a missing game da
   expect(lastCells()).toEqual(['68', '–', '92']);
   fireEvent.click(table.getByRole('button', { name: /Sort by Touches/ }));
   expect(lastCells()).toEqual(['92', '68', '–']);
+  fireEvent.click(table.getByRole('button', { name: /Sort by Touches/ }));
+  expect(lastCells()).toEqual(['68', '92', '–']);
 
   category('Defense');
   expect(table.getByText('Rim shots defended')).toBeVisible();

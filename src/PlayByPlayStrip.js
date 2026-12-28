@@ -18,14 +18,16 @@ const tone = (filtered, season) => {
 const PlayByPlayStrip = ({ lineType, averages, onOpenAll }) => {
   const [filtered, season] = averages ?? [];
   const has = ({ key }) => filtered?.[key] != null || season?.[key] != null;
-  // A tracking value no game holds yet is left out rather than dashed.
-  const offered = advancedColumns.filter((column) => !column.tracking || has(column));
+  // As in Game Logs, a value no season game has is left out rather than dashed.
+  const offered = advancedColumns.filter((column) =>
+    column.tracking ? has(column) : season?.PBP_COVERAGE?.[column.key] !== 0,
+  );
   const columns = (
     Object.hasOwn(advancedForLineType, lineType) ? advancedForLineType[lineType] : []
   ).flatMap((key) => offered.find((column) => column.key === key) ?? []);
   if (!columns.some(has)) return null;
   // The stat's own category: touches sit in Playmaking whatever is charted.
-  const own = columns.find((column) => !column.tracking);
+  const own = columns.find((column) => !column.tracking) ?? columns[0];
   const category = advancedGroups.find((group) => group.columns.includes(own)).label;
   // Game Logs offers its Advanced view only when a filtered game has a
   // value, which a filtered average then has too; without one, no link.

@@ -441,3 +441,15 @@ describe('tracking ghost bars', () => {
     expect(pts.options.plugins.legend.display).toBe(false);
   });
 });
+
+test('the picked game dashes touches it lacks while another game has them', () => {
+  const games = [
+    { GAME_DATE: '2026-11-01', MATCHUP: 'DET vs. CHI', MIN: 30, AST: 6, TOUCHES: null },
+    { GAME_DATE: '2026-11-03', MATCHUP: 'DET @ BOS', MIN: 33, AST: 8, TOUCHES: 82 },
+  ];
+  render(<ChartComponent gameLogs={games} lineType="AST" lineValue="" averages={averages} />);
+  const cell = (label) => screen.queryByText(label)?.nextElementSibling.textContent;
+  expect([cell('Touches'), cell('Passes')]).toEqual(['82', undefined]);
+  fireEvent.click(screen.getByRole('button', { name: 'Previous game' }));
+  expect([cell('Touches'), cell('Passes')]).toEqual(['–', undefined]);
+});

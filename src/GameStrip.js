@@ -44,8 +44,10 @@ const FG2 = shooting('FG2M', 'FG2A', '2P');
 const FG3 = shooting('FG3M', 'FG3A', '3P');
 const FT = shooting('FTM', 'FTA', 'FT');
 const CHANCES = count('REB_CHANCES', 'Chances');
-const TOUCHES = count('TOUCHES', 'Touches');
-const BALL = [TOUCHES, count('PASSES_MADE', 'Passes')];
+// Dashed for a game without one, while another game shown has it.
+const tracked = (key, label) => ({ ...count(key, label), tracking: true });
+const TOUCHES = tracked('TOUCHES', 'Touches');
+const BALL = [TOUCHES, tracked('PASSES_MADE', 'Passes')];
 
 // The box line every game shows; the charted stat's column is gold.
 const BOX = [
@@ -120,7 +122,10 @@ const GameStrip = ({ gameLogs, index, lineType, opponentRanks, onPick }) => {
     ...BOX.map((column) => ({ ...column, charted: column.key === lineType })),
     ...(SUPPORTING[lineType] || []),
   ]
-    .map((column) => ({ ...column, text: column.read(row) }))
+    .map((column) => ({
+      ...column,
+      text: column.read(row) ?? (column.tracking && gameLogs.some(column.read) ? '–' : null),
+    }))
     .filter((column) => column.text !== null);
 
   return (

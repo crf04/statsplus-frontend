@@ -167,6 +167,7 @@ test('fetches the named slate date and decodes it', async () => {
   expect(apiClient.get).toHaveBeenCalledWith('/api/games/slate/edges', {
     params: { date: '2026-04-10' },
     signal: undefined,
+    timeout: 15000,
   });
   expect(edges.spotlight.best.name).toBe('Jaime Jaquez Jr.');
 });
@@ -191,5 +192,6 @@ test('sends the fallback option as the fallback parameter', async () => {
   expect(apiClient.get).toHaveBeenCalledWith('/api/games/slate/edges', {
     params: { fallback: 'previous_game_day' },
     signal: undefined,
+    timeout: 15000,
   });
 });

@@ -441,3 +441,26 @@ describe('tracking ghost bars', () => {
     expect(pts.options.plugins.legend.display).toBe(false);
   });
 });
+
+test('the picked game shows its touches, dashed when it lacks them but the season has them', () => {
+  const season = { AST: 8, MIN: 34, TOUCHES: 82.6, PASSES_MADE: null };
+  const cells = (touches) => {
+    const game = { GAME_DATE: '2026-11-01', MATCHUP: 'DET vs. CHI', MIN: 30, AST: 6 };
+    const { unmount } = render(
+      <ChartComponent
+        gameLogs={[{ ...game, TOUCHES: touches }]}
+        lineType="AST"
+        lineValue=""
+        averages={[{ AST: 6 }, season]}
+      />,
+    );
+    const cell = (label) =>
+      [...strip().querySelectorAll('dt')].find((dt) => dt.textContent === label)?.nextElementSibling
+        .textContent;
+    const shown = [cell('Touches'), cell('Passes')];
+    unmount();
+    return shown;
+  };
+  expect(cells(68)).toEqual(['68', undefined]);
+  expect(cells(null)).toEqual(['–', undefined]);
+});

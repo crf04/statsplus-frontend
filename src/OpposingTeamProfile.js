@@ -2,12 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { Card, Form, Row, Col } from 'react-bootstrap';
 import OpponentBars from './opponentProfile/OpponentBars';
 import { opponentReadings } from './opponentProfile/opponentReadings';
-import {
-  SeasonUnavailableError,
-  seasonChoiceLabel,
-  seasonUnavailableText,
-  trailingNote,
-} from './servingSeason';
+import { SeasonUnavailableError, seasonUnavailableText, trailingNote } from './servingSeason';
 import { fetchTeamStats as readTeamStats } from './teamStatsApi';
 
 // `seasonChoice` is the Workspace's Evidence season choice, as the Player
@@ -131,8 +126,7 @@ const OpposingTeamProfile = ({
       <>
         {seasonContext && (
           <p className="ps-evidence-season">
-            Evidence season{' '}
-            {seasonChoiceLabel(seasonChoice ?? { season: seasonContext.selectedSeason })}
+            Evidence season {seasonChoice?.season ?? seasonContext.selectedSeason}
           </p>
         )}
         {note && <p className="ps-evidence-season">{note}</p>}

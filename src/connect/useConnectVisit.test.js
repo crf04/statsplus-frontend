@@ -18,6 +18,8 @@ test('a signed-in visit is reported once, however often the page renders', () =>
   const { rerender } = renderHook(() => useConnectVisit());
   rerender();
   expect(posts()).toEqual(['/api/usage/connect-viewed']);
+  // No body, and tied to this account so a later sign-in cannot send it.
+  expect(apiClient.post.mock.calls[0].slice(1)).toEqual([undefined, { expectedUserId: 'reader' }]);
 });
 
 test('a signed-out visit is not reported until the visitor signs in', () => {

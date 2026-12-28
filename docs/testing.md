@@ -215,7 +215,10 @@ The Minutes routes (crf04/statsplus#534) serve two stored documents, trimmed to 
 the owner's real reads: 2026-12-14 before tip (no actual minutes, no score) and 2026-12-10 finished
 (each team's `happened` case carries actual minutes; the others carry none). The index is derived
 from those documents as the backend derives it, so `record` is 2026-12-10's score alone. Any other
-date is `404 not_found`; a malformed one `400 invalid_input`.
+date is `404 not_found`; a malformed one `400 invalid_input`. The anonymous preview
+(crf04/statsplus#639) is cut from the same documents as the backend cuts it: 2026-12-14 reduced to
+the game `?game` names, else the game of its largest flag (TOR @ CHA), each team on scenario 0 alone,
+out of 3 games, with 2026-12-10 as the last finished date.
 
 Jest runs in a fixed timezone east of UTC (`TZ=Asia/Tokyo` in the `test` scripts). A date the
 product reads in UTC is only observably read in UTC when the machine reading it is somewhere else,

@@ -3277,11 +3277,59 @@ export const minutesIndexPayload = (slates = minutesSlates) => {
   };
 };
 
+/*
+ * The signed-out preview (crf04/statsplus#639) cut from the same stored
+ * documents as the backend cuts it: tonight is the newest document while it is
+ * unfinished, reduced to the game `game` names (else the largest flag's game,
+ * else the first), each team on its everyone-plays case alone.
+ */
+export const minutesPreviewPayload = (game, slates = minutesSlates) => {
+  const stored = [...slates].sort((a, b) => b.date.localeCompare(a.date));
+  const newest = stored[0];
+  const lastFinished = stored.slice(0, 7).find((slate) => slate.finished) ?? null;
+  if (!newest || newest.finished || newest.games.length === 0) {
+    return { tonight: null, last_finished: lastFinished };
+  }
+  const biggest = newest.flags.reduce(
+    (top, flag) => (top && Math.abs(top.gap) >= Math.abs(flag.gap) ? top : flag),
+    null,
+  );
+  const chosen =
+    newest.games.find(({ away, home }) => `${away}-${home}` === game) ??
+    newest.games.find(({ away, home }) => [away, home].includes(biggest?.team)) ??
+    newest.games[0];
+  const codes = [chosen.away, chosen.home].filter((code) => newest.teams[code]);
+  const cut = (team) => ({
+    questionable: [],
+    happened: null,
+    scenarios: [{ if: {}, players: team.scenarios[0].players }],
+    ...(team.out && { out: team.out }),
+  });
+  return {
+    tonight: {
+      slate: {
+        ...newest,
+        games: [chosen],
+        teams: Object.fromEntries(codes.map((code) => [code, cut(newest.teams[code])])),
+        flags: newest.flags.filter((flag) => codes.includes(flag.team)),
+        swings: [],
+        score: null,
+      },
+      questionable: Object.fromEntries(
+        codes.map((code) => [code, newest.teams[code].questionable]),
+      ),
+      games: newest.games.length,
+    },
+    last_finished: lastFinished,
+  };
+};
+
 const PUBLIC_ROUTES = new Set([
   '/api/games/slate',
   '/api/games/slate/edges',
   '/api/games/ladder',
   '/api/games/game_logs',
+  '/api/minutes/preview',
 ]);
 
 // A signed-out or waitlisted game-log read keeps every posted line and its
@@ -3797,6 +3845,12 @@ export const installApiContract = async (page, overrides = {}, { waitlisted = fa
           opponent_ranks: opponentRanks,
         },
       });
+      return;
+    }
+
+    // Anonymous, whatever Authorization header comes with it (crf04/statsplus#639).
+    if (url.pathname === '/api/minutes/preview' && request.method() === 'GET') {
+      await route.fulfill({ json: minutesPreviewPayload(url.searchParams.get('game')) });
       return;
     }
 

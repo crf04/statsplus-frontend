@@ -83,7 +83,7 @@ function AppNav() {
             Search
           </NavLink>
           <NavLink to="/matchups">Matchups</NavLink>
-          {isAuthenticated && <NavLink to="/minutes">Minutes</NavLink>}
+          <NavLink to="/minutes">Minutes</NavLink>
           <NavLink to="/targets">Targets</NavLink>
           <NavLink to="/research">Research</NavLink>
           <NavLink to="/connect">Connect</NavLink>

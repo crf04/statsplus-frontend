@@ -1,8 +1,11 @@
 import finishedSlate from '../../e2e/fixtures/minutes-2026-12-10.json';
 import tonightSlate from '../../e2e/fixtures/minutes-2026-12-14.json';
+import { previewPayload } from './minutesPreviewFixture';
 import {
   decodeMinutesIndex,
+  decodeMinutesPreview,
   decodeMinutesSlate,
+  fetchMinutesPreview,
   fetchMinutesSlate,
   initialToggles,
   selectScenario,
@@ -12,7 +15,10 @@ import { apiClient } from '../config';
 
 jest.mock('../config', () => ({
   apiClient: { get: jest.fn() },
-  getApiUrl: jest.fn(() => '/api/minutes/slates'),
+  getApiUrl: jest.fn(
+    (name) =>
+      ({ MINUTES_SLATES: '/api/minutes/slates', MINUTES_PREVIEW: '/api/minutes/preview' })[name],
+  ),
 }));
 
 afterEach(() => jest.clearAllMocks());
@@ -599,4 +605,125 @@ test.each([
   expect(() => decodeMinutesSlate(doc)).toThrow(
     new Error('The minutes endpoint returned an invalid response at teams.CHI.out[0].name.'),
   );
+});
+
+// The signed-out preview (crf04/statsplus#639).
+test("decodes the preview: tonight's one game, its questionable names and last night", () => {
+  const preview = decodeMinutesPreview(previewPayload());
+  expect(preview.tonight.games).toBe(11);
+  expect(preview.tonight.questionable).toEqual({ MIA: ['Pelle Larsson'], CHI: ['Norman Powell'] });
+  expect(preview.tonight.slate.date).toBe('2026-12-14');
+  expect(preview.tonight.slate.games).toEqual([
+    { away: 'MIA', home: 'CHI', tipAt: '2026-12-15T01:00:00.000Z' },
+  ]);
+  expect(Object.keys(preview.tonight.slate.teams)).toEqual(['MIA', 'CHI']);
+  expect(preview.tonight.slate.teams.CHI.scenarios.map(({ plays }) => plays)).toEqual([{}]);
+  expect(preview.tonight.slate.flags.map((flag) => flag.name)).toEqual(['Noa Essengue']);
+  expect(preview.lastFinished.date).toBe('2026-12-10');
+  expect(preview.lastFinished.teams.NYK.happened).toBe(1);
+});
+
+test('decodes a preview with nothing tonight, and with nothing stored', () => {
+  const payload = previewPayload();
+  payload.tonight = null;
+  expect(decodeMinutesPreview(payload).tonight).toBeNull();
+  expect(decodeMinutesPreview(payload).lastFinished.date).toBe('2026-12-10');
+  expect(decodeMinutesPreview({ tonight: null, last_finished: null })).toEqual({
+    tonight: null,
+    lastFinished: null,
+  });
+});
+
+test.each([
+  ['an absent tonight', (p) => delete p.tonight, 'tonight'],
+  ['an absent last night', (p) => delete p.last_finished, 'last_finished'],
+  [
+    'a finished tonight',
+    (p) => Object.assign(p.tonight.slate, { finished: true }),
+    'tonight.slate.finished',
+  ],
+  [
+    'a second game tonight',
+    (p) => p.tonight.slate.games.push({ away: 'TOR', home: 'CHA', tip_at: null }),
+    'tonight.slate.games',
+  ],
+  [
+    'a team from another game',
+    (p) => {
+      p.tonight.slate.teams.TOR = p.tonight.slate.teams.MIA;
+    },
+    'tonight.slate.teams.TOR',
+  ],
+  [
+    'a team that keeps its cases',
+    (p) => {
+      const players = p.tonight.slate.teams.CHI.scenarios[0].players;
+      p.tonight.slate.teams.CHI.questionable = ['Norman Powell'];
+      p.tonight.slate.teams.CHI.scenarios = [
+        { if: { 'Norman Powell': true }, players },
+        { if: { 'Norman Powell': false }, players },
+      ];
+    },
+    'tonight.slate.teams.CHI.questionable',
+  ],
+  [
+    "another game's flag",
+    (p) => p.tonight.slate.flags.push({ ...p.tonight.slate.flags[0], team: 'TOR' }),
+    'tonight.slate.flags[1].team',
+  ],
+  [
+    'a swing',
+    (p) => p.tonight.slate.swings.push({ team: 'CHI', out: 'Norman Powell', gainers: [] }),
+    'tonight.slate.swings[0].out',
+  ],
+  [
+    'questionable names for a team without a read',
+    (p) => Object.assign(p.tonight.questionable, { TOR: [] }),
+    'tonight.questionable',
+  ],
+  [
+    'questionable names missing a team',
+    (p) => delete p.tonight.questionable.MIA,
+    'tonight.questionable',
+  ],
+  [
+    'a questionable name that is not text',
+    (p) => p.tonight.questionable.CHI.push(7),
+    'tonight.questionable.CHI[1]',
+  ],
+  ['no games in the night', (p) => Object.assign(p.tonight, { games: 0 }), 'tonight.games'],
+  [
+    'an unfinished last night',
+    (p) => {
+      Object.assign(p.last_finished, { finished: false, score: null });
+      Object.values(p.last_finished.teams).forEach((team) => (team.happened = null));
+    },
+    'last_finished.finished',
+  ],
+  [
+    'a bad last-night field',
+    (p) => (p.last_finished.games[0].away = 'XXX'),
+    'last_finished.games[0].away',
+  ],
+])('refuses a preview with %s', (_, edit, path) => {
+  const payload = previewPayload();
+  edit(payload);
+  expect(() => decodeMinutesPreview(payload)).toThrow(
+    `The minutes endpoint returned an invalid response at ${path}.`,
+  );
+});
+
+test('fetches the preview for the game a link names, or for none', async () => {
+  apiClient.get.mockResolvedValue({ data: previewPayload() });
+  const { signal } = new AbortController();
+
+  await expect(fetchMinutesPreview('MIA-CHI', { signal })).resolves.toMatchObject({
+    tonight: { games: 11 },
+  });
+  expect(apiClient.get).toHaveBeenLastCalledWith('/api/minutes/preview', {
+    signal,
+    params: { game: 'MIA-CHI' },
+  });
+  await fetchMinutesPreview(null, { signal });
+  expect(apiClient.get).toHaveBeenLastCalledWith('/api/minutes/preview', { signal, params: {} });
 });

@@ -56,6 +56,7 @@ const config = {
     RESEARCH: '/api/research',
     RESEARCH_AUTHORS: '/api/research/authors',
     MINUTES_SLATES: '/api/minutes/slates',
+    MINUTES_PREVIEW: '/api/minutes/preview',
   },
 
   APP_VERSION: process.env.REACT_APP_VERSION || '1.0.0',

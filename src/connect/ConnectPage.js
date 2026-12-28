@@ -7,6 +7,7 @@ import AgentSetup from './AgentSetup';
 import SetupSteps from './SetupSteps';
 import CopyPrompt from './CopyPrompt';
 import SetupTabs from './SetupTabs';
+import useConnectVisit from './useConnectVisit';
 import './ConnectPage.css';
 
 // Claude's install links open its Add custom connector dialog with the name and URL filled in;
@@ -106,6 +107,7 @@ const useScrollToHash = () => {
 };
 
 const ConnectPage = () => {
+  useConnectVisit();
   const { search } = useLocation();
   const requested = new URLSearchParams(search).get('app');
   const client = CLIENTS.find(({ id }) => id === requested) ?? CLIENTS[0];

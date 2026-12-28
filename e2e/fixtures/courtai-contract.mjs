@@ -3969,6 +3969,11 @@ export const installApiContract = async (page, overrides = {}, { waitlisted = fa
       return;
     }
 
+    if (url.pathname === '/api/usage/connect-viewed' && request.method() === 'POST') {
+      await route.fulfill({ status: 204 });
+      return;
+    }
+
     if (url.pathname === '/api/usage/mcp-status' && request.method() === 'GET') {
       await route.fulfill({
         json: { last_success_at: '2026-10-15T01:30:00+00:00', connected: true },

@@ -1,5 +1,5 @@
 import { expect } from 'e2e';
-import { signedInTest, signedOutTest } from './support/courtai.ts';
+import { overflowsHorizontally, signedInTest, signedOutTest } from './support/courtai.ts';
 
 signedOutTest(
   'the connector card renders the captured Matchup and sizes its frame',
@@ -274,6 +274,51 @@ signedInTest('check recorded connector activity on demand', async ({ app, screen
   await expect(screen.getByRole('button', 'Check activity')).toBeVisible();
   await expect(screen.getByText(/New CourtAI activity/)).toHaveCount(0);
 });
+
+signedInTest(
+  "a connected account sees this month's calls without the page moving",
+  async ({ app, screen, browser, api }) => {
+    let release = () => {};
+    const answered = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await api.override({
+      '/api/usage/mcp-status': async () => {
+        await answered;
+        return { body: { last_success_at: null, connected: true, month_calls: 2674 } };
+      },
+    });
+    await app.open('/connect');
+    const tryLink = screen.getByRole('link', /Try before connecting/);
+    const setup = screen.getByRole('region', 'Connect CourtAI');
+    await expect(tryLink).toBeVisible();
+    const before = await setup.boundingBox();
+    release();
+
+    await expect(
+      screen.getByText(/^2,674 calls in [A-Z][a-z]+, across all your chat apps\.$/),
+    ).toBeVisible();
+    await expect(tryLink).toHaveCount(0);
+    expect(await setup.boundingBox()).toEqual(before);
+    expect(await overflowsHorizontally(browser)).toBe(false);
+    await app.screenshot('month-calls');
+  },
+);
+
+signedInTest(
+  'without a month count the Connect page is unchanged',
+  async ({ app, screen, api }) => {
+    await api.override({
+      '/api/usage/mcp-status': () => ({
+        body: { last_success_at: null, connected: true, month_calls: null },
+      }),
+    });
+    await app.open('/connect');
+    await expect.poll(() => api.sent('/api/usage/mcp-status').length > 0).toBe(true);
+    await expect(screen.getByRole('link', /Try before connecting/)).toBeVisible();
+    await expect(screen.getByText(/across all your chat apps/)).toHaveCount(0);
+  },
+);
 
 signedOutTest(
   'recorded follow-ups draw the original interactive cards without calling the API',

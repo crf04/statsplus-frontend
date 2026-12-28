@@ -9,7 +9,7 @@ const QUESTION = 'Use CourtAI to show Cade Cunningham’s assists matchup agains
 const GEMINI_QUESTION =
   'Show Daniss Jenkins’s assists by game without Cade Cunningham in 2025-26. Draw an interactive bar chart right here in chat with a line for his full-season average. Use only CourtAI data and include the CourtAI chart link.';
 
-function FirstQuestion({ client, startedAt }) {
+function FirstQuestion({ client, startedAt, onStatus }) {
   const claude = client.id === 'claude';
   const gemini = client.id === 'gemini';
   const question = gemini ? GEMINI_QUESTION : QUESTION;
@@ -31,7 +31,7 @@ function FirstQuestion({ client, startedAt }) {
         A CourtAI result in your chat confirms setup. You can also check recent activity here using
         the same Google account.
       </p>
-      <ConnectionCheck startedAt={startedAt} />
+      <ConnectionCheck startedAt={startedAt} onStatus={onStatus} />
     </div>
   );
 }
@@ -203,7 +203,7 @@ function setupSteps(client, launch) {
   ];
 }
 
-export default function SetupSteps({ client, orgUrl, copyUrl, handoff, children }) {
+export default function SetupSteps({ client, orgUrl, copyUrl, onStatus, handoff, children }) {
   const app = client.id;
   const navigate = useNavigate();
   const { search } = useLocation();
@@ -265,7 +265,9 @@ export default function SetupSteps({ client, orgUrl, copyUrl, handoff, children 
             ))}
           </ol>
           {(all || index < 2) && children}
-          {!all && final && <FirstQuestion client={client} startedAt={startedAt} />}
+          {!all && final && (
+            <FirstQuestion client={client} startedAt={startedAt} onStatus={onStatus} />
+          )}
           <div className="demo-actions setup-nav">
             {all ? (
               <button className="connect-copy" type="button" onClick={() => goTo(steps.length - 1)}>

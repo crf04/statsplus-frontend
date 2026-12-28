@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { Link, MemoryRouter } from 'react-router-dom';
 import { apiClient } from '../config';
 import { mockAuth } from '../contexts/signedOutAuthFixture';
 import ConnectPrompt from './ConnectPrompt';
@@ -82,10 +82,10 @@ test('a signed-out visitor sends no request and sees nothing', async () => {
   expect(screen.queryByText(PROMPT)).toBeNull();
 });
 
-test('the Connect page does not show it', async () => {
+test.each(['/connect', '/connect/'])('the Connect page does not show it at %s', async (path) => {
   signIn();
   answer({ connected: false });
-  show('/connect');
+  show(path);
   await settle();
 
   expect(screen.queryByText(PROMPT)).toBeNull();
@@ -122,15 +122,51 @@ test('a dismissal belongs to the account that made it', async () => {
   expect(await screen.findByText(PROMPT)).toBeVisible();
 });
 
-test('the status is read once per account however often the prompt remounts', async () => {
-  signIn('steady');
-  answer({ connected: true });
-  const { unmount } = show();
+test('nothing shows while the answer is pending', async () => {
+  signIn();
+  let reply;
+  apiClient.get.mockReturnValue(new Promise((resolve) => (reply = resolve)));
+  show();
   await settle();
-  unmount();
-  show('/matchups');
+  expect(screen.queryByText(PROMPT)).toBeNull();
+
+  reply({ data: { connected: false } });
+  expect(await screen.findByText(PROMPT)).toBeVisible();
+});
+
+test('coming back from the Connect page after connecting does not show it again', async () => {
+  signIn();
+  answer({ connected: false });
+  render(
+    <MemoryRouter>
+      <ConnectPrompt />
+      <Link to="/matchups">Back to Matchups</Link>
+    </MemoryRouter>,
+  );
+  fireEvent.click(await screen.findByRole('link', { name: 'Set it up' }));
+  expect(screen.queryByText(PROMPT)).toBeNull();
+
+  answer({ connected: true });
+  fireEvent.click(screen.getByRole('link', { name: 'Back to Matchups' }));
+  expect(screen.queryByText(PROMPT)).toBeNull();
+  await settle();
+  expect(screen.queryByText(PROMPT)).toBeNull();
+});
+
+test('moving between other pages reads the status once', async () => {
+  signIn();
+  answer({ connected: false });
+  render(
+    <MemoryRouter>
+      <ConnectPrompt />
+      <Link to="/matchups">Matchups</Link>
+    </MemoryRouter>,
+  );
+  await screen.findByText(PROMPT);
+  fireEvent.click(screen.getByRole('link', { name: 'Matchups' }));
   await settle();
 
+  expect(screen.getByText(PROMPT)).toBeVisible();
   expect(apiClient.get).toHaveBeenCalledTimes(1);
 });
 

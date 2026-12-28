@@ -1,31 +1,20 @@
 import { useEffect, useId, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useMatch } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { apiClient, getApiUrl } from '../config';
 import './ConnectPrompt.css';
 
 // Whether an account has ever used the connector: 'connected', 'not connected',
-// or 'unknown' when the backend omits the field or the read fails. Read once
-// per account per page load.
-const statuses = new Map();
-const connection = (uid) => {
-  if (!statuses.has(uid)) {
-    statuses.set(
-      uid,
-      apiClient.get(getApiUrl('MCP_STATUS')).then(
-        ({ data }) =>
-          data?.connected === true
-            ? 'connected'
-            : data?.connected === false
-              ? 'not connected'
-              : 'unknown',
-        () => 'unknown',
-      ),
-    );
-  }
-  return statuses.get(uid);
-};
+// or 'unknown' when the backend omits the field or the read fails.
+const readConnection = () =>
+  apiClient.get(getApiUrl('MCP_STATUS')).then(
+    ({ data }) => {
+      if (data?.connected === true) return 'connected';
+      return data?.connected === false ? 'not connected' : 'unknown';
+    },
+    () => 'unknown',
+  );
 
 const dismissalKey = (uid) => 'courtai:connect-prompt-dismissed:' + uid;
 const wasDismissed = (uid) => {
@@ -42,21 +31,24 @@ export default function ConnectPrompt() {
 }
 
 function Prompt({ uid }) {
-  const { pathname } = useLocation();
+  const onConnect = Boolean(useMatch('/connect'));
   const [dismissed, setDismissed] = useState(() => wasDismissed(uid));
   const [status, setStatus] = useState('unknown');
   const id = useId();
 
+  // Read once per page load, and again after a visit to Connect, where the
+  // account may have connected.
   useEffect(() => {
-    if (dismissed) return undefined;
+    if (dismissed || onConnect) return undefined;
     let current = true;
-    connection(uid).then((next) => current && setStatus(next));
+    readConnection().then((next) => current && setStatus(next));
     return () => {
       current = false;
+      setStatus('unknown');
     };
-  }, [uid, dismissed]);
+  }, [dismissed, onConnect]);
 
-  if (dismissed || status !== 'not connected' || pathname === '/connect') return null;
+  if (dismissed || onConnect || status !== 'not connected') return null;
 
   const dismiss = () => {
     setDismissed(true);

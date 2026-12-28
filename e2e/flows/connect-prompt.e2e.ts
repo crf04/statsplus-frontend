@@ -23,10 +23,11 @@ signedInTest(
     await app.open('/matchups');
     const heading = screen.getByRole('heading', { level: 1 });
     await expect(heading).toBeVisible();
+    const prompt = screen.getByRole('complementary', 'Use CourtAI in Claude or ChatGPT');
+    await expect(prompt).toHaveCount(0);
     const before = await heading.boundingBox();
     release();
 
-    const prompt = screen.getByRole('complementary', 'Use CourtAI in Claude or ChatGPT');
     await expect(prompt).toBeVisible();
     expect(await heading.boundingBox()).toEqual(before);
     expect(await overflowsHorizontally(browser)).toBe(false);

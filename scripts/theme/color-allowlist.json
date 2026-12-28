@@ -60,6 +60,11 @@
       "reason": "Rank hue computed from --rank, not a palette colour."
     },
     {
+      "path": "src/positionDefense/PositionTiles.css",
+      "match": "hsl(calc",
+      "reason": "Rank hue computed from --rank, not a palette colour."
+    },
+    {
       "path": "src/matchups/teams.js",
       "reason": "Team colours: each team's own brand colour, the same in every theme."
     }

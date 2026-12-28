@@ -34,7 +34,7 @@ import usePositionDefense from './positionDefense/usePositionDefense';
 
 const SHOWN = 4;
 
-// A defense's biggest soft spot by position: the largest figure over players'
+// A defense's biggest soft spot by position: the largest reading over players'
 // own averages among the groups in these stats, at least +5%. Greyed (thin)
 // and missing figures don't count; a tie keeps the first in stat, then group,
 // order.

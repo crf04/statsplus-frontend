@@ -3728,3 +3728,179 @@ describe('crf04/statsplus-frontend#555: the C5 game page', () => {
     expect(await within(dialog).findByText('Game logs are down.')).toBeVisible();
   });
 });
+
+describe('defense by position', () => {
+  const POSITION_READ = '/api/teams/position-defense';
+  // BOS against each Position, as [vs expected, rank] for PTS then FGA. LAL is
+  // 1% and rank 1 throughout, so a figure read for the wrong defense shows.
+  const FIGURES = {
+    Guard: [0.06, 27, -0.05, 8],
+    Wing: [0.004, 16, 0.02, 18],
+    Big: [0.15, 30, -0.12, 3],
+    PG: [0.01, 15, 0.04, 21],
+    SG: [-0.08, 4, 0.0, 14],
+    SF: [0.11, 29, 0.05, 23],
+    PF: [-0.02, 12, -0.07, 6],
+    C: [0.16, 30, -0.1, 2],
+    All: [0.07, 28, -0.03, 11],
+  };
+  const answer = (split, positions, players) => ({
+    season: '2025-26',
+    split,
+    status: 'ok',
+    reason: null,
+    as_of: '2026-01-14',
+    provenance: {},
+    players,
+    rows: [...positions, 'All'].flatMap((position) =>
+      ['PTS', 'FGA'].map((stat, index) => {
+        const [vsExpected, rank] = FIGURES[position].slice(index * 2, index * 2 + 2);
+        const entry = (tricode, value, place) => ({
+          tricode,
+          games: 40,
+          allowed_per_game: 20,
+          vs_expected: value,
+          rank: place,
+        });
+        return { position, stat, teams: [entry('BOS', vsExpected, rank), entry('LAL', 0.01, 1)] };
+      }),
+    ),
+  });
+  const GROUP = answer('group', ['Guard', 'Wing', 'Big'], { 2544: 'Wing' });
+  const DEPTH = answer('depth', ['PG', 'SG', 'SF', 'PF', 'C'], { 2544: 'SF' });
+  const unavailable = (split) => ({
+    season: '2025-26',
+    split,
+    status: 'unavailable',
+    reason: 'labels_not_collected',
+    as_of: null,
+    provenance: {},
+    players: {},
+    rows: [],
+  });
+  const serve = (answers) =>
+    apiClient.get.mockImplementation((url, { params } = {}) => {
+      if (!url.endsWith(POSITION_READ)) return Promise.resolve({ data: [] });
+      const data = answers[params.split];
+      return data ? Promise.resolve({ data }) : Promise.reject({ response: { status: 404 } });
+    });
+  const positionReads = () =>
+    apiClient.get.mock.calls.filter(([url]) => url.endsWith(POSITION_READ));
+  const tileNames = (region) =>
+    within(region)
+      .getAllByRole('img')
+      .map((tile) => tile.getAttribute('aria-label'));
+
+  afterEach(() => apiClient.get.mockImplementation(() => Promise.resolve({ data: [] })));
+
+  test('the card shows both rows beside head to head, his own two outlined', async () => {
+    serve({ group: GROUP, depth: DEPTH });
+    renderMatchup('/matchups/game-1?player=2544');
+    const dialog = await screen.findByRole('dialog', { name: 'LeBron James' });
+    const tiles = await within(dialog).findByRole('region', { name: 'BOS by position, PTS' });
+    expect(tileNames(tiles)).toEqual([
+      'Guards +6%, rank 27 of 30',
+      'Wings 0%, rank 16 of 30, this player’s position',
+      'Bigs +15%, rank 30 of 30',
+      'PG +1%, rank 15 of 30',
+      'SG −8%, rank 4 of 30',
+      'SF +11%, rank 29 of 30, this player’s position',
+      'PF −2%, rank 12 of 30',
+      'C +16%, rank 30 of 30',
+    ]);
+    const outlined = [...tiles.querySelectorAll('.pd-mine .pd-tile-name')];
+    expect(outlined.map((name) => name.textContent)).toEqual(['Wings', 'SF']);
+    expect(within(dialog).getByRole('region', { name: 'Games vs this opponent' })).toBeVisible();
+  });
+
+  test('reads the season the Matchup answers for', async () => {
+    serve({ group: GROUP, depth: DEPTH });
+    fetchMatchup.mockResolvedValue(
+      fetched({
+        ...matchup,
+        seasonContext: { selectedSeason: '2026-27', publishedSeason: '2025-26' },
+      }),
+    );
+    renderMatchup('/matchups/game-1?player=2544');
+    await screen.findByRole('region', { name: 'BOS by position, PTS' });
+    expect(positionReads().map(([, { params }]) => params)).toEqual([
+      { split: 'group', season: '2026-27' },
+      { split: 'depth', season: '2026-27' },
+    ]);
+  });
+
+  test('Last 15 names the tiles’ own window, the season', async () => {
+    serve({ group: GROUP, depth: DEPTH });
+    renderMatchup('/matchups/game-1?player=2544');
+    const tiles = await screen.findByRole('region', { name: 'BOS by position, PTS' });
+    expect(within(tiles).queryByText('Season')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'L15' }));
+    expect(
+      within(screen.getByRole('region', { name: 'BOS by position, PTS' })).getByText('Season'),
+    ).toBeVisible();
+    await userEvent.click(screen.getByRole('tab', { name: /defense/i }));
+    expect(
+      within(screen.getByRole('region', { name: 'By position, PTS' })).getByText(
+        'Season, vs players’ own averages',
+      ),
+    ).toBeVisible();
+  });
+
+  test('another stat reads the same answer again, with no new request', async () => {
+    serve({ group: GROUP, depth: DEPTH });
+    renderMatchup('/matchups/game-1?player=2544');
+    const dialog = await screen.findByRole('dialog', { name: 'LeBron James' });
+    await within(dialog).findByRole('region', { name: 'BOS by position, PTS' });
+    expect(positionReads().map(([, { params }]) => params)).toEqual([
+      { split: 'group' },
+      { split: 'depth' },
+    ]);
+    await userEvent.click(
+      within(within(dialog).getByRole('group', { name: 'Selection log stat' })).getByRole(
+        'button',
+        { name: 'FGA' },
+      ),
+    );
+    const fga = within(dialog).getByRole('region', { name: 'BOS by position, FGA' });
+    expect(tileNames(fga).slice(0, 3)).toEqual([
+      'Guards −5%, rank 8 of 30',
+      'Wings +2%, rank 18 of 30, this player’s position',
+      'Bigs −12%, rank 3 of 30',
+    ]);
+    expect(positionReads()).toHaveLength(2);
+  });
+
+  test('a season without depth labels shows the three groups alone', async () => {
+    serve({ group: GROUP, depth: unavailable('depth') });
+    renderMatchup('/matchups/game-1?player=2544');
+    const dialog = await screen.findByRole('dialog', { name: 'LeBron James' });
+    const tiles = await within(dialog).findByRole('region', { name: 'BOS by position, PTS' });
+    expect(tileNames(tiles)).toEqual([
+      'Guards +6%, rank 27 of 30',
+      'Wings 0%, rank 16 of 30, this player’s position',
+      'Bigs +15%, rank 30 of 30',
+    ]);
+  });
+
+  test('with neither split there is no block and no error', async () => {
+    serve({ depth: unavailable('depth') });
+    renderMatchup('/matchups/game-1?player=2544');
+    const dialog = await screen.findByRole('dialog', { name: 'LeBron James' });
+    await waitFor(() => expect(positionReads()).toHaveLength(2));
+    expect(within(dialog).getByRole('region', { name: 'Games vs this opponent' })).toBeVisible();
+    expect(screen.queryByRole('region', { name: /by position/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  test('the Defense Sheet leads with the tiles for its stat, and none under All', async () => {
+    serve({ group: GROUP, depth: DEPTH });
+    renderMatchup();
+    const sheet = await screen.findByRole('region', { name: 'What BOS allows' });
+    const tiles = await within(sheet).findByRole('region', { name: 'By position, PTS' });
+    expect(within(tiles).getByText('vs players’ own averages')).toBeVisible();
+    expect(tileNames(tiles)).toHaveLength(8);
+    expect(tileNames(tiles)[0]).toBe('Guards +6%, rank 27 of 30');
+    await pickMarket('All');
+    expect(screen.queryByRole('region', { name: /^By position/ })).not.toBeInTheDocument();
+  });
+});

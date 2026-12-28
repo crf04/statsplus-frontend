@@ -4583,6 +4583,49 @@ export const installApiContract = async (page, overrides = {}, { waitlisted = fa
       return;
     }
 
+    // Defense by position (crf04/statsplus#638) as the Published Season
+    // answers it: three groups, and no depth labels before 2026-27.
+    if (url.pathname === '/api/teams/position-defense') {
+      const split = url.searchParams.get('split') ?? 'group';
+      const season = url.searchParams.get('season') ?? PUBLISHED_SEASON;
+      const answer = { season, split, as_of: '2026-01-14', provenance: {} };
+      if (split !== 'group') {
+        await route.fulfill({
+          json: {
+            ...answer,
+            status: 'unavailable',
+            reason: 'labels_not_collected',
+            rows: [],
+            players: {},
+          },
+        });
+        return;
+      }
+      const vsExpected = { Guard: 0.06, Wing: -0.04, Big: 0.15, All: 0.03 };
+      await route.fulfill({
+        json: {
+          ...answer,
+          status: 'ok',
+          reason: null,
+          players: { 2544: 'Wing' },
+          rows: Object.entries(vsExpected).flatMap(([position, value]) =>
+            ['PTS', 'REB', 'AST', '3PM'].map((stat) => ({
+              position,
+              stat,
+              teams: ['BOS', 'LAL'].map((tricode, index) => ({
+                tricode,
+                games: 40,
+                allowed_per_game: 12.5,
+                vs_expected: index ? -value : value,
+                rank: index ? 8 : 24,
+              })),
+            })),
+          ),
+        },
+      });
+      return;
+    }
+
     if (url.pathname === '/api/games/seasons') {
       await route.fulfill({ json: SEASONS });
       return;

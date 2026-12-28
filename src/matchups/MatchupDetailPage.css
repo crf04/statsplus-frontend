@@ -833,7 +833,7 @@ button.selection-strip-tile:focus-visible {
    card takes the rest. */
 .matchup-detail .matchup-grid {
   display: grid;
-  grid-template-columns: minmax(300px, 440px) minmax(0, 1fr);
+  grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
   gap: 16px;
   align-items: stretch;
 }
@@ -1644,6 +1644,46 @@ button.selection-strip-tile:focus-visible {
   color: var(--ct-dim);
   font-family: var(--ct-mono);
   font-size: 0.75rem;
+}
+
+/* ---------- head to head beside defense by position ---------- */
+
+.matchup-detail .h2h-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.matchup-detail .h2h-row > .selection-panel {
+  margin-top: 0;
+}
+
+@media (min-width: 1101px) {
+  .matchup-detail .h2h-row.has-tiles {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+}
+
+/* The Defense Sheet's first block. */
+.matchup-detail .sheet-positions {
+  max-width: 560px;
+  margin: 0 0 26px;
+}
+
+.matchup-detail .sheet-positions .pd-head {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--ct-line-strong);
+}
+
+.matchup-detail .sheet-positions .pd-head h3 {
+  color: var(--ct-gold);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.matchup-detail .sheet-positions .pd-tiles {
+  margin-top: 10px;
 }
 
 /* ---------- head to head, one line ---------- */

@@ -9,6 +9,7 @@ import TeamBadge from './TeamBadge';
 import GameLogBars from './GameLogBars';
 import { quoteFor } from './quote';
 import { useBetLinks } from '../betLinks';
+import PositionTiles, { positionRows } from '../positionDefense/PositionTiles';
 
 const RESPONSE_WINDOWS = { season: 'season', last15: 'last_15' };
 
@@ -265,15 +266,22 @@ function StatStrip({ player, categories, reading, windowName, activeStat, onPick
 }
 
 // Games vs this opponent as one line; the games themselves fold beneath it.
-function OpponentLog({ table, market, excludesFocalGame }) {
+// Beside the position tiles on a desktop there is room for the games, so they
+// start open there.
+function OpponentLog({ table, market, excludesFocalGame, startOpen }) {
   const games = table.rows.filter((row) => !row.average);
+  const details = useRef(null);
+  useEffect(() => {
+    if (startOpen && details.current && window.matchMedia?.('(min-width: 821px)').matches)
+      details.current.open = true;
+  }, [startOpen, table]);
   const average = table.rows.find((row) => row.average);
   if (games.length === 0) {
     return <p className="h2h-line">No games vs this opponent yet.</p>;
   }
   const opponent = games[0].matchup.replace(/^.*(?:vs\.|@)\s*/, '');
   return (
-    <details className="h2h-games">
+    <details className="h2h-games" ref={details}>
       <summary className="h2h-line">
         <span>
           vs <b className="tricode">{opponent}</b> · {games.length}{' '}
@@ -338,6 +346,7 @@ export default function SelectionCard({
   view,
   onView,
   defense,
+  positionDefense,
 }) {
   const heading = useRef(null);
   const card = useRef(null);
@@ -382,6 +391,7 @@ export default function SelectionCard({
   }));
   const line = player.focalGameLine;
   const lines = lineRows(player, activeStat);
+  const tiles = positionRows(positionDefense, opponent, activeStat, player.id);
   const best = bestOnLine(lines, quoteFor(player, activeStat)?.line ?? null);
   // The odds table stays open or closed across stats while this player's card is open.
   const [oddsOpen, setOddsOpen] = useState(false);
@@ -582,35 +592,46 @@ export default function SelectionCard({
                   line={quoteFor(player, activeStat)?.line ?? null}
                 />
               )}
+              <div className={`h2h-row${tiles.length ? ' has-tiles' : ''}`}>
+                <section
+                  className="selection-panel selection-panel-log h2h"
+                  aria-label="Games vs this opponent"
+                >
+                  <h3>Head to head</h3>
+                  {status === 'loading' && <p role="status">Loading selection logs…</p>}
+                  {status === 'error' && (
+                    <p role="alert">
+                      <ErrorMessage message={error} />
+                    </p>
+                  )}
+                  {status === 'ready' && !categories.includes(activeStat) && (
+                    <p className="honest-empty">
+                      Games vs this opponent covers the markets with a line in CourtAI’s books, so
+                      it has no {activeStat} log.
+                    </p>
+                  )}
+                  {status === 'ready' && categories.includes(activeStat) && (
+                    <OpponentLog
+                      table={selection.h2h}
+                      market={activeStat}
+                      excludesFocalGame={Boolean(selection.experience?.samples.excludesFocalGame)}
+                      startOpen={tiles.length > 0}
+                    />
+                  )}
+                </section>
+                <PositionTiles
+                  rows={tiles}
+                  team={opponent}
+                  stat={activeStat}
+                  title={`${opponent} by position`}
+                  subtitle={windowKey === 'season' ? undefined : 'Season'}
+                  className="selection-panel"
+                />
+              </div>
               <section className="selection-panel selection-panel-score" aria-label="Matchup Score">
                 <div className="pmc">
                   <MarketReading reading={reading} name={activeStat} windowName={windowName} />
                 </div>
-              </section>
-              <section
-                className="selection-panel selection-panel-log h2h"
-                aria-label="Games vs this opponent"
-              >
-                <h3>Head to head</h3>
-                {status === 'loading' && <p role="status">Loading selection logs…</p>}
-                {status === 'error' && (
-                  <p role="alert">
-                    <ErrorMessage message={error} />
-                  </p>
-                )}
-                {status === 'ready' && !categories.includes(activeStat) && (
-                  <p className="honest-empty">
-                    Games vs this opponent covers the markets with a line in CourtAI’s books, so it
-                    has no {activeStat} log.
-                  </p>
-                )}
-                {status === 'ready' && categories.includes(activeStat) && (
-                  <OpponentLog
-                    table={selection.h2h}
-                    market={activeStat}
-                    excludesFocalGame={Boolean(selection.experience?.samples.excludesFocalGame)}
-                  />
-                )}
               </section>
               {rows
                 .filter(

@@ -770,12 +770,13 @@ test('@critical selection card supports selection, deep links, and tab flips wit
     'true',
   );
 
+  await expect(card.getByRole('region', { name: 'BOS by position, PTS' })).toBeVisible();
   await card
     .getByRole('group', { name: 'Selection log stat' })
     .getByRole('button', { name: 'PRA' })
     .click();
   const headToHead = card.getByRole('region', { name: 'Games vs this opponent' });
-  await headToHead.getByText(/^vs BOS/).click();
+  // Beside the position tiles on a desktop, the games start open.
   await expect(headToHead.getByRole('columnheader', { name: 'PRA' })).toBeVisible();
   await expect(headToHead.getByText('+0.102').first()).toBeVisible();
   expect(selectionRequests).toBe(1);
@@ -828,7 +829,7 @@ test('the card’s line opens every source’s odds, the best marked only on the
   const lead = card.getByRole('button', { name: /sources$/ });
   await expect(lead).toHaveText('27.5O −110U −120MGPTS · 25.4 avg9 sources');
   await expect(lead).toHaveAttribute('aria-expanded', 'false');
-  await expect(card.getByRole('table')).toHaveCount(0);
+  await expect(card.getByRole('table', { name: 'PTS odds by source' })).toHaveCount(0);
   // The Matchup Score stands beside the line, on a desktop and on a phone.
   const besideScore = async () => {
     const pill = await card.getByTitle('PTS Season Matchup Score').boundingBox();

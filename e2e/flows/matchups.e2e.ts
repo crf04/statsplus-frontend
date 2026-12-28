@@ -113,10 +113,12 @@ signedInTest(
     await expect(logStats.getByRole('button', 'PTS')).toHaveAttribute('aria-pressed', 'false');
     await expect(scoreCard).toContainText('PRA vs BOS');
     await expect(scoreCard.getByRole('region', 'Points')).toContainText('62% of his PRA');
-    await screen
-      .getByRole('region', 'Games vs this opponent')
-      .getByText(/^vs BOS/)
-      .tap();
+    // Beside the position tiles on a desktop the games start open; a phone folds them.
+    if (!(await screen.getByRole('columnheader', 'PRA').count()))
+      await screen
+        .getByRole('region', 'Games vs this opponent')
+        .getByText(/^vs BOS/)
+        .tap();
     await expect(screen.getByRole('columnheader', 'PRA').first()).toBeVisible();
     await expect(screen.getByText('+0.102').first()).toBeVisible();
     expect(api.sent('/api/games/matchup/selection')).toHaveLength(1);

@@ -153,6 +153,43 @@ test('coming back from the Connect page after connecting does not show it again'
   expect(screen.queryByText(PROMPT)).toBeNull();
 });
 
+test('coming back from the Connect page without connecting shows it again', async () => {
+  signIn();
+  answer({ connected: false });
+  render(
+    <MemoryRouter>
+      <ConnectPrompt />
+      <Link to="/matchups">Back to Matchups</Link>
+    </MemoryRouter>,
+  );
+  fireEvent.click(await screen.findByRole('link', { name: 'Set it up' }));
+  expect(screen.queryByText(PROMPT)).toBeNull();
+  fireEvent.click(screen.getByRole('link', { name: 'Back to Matchups' }));
+
+  expect(await screen.findByText(PROMPT)).toBeVisible();
+});
+
+test('an answer asked for before a Connect visit is ignored after it', async () => {
+  signIn();
+  let replyLate;
+  apiClient.get.mockReturnValueOnce(new Promise((resolve) => (replyLate = resolve)));
+  render(
+    <MemoryRouter>
+      <ConnectPrompt />
+      <Link to="/connect">Connect</Link>
+      <Link to="/matchups">Back to Matchups</Link>
+    </MemoryRouter>,
+  );
+  fireEvent.click(screen.getByRole('link', { name: 'Connect' }));
+  answer({ connected: true });
+  fireEvent.click(screen.getByRole('link', { name: 'Back to Matchups' }));
+  await settle();
+  replyLate({ data: { connected: false } });
+  await settle();
+
+  expect(screen.queryByText(PROMPT)).toBeNull();
+});
+
 test('moving between other pages reads the status once', async () => {
   signIn();
   answer({ connected: false });

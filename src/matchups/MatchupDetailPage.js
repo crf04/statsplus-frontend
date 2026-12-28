@@ -28,6 +28,8 @@ import { SEASON_WINDOW_REASONS, WINDOW_REASONS } from '../windowReasons';
 import { isSeasonRefusal, trailingSample, trailingSeason } from '../servingSeason';
 import { getTodaySlateDate } from '../calendarDate';
 import { EvidenceSeasonBar, SeasonRefusal, useEvidenceSeason, withSeason } from '../EvidenceSeason';
+import PositionTiles, { positionRows } from '../positionDefense/PositionTiles';
+import usePositionDefense from '../positionDefense/usePositionDefense';
 import { seasonOfGameId } from '../gameSeason';
 import { formatPrice } from './linePrices';
 import SelectionCard from './SelectionCard';
@@ -582,6 +584,7 @@ function DefenseSheet({
   unscored,
   historical,
   defenseSwitch,
+  positionDefense,
 }) {
   const inMarket = (row) => market === 'All' || row.markets.includes(market);
   const sections = SHEET_BASES.filter((base) => team.defenseSheet[base]).map((base) => {
@@ -679,6 +682,16 @@ function DefenseSheet({
           <em>30 most</em>
         </p>
       </header>
+      {market !== 'All' && (
+        <PositionTiles
+          rows={positionRows(positionDefense, team.tricode, market, selectedPlayer?.id)}
+          team={team.tricode}
+          stat={market}
+          title="By position"
+          subtitle="vs players’ own averages"
+          className="sheet-positions"
+        />
+      )}
       {unscored ? (
         <p className="honest-empty">
           {categoryLabel(market)} has no Matchup Score or Defense Sheet rows.
@@ -1086,6 +1099,9 @@ const openingMarket = (markets) => (markets.includes('PTS') ? 'PTS' : 'All');
 
 function Detail({ matchup, gameId, evidence }) {
   const { season } = evidence;
+  const positionDefense = usePositionDefense(
+    matchup.seasonContext?.selectedSeason ?? matchup.asOfSeason,
+  );
   const [searchParams, setSearchParams] = useSearchParams();
   const now = useMinuteNow(true);
   const homeTricode = matchup.game.home.tricode;
@@ -1281,6 +1297,7 @@ function Detail({ matchup, gameId, evidence }) {
           onCapture={setCapture}
           unscored={unscoredMarket}
           historical={historical}
+          positionDefense={positionDefense}
           defenseSwitch={
             <DefenseSwitch
               teams={orderedTeams}
@@ -1426,6 +1443,7 @@ function Detail({ matchup, gameId, evidence }) {
               view={sideView}
               onView={showSide}
               defense={sideView === 'defense' ? defenseSheet : null}
+              positionDefense={positionDefense}
             />
           )}
           {/* On desktop the card stands in for the sheet while it is open. */}

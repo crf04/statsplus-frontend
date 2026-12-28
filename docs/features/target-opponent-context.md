@@ -36,7 +36,7 @@ signs, rank suffix, metric labels, and explanatory tooltips remain visible.
 
 Deploy the backend changes before the frontend:
 
-1. `Playtype Points`, already implemented on the backend feature branch, adds
+1. `Playtype Points`, now shipped on the backend, adds
    points allowed per 48 without changing legacy `Playtypes` PPP indices.
 2. `Shooting Type` adds `FGA`, `FGA_RANK`, and `FGA_vs_avg_pct` to each row.
    These combine FG2A and FG3A across the league before ranking or averaging.

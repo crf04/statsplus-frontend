@@ -264,8 +264,10 @@ signedOutTest(
   },
 );
 
-signedInTest('check recorded connector activity on demand', async ({ app, screen }) => {
+signedInTest('check recorded connector activity on demand', async ({ app, screen, api }) => {
   await app.open('/connect?app=chatgpt#guide-setup');
+  // Development renders twice under StrictMode; the backend keeps one a day.
+  await expect.poll(() => api.sent('/api/usage/connect-viewed', 'POST').length > 0).toBe(true);
   for (let i = 0; i < 3; i++) await screen.getByRole('button', 'Next step').tap();
   await expect(screen.getByText(/Last successful call .*Oct 14, 2026/)).toBeVisible();
   await screen.getByRole('button', 'Check activity').tap();

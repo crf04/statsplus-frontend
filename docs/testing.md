@@ -164,6 +164,9 @@ points in the live game, expiring at its tip, and Novig's 4.5 threes for Curry's
 `exchangeLinesMatchupPayload` prices LeBron at Novig and Kalshi, so the default Matchup shows none;
 nobody posts the 26.5 Kalshi line. Any other player answers `links: []`, and an unknown game `404`.
 
+`GET /api/usage/mcp-status` answers `connected: true` with an old `last_success_at`, so no journey
+sees the prompt to connect (crf04/statsplus#641) unless it overrides the route with `connected: false`.
+
 Both Matchups carry `as_of.season` and no Serving Season fields, as today's backend sends them.
 `servingSeasonMatchupPayload` is the live game after a Season Cutover to 2026-27
 (crf04/statsplus#304): play types still serve 2025-26 under a `trailing` Synergy entry, and each

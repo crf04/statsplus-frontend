@@ -10,6 +10,7 @@ import UserProfile from './components/Auth/UserProfile';
 import { FeedbackProvider } from './feedback/FeedbackContext';
 import FeedbackButton from './feedback/FeedbackButton';
 import ThemeMenu from './theme/ThemeMenu';
+import ConnectPrompt from './connect/ConnectPrompt';
 import SiteFooter from './legal/SiteFooter';
 import { reportRenderError } from './errorReporting';
 import { isReloadingForMissingAsset } from './staleBuild';
@@ -150,6 +151,7 @@ function SignedInShell() {
   return (
     <>
       <AppNav />
+      <ConnectPrompt />
       <RouteContent>
         <Routes>
           <Route path="/" element={<GameLogFilter />} />

@@ -41,9 +41,7 @@ test('@critical a completed-season matchup reads as one sentence, a readable she
   // Season defense renders even though the legacy stats marker is missing.
   const sheet = page.getByRole('region', { name: 'What MIL allows' });
   await expect(page.getByRole('heading', { name: 'What MIL allows' })).toBeVisible();
-  await expect(sheet).toContainText(
-    'Compared with the league average, softest spots first. 1 close to average hidden.',
-  );
+  await expect(sheet).toContainText('Compared with the league average, softest spots first.');
   await expect(page.getByText('Defense Sheet unavailable because stats are missing.')).toHaveCount(
     0,
   );
@@ -83,7 +81,7 @@ test('@critical a completed-season matchup reads as one sentence, a readable she
   await expect(page.getByRole('group', { name: 'Market' })).toHaveCount(0);
 
   // Points read Play types only, softest first, with who leans on each.
-  await expect(sheet.getByRole('article')).toHaveText([/^Post up/, /^Transition/]);
+  await expect(sheet.getByRole('article')).toHaveText([/^Post up/, /^Transition/, /^Isolation/]);
   await expect(page.getByRole('list', { name: 'Players leaning on Transition' })).toHaveText(
     'Kawhi Leonard 22%',
   );
@@ -99,6 +97,7 @@ test('@critical a completed-season matchup reads as one sentence, a readable she
   await expect(sheet.getByRole('article')).toHaveText([
     /^Post up/,
     /^Transition/,
+    /^Isolation/,
     /^Catch-and-shoot 3s/,
     /^Restricted area/,
     /^Above-the-break 3s/,
@@ -259,10 +258,12 @@ test('@critical user opens a Defense Sheet and changes local spotting controls',
   await expect(page.getByText('Maxi Kleber')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Matchup Score' })).toHaveCount(0);
 
-  await expect(sheet).toContainText(
-    'Compared with the league average, softest spots first. 1 close to average hidden.',
-  );
-  await expect(sheet.getByRole('article')).toHaveText([/^Transition\+12%/, /^Post up\+10%/]);
+  await expect(sheet).toContainText('Compared with the league average, softest spots first.');
+  await expect(sheet.getByRole('article')).toHaveText([
+    /^Transition\+12%/,
+    /^Post up\+10%/,
+    /^Isolation\+2%/,
+  ]);
   await expect(page.getByRole('list', { name: 'Players leaning on Transition' })).toHaveText(
     'LeBron James 19%Austin Reaves 18%',
   );
@@ -307,6 +308,7 @@ test('@critical user opens a Defense Sheet and changes local spotting controls',
   await expect(sheet.getByRole('article')).toHaveText([
     /^Transition/,
     /^Post up/,
+    /^Isolation/,
     /^Catch-and-shoot 3s/,
     /^Restricted area/,
     /^Above-the-break 3s/,

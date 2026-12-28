@@ -301,7 +301,7 @@ function Preview({ game, matchup, data, level, setLevel }) {
 function Board({ data, games }) {
   const ordered = groupByTip(games).flatMap((group) => group.games);
   const [chosen, setChosen] = useState(null);
-  // ≥1σ first, as the Defense Sheet opens; ≥2σ narrows it.
+  // ≥1σ first; ≥2σ narrows it.
   const [level, setLevel] = useState(1);
   const game = ordered.find((item) => item.gameId === chosen) ?? ordered[0];
   const matchupOf = useSlateMatchups(

@@ -385,15 +385,6 @@ test('toggles delivered windows and applies a two-sided sigma filter without ref
   expect(await screen.findByRole('heading', { name: 'What BOS allows' })).toBeVisible();
   // The page opens on PTS, which hides the attempts-only Above-the-break slice.
   await pickMarket('All');
-  expect(sheetRowNames()).toEqual(['Transition', 'Above-the-break 3s', 'Turnovers forced']);
-  expect(sheetRow('Transition')).toHaveTextContent('+12%');
-
-  await userEvent.click(screen.getByRole('button', { name: 'L15' }));
-  expect(sheetRow('Transition')).toHaveTextContent('−8%');
-  expect(fetchMatchup).toHaveBeenCalledTimes(1);
-
-  await userEvent.click(screen.getByRole('button', { name: 'Season' }));
-  await userEvent.click(screen.getByRole('button', { name: 'All deviations' }));
   expect(sheetRowNames()).toEqual([
     'Transition',
     'Isolation',
@@ -401,9 +392,16 @@ test('toggles delivered windows and applies a two-sided sigma filter without ref
     'Turnovers forced',
   ]);
   expect(sheetRow('Isolation')).toHaveTextContent('+2%');
+  expect(sheetRow('Transition')).toHaveTextContent('+12%');
+
+  await userEvent.click(screen.getByRole('button', { name: 'L15' }));
+  expect(sheetRow('Transition')).toHaveTextContent('−8%');
+  expect(fetchMatchup).toHaveBeenCalledTimes(1);
+
+  await userEvent.click(screen.getByRole('button', { name: 'Season' }));
   // Two-sided: −1.3σ clears the 1σ floor as readily as +1.4σ does.
   await userEvent.click(screen.getByRole('button', { name: 'At least 1 sigma' }));
-  expect(sheetRowNames()).toContain('Above-the-break 3s');
+  expect(sheetRowNames()).toEqual(['Transition', 'Above-the-break 3s', 'Turnovers forced']);
   await userEvent.click(screen.getByRole('button', { name: 'At least 2 sigma' }));
   expect(sheetRowNames()).toEqual([]);
   expect(screen.getByText('No Defense Sheet rows match these controls.')).toBeVisible();
@@ -828,14 +826,14 @@ test('lists play types by points only, never by possessions', async () => {
     within(screen.getByRole('region', { name: 'Play types' }))
       .getAllByRole('article')
       .map((row) => row.getAttribute('aria-label'));
-  expect(playTypeRows()).toEqual(['Transition']);
-  expect(screen.getByText(/1 close to average hidden\./)).toBeVisible();
-
-  await userEvent.click(screen.getByRole('button', { name: 'All deviations' }));
   expect(playTypeRows()).toEqual(['Transition', 'Isolation']);
   // One Points measure per slice: the possession row's +31% never shows.
   expect(sheetRow('Isolation')).toHaveTextContent('+2%');
   expect(sheetRow('Isolation')).not.toHaveTextContent('31%');
+
+  await userEvent.click(screen.getByRole('button', { name: 'At least 1 sigma' }));
+  expect(playTypeRows()).toEqual(['Transition']);
+  expect(screen.getByText(/1 close to average hidden\./)).toBeVisible();
 });
 
 test('renders a reading with no league comparison without a direction or a guessed percent', async () => {
@@ -1923,7 +1921,7 @@ test('AC8: the sheet is headed by what the team allows and how to read it', asyn
 
   const heading = await screen.findByRole('heading', { name: 'What BOS allows' });
   expect(heading.closest('header').querySelector('p')).toHaveTextContent(
-    'Compared with the league average, softest spots first. 1 close to average hidden.',
+    'Compared with the league average, softest spots first.',
   );
 });
 
@@ -3056,12 +3054,12 @@ describe('statsplus#479: the Matchup settings live in its URL', () => {
   });
 
   test('a link carrying the settings opens with them', async () => {
-    renderAfterSlate('/matchups/game-1?team=1&window=last15&deviation=0');
+    renderAfterSlate('/matchups/game-1?team=1&window=last15&deviation=1');
     await screen.findByRole('heading', { name: 'What LAL allows' });
     expect(settings()).toEqual({
       team: ['LAL'],
       window: ['L15'],
-      deviation: ['All'],
+      deviation: ['1σ'],
       market: ['PTS'],
     });
   });
@@ -3072,7 +3070,7 @@ describe('statsplus#479: the Matchup settings live in its URL', () => {
     expect(settings()).toEqual({
       team: ['BOS'],
       window: ['Season'],
-      deviation: ['1σ'],
+      deviation: ['All'],
       market: ['PTS'],
     });
     expect(screen.getByRole('alert')).toHaveTextContent(
@@ -3104,14 +3102,14 @@ describe('statsplus#479: the Matchup settings live in its URL', () => {
     expect(location()).toBe('/matchups/game-1');
 
     await click('Stat window', 'L15');
-    await click('Deviation filter', 'All deviations');
+    await click('Deviation filter', 'At least 1 sigma');
     await click('Defense team', 'LAL defense');
     await click('Players shown', 'LAL');
-    expect(location()).toBe('/matchups/game-1?window=last15&deviation=0&team=1&side=1');
+    expect(location()).toBe('/matchups/game-1?window=last15&deviation=1&team=1&side=1');
 
     await click('Players shown', 'Both');
     await click('Defense team', 'BOS defense');
-    await click('Deviation filter', 'At least 1 sigma');
+    await click('Deviation filter', 'All deviations');
     await click('Stat window', 'Season');
     expect(location()).toBe('/matchups/game-1');
   });
@@ -3431,7 +3429,7 @@ describe('crf04/statsplus-frontend#555: the C5 game page', () => {
       'true',
     );
     expect(sheet).toHaveTextContent('Rank1 fewest30 most');
-    expect(sheetRowNames()).toEqual(['Transition']);
+    expect(sheetRowNames()).toEqual(['Transition', 'Isolation']);
     expect(
       within(sheetRow('Transition')).getByRole('img', {
         name: 'Rank 27 of 30: allows the 4th most',

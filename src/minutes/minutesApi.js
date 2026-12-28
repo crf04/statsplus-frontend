@@ -328,8 +328,6 @@ const decodeTonight = (value) => {
 
 export const decodeMinutesPreview = (payload) => {
   record(payload, '$');
-  if (payload.tonight === undefined) throw invalid('tonight');
-  if (payload.last_finished === undefined) throw invalid('last_finished');
   const lastFinished =
     payload.last_finished === null
       ? null

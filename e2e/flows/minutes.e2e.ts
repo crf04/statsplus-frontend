@@ -157,6 +157,18 @@ signedOutTest(
     await expect(brunson.getByText('played 36.6')).toBeVisible();
     expect(await overflowsHorizontally(browser)).toBe(false);
 
+    // Tonight's card gets the board's styles, as last night's cards do.
+    const paddings = await browser.evaluate(() =>
+      [...document.querySelectorAll('.minutes-card')].map((card) =>
+        ['.minutes-name', '.minutes-bench-toggle'].map((control) => {
+          const node = card.querySelector(control);
+          return node && getComputedStyle(node).padding;
+        }),
+      ),
+    );
+    expect(paddings[0]).toEqual(['6px 0px', '12px 18px']);
+    expect(paddings[1]).toEqual(paddings[0]);
+
     // Tonight's Q is a sign-up, and the full page replaces the preview.
     await tonight
       .getByRole('region', 'CHI minutes')

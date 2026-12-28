@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import LoginButton from '../components/Auth/LoginButton';
-import { useSignUpThen } from '../components/Auth/useSignUpThen';
 import ErrorMessage from '../feedback/ErrorMessage';
 import { getRequestErrorMessage, isRequestCancelled } from '../gameLogsApi';
 import { formatCalendarDate, formatTip, isCalendarDate } from '../calendarDate';
@@ -610,6 +609,13 @@ function SignedInMinutes() {
   );
 }
 
+const signUpTitle = (tonight) => {
+  if (!tonight) return 'See every game';
+  return tonight.games === 1
+    ? "Open tonight's 1 game in full"
+    : `See all ${tonight.games} games tonight`;
+};
+
 /*
  * Signed out (crf04/statsplus#639): tonight's one game from the preview, a
  * sign-up prompt, then the last finished date. After sign-in the full page
@@ -618,7 +624,15 @@ function SignedInMinutes() {
 function MinutesPreview() {
   const [searchParams] = useSearchParams();
   const preview = useRead(searchParams.get('game') ?? '', readPreview);
-  const signUp = useSignUpThen('minutes-q', () => {});
+  const { signInWithGoogle } = useAuth();
+  // A failed sign-in shows beside the prompt's button.
+  const signUp = async () => {
+    try {
+      await signInWithGoogle();
+    } catch {
+      // AuthContext holds the message.
+    }
+  };
   const tonight = preview.data?.tonight ?? null;
   const lastFinished = preview.data?.lastFinished ?? null;
   return (
@@ -641,7 +655,7 @@ function MinutesPreview() {
         </div>
       )}
       {tonight && (
-        <>
+        <div className="minutes-board minutes-tonight">
           <div className="minutes-grid">
             <GameCard
               game={tonight.slate.games[0]}
@@ -649,23 +663,23 @@ function MinutesPreview() {
               togglesFor={noToggles}
               onToggle={noToggle}
               locked={tonight.questionable}
-              onSignUp={() => signUp()}
+              onSignUp={signUp}
             />
           </div>
           <MinutesKey />
-        </>
+        </div>
       )}
       {(tonight || lastFinished) && (
-        <section className="empty-slate" aria-labelledby="minutes-signup">
-          <h2 id="minutes-signup">
-            {tonight?.games > 1 ? `See all ${tonight.games} games tonight` : 'See every game'}
-          </h2>
+        <section className="empty-slate minutes-signup" aria-labelledby="minutes-signup">
+          <h2 id="minutes-signup">{signUpTitle(tonight)}</h2>
           <LoginButton size="sm" label="Sign up free" />
         </section>
       )}
       {lastFinished && (
         <section aria-labelledby="minutes-last">
-          <h2 id="minutes-last">{formatCalendarDate(lastFinished.date)}</h2>
+          <h2 id="minutes-last" className="minutes-last">
+            {formatCalendarDate(lastFinished.date)}
+          </h2>
           <Board slate={lastFinished} showKey={!tonight} />
         </section>
       )}

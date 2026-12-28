@@ -78,10 +78,20 @@ test("a questionable player's Q asks for an account instead of switching the cas
   const q = within(chi).getByRole('button', { name: 'Norman Powell sits, needs an account' });
 
   fireEvent.click(q);
-  expect(mockAuth.signInWithGoogle).toHaveBeenCalledWith({ silent: true });
+  expect(mockAuth.signInWithGoogle).toHaveBeenCalledWith();
   expect(q).toHaveTextContent('Q');
   expect(rowOf(chi, 'Norman Powell')).toHaveTextContent(/Q28$/);
   expect(within(chi).queryByText('Sits')).not.toBeInTheDocument();
+});
+
+test('on a one-game night the prompt counts that game', async () => {
+  const payload = previewPayload();
+  payload.tonight.games = 1;
+  fetchMinutesPreview.mockResolvedValue(decodeMinutesPreview(payload));
+  renderAt('/minutes');
+  expect(
+    await screen.findByRole('region', { name: "Open tonight's 1 game in full" }),
+  ).toBeInTheDocument();
 });
 
 test('with nothing tonight, the page shows the prompt and last night', async () => {

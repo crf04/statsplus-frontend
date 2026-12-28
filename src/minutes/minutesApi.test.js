@@ -709,7 +709,7 @@ test.each([
   const payload = previewPayload();
   edit(payload);
   expect(() => decodeMinutesPreview(payload)).toThrow(
-    `The minutes endpoint returned an invalid response at ${path}.`,
+    new Error(`The minutes endpoint returned an invalid response at ${path}.`),
   );
 });
 

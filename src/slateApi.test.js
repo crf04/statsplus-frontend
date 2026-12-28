@@ -375,6 +375,7 @@ test('fetches a dated slate through the endpoint catalog and bearer transport', 
   expect(apiClient.get).toHaveBeenCalledWith(getApiUrl('SLATE'), {
     params: { date: '2026-01-15' },
     signal: undefined,
+    timeout: 15000,
   });
 });
 
@@ -414,12 +415,14 @@ test('sends the fallback option as the fallback parameter and nothing otherwise'
   expect(apiClient.get).toHaveBeenLastCalledWith(getApiUrl('SLATE'), {
     params: { fallback: 'previous_game_day' },
     signal: undefined,
+    timeout: 15000,
   });
 
   await fetchSlate();
   expect(apiClient.get).toHaveBeenLastCalledWith(getApiUrl('SLATE'), {
     params: {},
     signal: undefined,
+    timeout: 15000,
   });
 });
 

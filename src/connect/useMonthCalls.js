@@ -29,11 +29,13 @@ export default function useMonthCalls() {
     [uid],
   );
   useEffect(() => {
-    if (!uid) return;
+    if (!uid) return undefined;
     apiClient.get(getApiUrl('MCP_STATUS'), { expectedUserId: uid }).then(
-      ({ data }) => update(data),
+      // A count that arrived first is newer than this answer.
+      ({ data }) => setLines((known) => (known[uid] ? known : { ...known, [uid]: describe(data) })),
       () => {},
     );
-  }, [uid, update]);
+    return () => setLines({});
+  }, [uid]);
   return [lines[uid] ?? null, update];
 }

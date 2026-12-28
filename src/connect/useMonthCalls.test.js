@@ -26,7 +26,10 @@ test.each([
   const { result } = renderHook(() => useMonthCalls());
 
   await waitFor(() => expect(result.current[0]).toBe(line));
-  expect(new URL(apiClient.get.mock.calls[0][0]).pathname).toBe('/api/usage/mcp-status');
+  const [url, options] = apiClient.get.mock.calls[0];
+  expect(new URL(url).pathname).toBe('/api/usage/mcp-status');
+  // Tied to this account, so another's token cannot fetch its count.
+  expect(options).toEqual({ expectedUserId: 'reader' });
 });
 
 test.each([
@@ -71,6 +74,31 @@ test('a status read elsewhere on the page updates the count', async () => {
 
   act(() => result.current[1]({ connected: true, month_calls: 1 }));
   expect(result.current[0]).toBe('1 call in December, across all your chat apps.');
+});
+
+test('the page-load answer never replaces a newer one read elsewhere', async () => {
+  let replyLate;
+  apiClient.get.mockReturnValueOnce(new Promise((resolve) => (replyLate = resolve)));
+  const { result } = renderHook(() => useMonthCalls());
+  act(() => result.current[1]({ connected: true, month_calls: 1 }));
+
+  replyLate({ data: { connected: false, month_calls: 0 } });
+  await settle();
+  expect(result.current[0]).toMatch(/^1 call in/);
+});
+
+test('signing back in starts over when the count cannot be read', async () => {
+  answer({ connected: true, month_calls: 640 });
+  const { result, rerender } = renderHook(() => useMonthCalls());
+  await waitFor(() => expect(result.current[0]).toMatch(/^640 calls/));
+
+  mockAuth.currentUser = null;
+  rerender();
+  apiClient.get.mockRejectedValue(new Error('Network Error'));
+  mockAuth.currentUser = { uid: 'reader' };
+  rerender();
+  await settle();
+  expect(result.current[0]).toBeNull();
 });
 
 test('a count never carries over to the next account', async () => {

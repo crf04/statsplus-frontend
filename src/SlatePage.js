@@ -27,8 +27,24 @@ import {
   rowLabel,
   teamColor,
 } from './matchups/slate/sheet';
+import { storeMarket } from './matchups/marketMemory';
+import { figuresFor, positionName } from './positionDefense/positionDefenseApi';
+import { formatPct } from './positionDefense/PositionTiles';
+import usePositionDefense from './positionDefense/usePositionDefense';
 
 const SHOWN = 4;
+
+// A defense's biggest soft spot by position: the largest reading over players'
+// own averages among the groups in these stats, at least +5%. Greyed (thin)
+// and missing figures don't count; a tie keeps the first in stat, then group,
+// order.
+const SOFT_SPOT_STATS = ['PTS', 'REB', 'AST', '3PM'];
+const SOFT_SPOT_FLOOR = 0.05;
+const GROUPS_ONLY = ['group'];
+const softSpot = (groups, tricode) =>
+  SOFT_SPOT_STATS.flatMap((stat) => figuresFor(groups, tricode, stat, null) ?? [])
+    .filter((cell) => !cell.thin && cell.vsExpected >= SOFT_SPOT_FLOOR)
+    .reduce((best, cell) => (!best || cell.vsExpected > best.vsExpected ? cell : best), null);
 
 // "6 out · 2 Q" from the slate's injury_counts; Doubtful counts with Q.
 const injuryText = (counts) => {
@@ -105,7 +121,30 @@ function SigmaToggle({ level, onChange }) {
   );
 }
 
-function DefenseColumn({ game, team, level, linked, onLevel }) {
+function SoftSpot({ spot, tricode, to }) {
+  const name = positionName(spot.position);
+  return (
+    <ol className="ms-rows ms-soft">
+      <li>
+        <Link
+          className="ms-row"
+          to={to}
+          aria-label={`${tricode} allows ${name} ${spot.stat} ${formatPct(spot.vsExpected)} vs their own averages, rank ${spot.rank} of 30`}
+          onClick={() => storeMarket(spot.stat)}
+        >
+          <span className="ms-row-name">
+            {name}
+            <span className="ms-dim"> {spot.stat}</span>
+          </span>
+          <b className="ms-pct">{formatPct(spot.vsExpected)}</b>
+          <RankTrack rank={spot.rank} />
+        </Link>
+      </li>
+    </ol>
+  );
+}
+
+function DefenseColumn({ game, team, spot, level, linked, onLevel }) {
   const [all, setAll] = useState(false);
   const rows = funnelRows(team, level);
   const shown = all ? rows : rows.slice(0, SHOWN);
@@ -119,6 +158,13 @@ function DefenseColumn({ game, team, level, linked, onLevel }) {
           {rows.length} at ≥{level}σ
         </span>
       </h4>
+      {spot && (
+        <SoftSpot
+          spot={spot}
+          tricode={team.tricode}
+          to={gamePath(game, linked, `?team=${team.teamId}`)}
+        />
+      )}
       {rows.length === 0 ? (
         <p className="ms-none">
           Nothing {level}σ above league.
@@ -207,7 +253,7 @@ function Lines({ game, matchup, linked }) {
   );
 }
 
-function Preview({ game, matchup, data, level, setLevel }) {
+function Preview({ game, matchup, groups, data, level, setLevel }) {
   const [open, setOpen] = useState(false);
   const all = entriesFor(data, game);
   const entries = fitCount(all) > 0 ? all : [];
@@ -220,6 +266,7 @@ function Preview({ game, matchup, data, level, setLevel }) {
           matchup.teams.find((team) => team.teamId === side.teamId),
         )
       : [];
+  const spots = teams.map((team) => softSpot(groups, team.tricode));
   return (
     <section className="ms-pane" aria-labelledby="ms-title">
       <header className="ms-pane-head">
@@ -254,11 +301,12 @@ function Preview({ game, matchup, data, level, setLevel }) {
         {matchup === 'error' && <p className="ms-none">Defense Sheets unavailable.</p>}
         {teams.length > 0 && (
           <div className="ms-defenses">
-            {teams.map((team) => (
+            {teams.map((team, index) => (
               <DefenseColumn
                 key={`${team.teamId}-${level}`}
                 game={game}
                 team={team}
+                spot={spots[index]}
                 level={level}
                 linked={data.linked}
                 onLevel={setLevel}
@@ -267,7 +315,9 @@ function Preview({ game, matchup, data, level, setLevel }) {
           </div>
         )}
         <p className="ms-legend" aria-hidden="true">
-          % vs league average, season · rank 1 allows the fewest, 30 the most
+          % vs league average, season
+          {spots.some(Boolean) && '; positions vs players’ own averages'} · rank 1 allows the
+          fewest, 30 the most
         </p>
       </div>
 
@@ -309,6 +359,8 @@ function Board({ data, games }) {
     game.gameId,
     data.season,
   );
+  // Read here, above the keyed preview, so choosing another game reads nothing.
+  const { group: groups } = usePositionDefense(data.season, GROUPS_ONLY);
   return (
     <div className="ms-split">
       <Rail games={games} data={data} selectedId={game.gameId} onSelect={setChosen} />
@@ -316,6 +368,7 @@ function Board({ data, games }) {
         key={game.gameId}
         game={game}
         matchup={matchupOf(game.gameId)}
+        groups={groups}
         data={data}
         level={level}
         setLevel={setLevel}

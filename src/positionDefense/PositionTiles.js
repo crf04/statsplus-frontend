@@ -89,9 +89,18 @@ function Tile({ cell, team, onNote }) {
 /*
  * One defense against Guards, Wings and Bigs over PG to C, for one stat, each
  * cell against those players' own averages with its rank (30 allows the
- * most). The viewed player's own two are outlined.
+ * most). The viewed player's own two are outlined. With no `title`, a heading
+ * outside names it, and `label` is the region's name.
  */
-export default function PositionTiles({ rows, team, stat, title, subtitle, className = '' }) {
+export default function PositionTiles({
+  rows,
+  team,
+  stat,
+  title,
+  label = title,
+  subtitle,
+  className = '',
+}) {
   const [note, setNote] = useState(null);
   const toggle = (cell) =>
     setNote((current) =>
@@ -99,9 +108,9 @@ export default function PositionTiles({ rows, team, stat, title, subtitle, class
     );
   if (!rows.length) return null;
   return (
-    <section className={`position-defense ${className}`} aria-label={`${title}, ${stat}`}>
+    <section className={`position-defense ${className}`} aria-label={`${label}, ${stat}`}>
       <div className="pd-head">
-        <h3>{title}</h3>
+        {title && <h3>{title}</h3>}
         <span className="pd-stat">{stat}</span>
         {subtitle && <span className="pd-sub">{subtitle}</span>}
       </div>

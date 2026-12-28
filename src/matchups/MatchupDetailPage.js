@@ -30,6 +30,7 @@ import { getTodaySlateDate } from '../calendarDate';
 import { EvidenceSeasonBar, SeasonRefusal, useEvidenceSeason, withSeason } from '../EvidenceSeason';
 import PositionTiles, { positionRows } from '../positionDefense/PositionTiles';
 import usePositionDefense from '../positionDefense/usePositionDefense';
+import { readStoredMarket, storeMarket } from './marketMemory';
 import { seasonOfGameId } from '../gameSeason';
 import { formatPrice } from './linePrices';
 import SelectionCard from './SelectionCard';
@@ -948,21 +949,6 @@ function DefenseSwitch({ teams, defenseTeam, onSelect }) {
 
 /* ---------------------------- Market control --------------------------- */
 
-const MARKET_KEY = 'courtai:matchups-market';
-const readStoredMarket = () => {
-  try {
-    return window.localStorage.getItem(MARKET_KEY);
-  } catch {
-    return null;
-  }
-};
-const storeMarket = (market) => {
-  try {
-    window.localStorage.setItem(MARKET_KEY, market);
-  } catch {
-    // Private windows refuse storage; the pick still holds for this page.
-  }
-};
 const PRIMARY_MARKETS = ['PTS', 'REB', 'AST', '3PM'];
 const MORE_GROUPS = [
   { label: 'Defense', items: ['STL', 'BLK', 'TOV'] },

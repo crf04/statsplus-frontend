@@ -225,7 +225,7 @@ signedInTest(
     await expect(lal.getByText(/^Nothing 2σ above league\./)).toBeVisible();
     const bos = screen.getByRole('region', 'What BOS allows');
     await expect(bos.getByText('1 at ≥2σ')).toBeVisible();
-    await expect(bos.getByRole('link')).toHaveAttribute(
+    await expect(bos.getByRole('link', /above league/)).toHaveAttribute(
       'href',
       '/matchups/0022500584?team=1610612738&deviation=2',
     );
@@ -250,7 +250,14 @@ signedInTest(
     await card.tap();
     await expect(lal.getByText('7 at ≥1σ')).toBeVisible();
 
-    await bos.getByRole('link').first().tap();
-    await expect(browser).toHaveURL('/matchups/0022500584?team=1610612738&deviation=1');
+    // Above its funnels, each defense's biggest soft spot by position opens
+    // its Defense Sheet; LAL's figures are all below players' own averages.
+    await expect(lal.getByRole('link', /vs their own averages/)).toHaveCount(0);
+    const softSpot = bos.getByRole('link', /vs their own averages/);
+    await expect(softSpot).toHaveAccessibleName(
+      'BOS allows Bigs PTS +15% vs their own averages, rank 24 of 30',
+    );
+    await softSpot.tap();
+    await expect(browser).toHaveURL('/matchups/0022500584?team=1610612738');
   },
 );

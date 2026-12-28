@@ -1,7 +1,9 @@
-// Ported from e2e/specs/slate.spec.js. Nine of its ten tests are here, with the
-// source titles in order. The tenth, "authenticated user opens a slate and
-// navigates dates", stays in that spec because it observes browser requests.
-// flows/slates.e2e.ts covers the happy paths with different titles.
+// Ported from e2e/specs/slate.spec.js. Seven of its eleven tests are here.
+// flows/slates.e2e.ts covers a rejected slate request and flows/search.e2e.ts
+// the unknown-path redirect. Two stay in that spec: date navigation, because it
+// observes browser requests, and the PrizePicks 90-minute freshness test, which
+// advances the page clock. flows/slates.e2e.ts covers the happy paths with
+// different titles.
 import { expect } from 'e2e';
 import { slateGame, slateGameWithMissingNameSentinels, slatePayload } from '../fixtures/courtai.js';
 import {

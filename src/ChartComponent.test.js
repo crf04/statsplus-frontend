@@ -442,16 +442,25 @@ describe('tracking ghost bars', () => {
   });
 });
 
-test('the picked game dashes touches it lacks once a season game has them', () => {
-  const games = [
-    { GAME_DATE: '2026-11-01', MATCHUP: 'DET vs. CHI', MIN: 30, AST: 6, TOUCHES: null },
-  ];
+test('the picked game shows its touches, dashed when it lacks them but the season has them', () => {
   const season = { AST: 8, MIN: 34, TOUCHES: 82.6, PASSES_MADE: null };
-  render(
-    <ChartComponent gameLogs={games} lineType="AST" lineValue="" averages={[{ AST: 6 }, season]} />,
-  );
-  const cell = (label) =>
-    [...strip().querySelectorAll('dt')].find((dt) => dt.textContent === label)?.nextElementSibling
-      .textContent;
-  expect([cell('Touches'), cell('Passes')]).toEqual(['–', undefined]);
+  const cells = (touches) => {
+    const game = { GAME_DATE: '2026-11-01', MATCHUP: 'DET vs. CHI', MIN: 30, AST: 6 };
+    const { unmount } = render(
+      <ChartComponent
+        gameLogs={[{ ...game, TOUCHES: touches }]}
+        lineType="AST"
+        lineValue=""
+        averages={[{ AST: 6 }, season]}
+      />,
+    );
+    const cell = (label) =>
+      [...strip().querySelectorAll('dt')].find((dt) => dt.textContent === label)?.nextElementSibling
+        .textContent;
+    const shown = [cell('Touches'), cell('Passes')];
+    unmount();
+    return shown;
+  };
+  expect(cells(68)).toEqual(['68', undefined]);
+  expect(cells(null)).toEqual(['–', undefined]);
 });

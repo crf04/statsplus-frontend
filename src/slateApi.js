@@ -1,3 +1,4 @@
+import { SLATE_TIMEOUT } from './apiSettings';
 import { apiClient, getApiUrl } from './config';
 import { isCalendarDate } from './calendarDate';
 import { isRecord } from './decoding';
@@ -200,6 +201,7 @@ export const fetchSlate = async (date, { signal, fallback, season } = {}) => {
         ...(season ? { season } : {}),
       },
       signal,
+      timeout: SLATE_TIMEOUT,
     })
     .catch((error) => {
       throw seasonRefusalOr(error);

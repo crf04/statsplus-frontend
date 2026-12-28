@@ -40,12 +40,8 @@ const PlayByPlayStrip = ({ lineType, averages, onOpenAll }) => {
     <section className="pbp-strip" aria-label="Play-by-play strip">
       <span className="pbp-strip-title">
         {isMerged(variant) ? 'Advanced' : 'Play-by-play'}
-        {coverage && (
-          <span className="pbp-strip-coverage">
-            {' '}
-            · {isMerged(variant) && 'play-by-play '}
-            {coverage}
-          </span>
+        {coverage && !isMerged(variant) && (
+          <span className="pbp-strip-coverage"> · {coverage}</span>
         )}
       </span>
       {columns.map((column) => (

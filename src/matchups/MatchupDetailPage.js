@@ -746,9 +746,11 @@ function DefenseSheet({
                 ))}
               </div>
               {groups.map((group) => {
+                // Only a slice he leans on more than the league; one he rarely uses is not his.
                 const why =
                   selectedPlayer &&
-                  getDisplayableDietShare(selectedPlayer, base, group.sliceKey, group.shotValue);
+                  getDisplayableDietShare(selectedPlayer, base, group.sliceKey, group.shotValue)
+                    ?.sigmaDeviation > 0;
                 const leans = leansFor(players, base, group.sliceKey, group.shotValue, market);
                 return (
                   <article

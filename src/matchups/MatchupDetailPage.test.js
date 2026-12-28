@@ -447,6 +447,28 @@ test.each([
   expect(within(leans).queryByText('LeBron James')).not.toBeInTheDocument();
 });
 
+test('highlights a slice the selected player leans on, not one he uses less than league', async () => {
+  const highlighted = async (sigmaDeviation) => {
+    const candidate = JSON.parse(JSON.stringify(matchup));
+    const reaves = candidate.players.find((player) => player.id === 1630559);
+    reaves.dietShares.playTypes = [
+      {
+        key: 'Transition',
+        season: { share: 0.2, volumePerGame: 4, leagueAverageShare: 0.25, sigmaDeviation },
+      },
+    ];
+    fetchMatchup.mockResolvedValueOnce(fetched(candidate));
+    const { unmount } = renderMatchup('/matchups/game-1?player=1630559');
+    await screen.findByRole('heading', { name: 'What BOS allows' });
+    const result = sheetRow('Transition').classList.contains('selection-why');
+    unmount();
+    return result;
+  };
+
+  expect(await highlighted(1.2)).toBe(true);
+  expect(await highlighted(-1.2)).toBe(false);
+});
+
 test('names an unavailable surface window while leaving available surfaces usable', async () => {
   const candidate = JSON.parse(JSON.stringify(matchup));
   candidate.league.surfaceAvailability.playTypes.last15 = {

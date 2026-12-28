@@ -253,7 +253,7 @@ function Lines({ game, matchup, linked }) {
   );
 }
 
-function Preview({ game, matchup, data, level, setLevel }) {
+function Preview({ game, matchup, groups, data, level, setLevel }) {
   const [open, setOpen] = useState(false);
   const all = entriesFor(data, game);
   const entries = fitCount(all) > 0 ? all : [];
@@ -266,8 +266,7 @@ function Preview({ game, matchup, data, level, setLevel }) {
           matchup.teams.find((team) => team.teamId === side.teamId),
         )
       : [];
-  const { group } = usePositionDefense(data.season, GROUPS_ONLY);
-  const spots = teams.map((team) => softSpot(group, team.tricode));
+  const spots = teams.map((team) => softSpot(groups, team.tricode));
   return (
     <section className="ms-pane" aria-labelledby="ms-title">
       <header className="ms-pane-head">
@@ -360,6 +359,8 @@ function Board({ data, games }) {
     game.gameId,
     data.season,
   );
+  // Read here, above the keyed preview, so choosing another game reads nothing.
+  const { group: groups } = usePositionDefense(data.season, GROUPS_ONLY);
   return (
     <div className="ms-split">
       <Rail games={games} data={data} selectedId={game.gameId} onSelect={setChosen} />
@@ -367,6 +368,7 @@ function Board({ data, games }) {
         key={game.gameId}
         game={game}
         matchup={matchupOf(game.gameId)}
+        groups={groups}
         data={data}
         level={level}
         setLevel={setLevel}

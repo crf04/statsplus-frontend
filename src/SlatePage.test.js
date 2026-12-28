@@ -1376,6 +1376,24 @@ describe('soft spot by position', () => {
     ).toEqual([{ split: 'group', season: '2026-27' }]);
   });
 
+  test('choosing another game reads the positions no second time', async () => {
+    const later = otherGame('0022500601', NYK, MIL, '2026-01-16T01:00:00.000Z');
+    fetchSlate.mockResolvedValue({ ...slate, games: [game, later] });
+    fetchMatchup.mockImplementation(async (gameId) =>
+      gameId === later.gameId ? quietMatchup(NYK, MIL) : matchup,
+    );
+    renderSlate();
+    await waitFor(() => expect(softSpot('LAL')).toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole('button', { name: /^NYK @ MIL, / }));
+    fireEvent.click(railCard(/^LAL @ BOS, /));
+    expect(softSpot('LAL')).toBeInTheDocument();
+    await act(async () => {});
+    expect(
+      apiClient.get.mock.calls.filter(([url]) => url.endsWith('/teams/position-defense')),
+    ).toHaveLength(1);
+  });
+
   test('the soft spot opens that defense’s Defense Sheet on its stat', async () => {
     renderSlate();
 

@@ -682,16 +682,14 @@ function DefenseSheet({
           <em>30 most</em>
         </p>
       </header>
-      {market !== 'All' && (
-        <PositionTiles
-          rows={positionRows(positionDefense, team.tricode, market, selectedPlayer?.id)}
-          team={team.tricode}
-          stat={market}
-          title="By position"
-          subtitle="vs players’ own averages"
-          className="sheet-positions"
-        />
-      )}
+      <PositionTiles
+        rows={positionRows(positionDefense, team.tricode, market, selectedPlayer?.id)}
+        team={team.tricode}
+        stat={market}
+        title="By position"
+        subtitle={`${windowKey === 'season' ? '' : 'Season, '}vs players’ own averages`}
+        className="sheet-positions"
+      />
       {unscored ? (
         <p className="honest-empty">
           {categoryLabel(market)} has no Matchup Score or Defense Sheet rows.

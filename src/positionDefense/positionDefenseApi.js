@@ -144,22 +144,3 @@ export const fetchPositionDefense = async (split, { season, signal } = {}) => {
   });
   return decodePositionDefense(data, split);
 };
-
-/*
- * Every stat comes in one answer per split and season, so the page keeps it:
- * changing stat, player or defense reuses it. A failed read is forgotten so
- * the next visit asks again; its block stays hidden meanwhile.
- */
-const cache = new Map();
-export const loadPositionDefense = (split, season) => {
-  const key = `${split}|${season ?? ''}`;
-  if (!cache.has(key)) {
-    const request = fetchPositionDefense(split, { season }).catch(() => {
-      cache.delete(key);
-      return null;
-    });
-    cache.set(key, request);
-  }
-  return cache.get(key);
-};
-export const clearPositionDefenseCache = () => cache.clear();

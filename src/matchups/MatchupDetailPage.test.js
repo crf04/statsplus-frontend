@@ -12,7 +12,6 @@ import { legacySeasons, publishedOnlySeasons, unpublishedSeasons } from '../seas
 import { seasonRefusalOr } from '../servingSeason';
 import { fetchGameLogsData } from '../gameLogsApi';
 import { apiClient } from '../config';
-import { clearPositionDefenseCache } from '../positionDefense/positionDefenseApi';
 
 // The Matchup settings ride the URL, and a router renders each navigation in a
 // transition. user-event 13 fires its clicks outside act, so a transition
@@ -3732,7 +3731,8 @@ describe('crf04/statsplus-frontend#555: the C5 game page', () => {
 
 describe('defense by position', () => {
   const POSITION_READ = '/api/teams/position-defense';
-  // BOS and LAL against each Position, as [vs expected, rank] for PTS then FGA.
+  // BOS against each Position, as [vs expected, rank] for PTS then FGA. LAL is
+  // 1% and rank 1 throughout, so a figure read for the wrong defense shows.
   const FIGURES = {
     Guard: [0.06, 27, -0.05, 8],
     Wing: [0.004, 16, 0.02, 18],
@@ -3755,14 +3755,14 @@ describe('defense by position', () => {
     rows: [...positions, 'All'].flatMap((position) =>
       ['PTS', 'FGA'].map((stat, index) => {
         const [vsExpected, rank] = FIGURES[position].slice(index * 2, index * 2 + 2);
-        const entry = (tricode) => ({
+        const entry = (tricode, value, place) => ({
           tricode,
           games: 40,
           allowed_per_game: 20,
-          vs_expected: vsExpected,
-          rank,
+          vs_expected: value,
+          rank: place,
         });
-        return { position, stat, teams: [entry('BOS'), entry('LAL')] };
+        return { position, stat, teams: [entry('BOS', vsExpected, rank), entry('LAL', 0.01, 1)] };
       }),
     ),
   });
@@ -3791,7 +3791,6 @@ describe('defense by position', () => {
       .getAllByRole('img')
       .map((tile) => tile.getAttribute('aria-label'));
 
-  beforeEach(() => clearPositionDefenseCache());
   afterEach(() => apiClient.get.mockImplementation(() => Promise.resolve({ data: [] })));
 
   test('the card shows both rows beside head to head, his own two outlined', async () => {
@@ -3809,7 +3808,42 @@ describe('defense by position', () => {
       'PF −2%, rank 12 of 30',
       'C +16%, rank 30 of 30',
     ]);
+    const outlined = [...tiles.querySelectorAll('.pd-mine .pd-tile-name')];
+    expect(outlined.map((name) => name.textContent)).toEqual(['Wings', 'SF']);
     expect(within(dialog).getByRole('region', { name: 'Games vs this opponent' })).toBeVisible();
+  });
+
+  test('reads the season the Matchup answers for', async () => {
+    serve({ group: GROUP, depth: DEPTH });
+    fetchMatchup.mockResolvedValue(
+      fetched({
+        ...matchup,
+        seasonContext: { selectedSeason: '2026-27', publishedSeason: '2025-26' },
+      }),
+    );
+    renderMatchup('/matchups/game-1?player=2544');
+    await screen.findByRole('region', { name: 'BOS by position, PTS' });
+    expect(positionReads().map(([, { params }]) => params)).toEqual([
+      { split: 'group', season: '2026-27' },
+      { split: 'depth', season: '2026-27' },
+    ]);
+  });
+
+  test('Last 15 names the tiles’ own window, the season', async () => {
+    serve({ group: GROUP, depth: DEPTH });
+    renderMatchup('/matchups/game-1?player=2544');
+    const tiles = await screen.findByRole('region', { name: 'BOS by position, PTS' });
+    expect(within(tiles).queryByText('Season')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'L15' }));
+    expect(
+      within(screen.getByRole('region', { name: 'BOS by position, PTS' })).getByText('Season'),
+    ).toBeVisible();
+    await userEvent.click(screen.getByRole('tab', { name: /defense/i }));
+    expect(
+      within(screen.getByRole('region', { name: 'By position, PTS' })).getByText(
+        'Season, vs players’ own averages',
+      ),
+    ).toBeVisible();
   });
 
   test('another stat reads the same answer again, with no new request', async () => {

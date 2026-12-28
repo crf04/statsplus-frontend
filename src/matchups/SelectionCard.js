@@ -624,6 +624,7 @@ export default function SelectionCard({
                   team={opponent}
                   stat={activeStat}
                   title={`${opponent} by position`}
+                  subtitle={windowKey === 'season' ? undefined : 'Season'}
                   className="selection-panel"
                 />
               </div>

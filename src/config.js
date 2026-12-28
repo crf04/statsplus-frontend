@@ -39,6 +39,7 @@ const config = {
     MATCHUP_UNSCHEDULED: '/api/matchups/unscheduled',
     NEXT_OPPONENT: '/api/players/next-opponent',
     TEAM_STATS: '/api/teams/stats',
+    POSITION_DEFENSE: '/api/teams/position-defense',
     NL_QUERY: '/api/nl-query',
     USER_ATTRIBUTION: '/api/user/attribution',
     MCP_STATUS: '/api/usage/mcp-status',

@@ -257,30 +257,85 @@ const decodeSwing = (teams) => (value, path) => {
   };
 };
 
-export const decodeMinutesSlate = (payload) => {
-  record(payload, '$');
-  if (!isCalendarDate(payload.date)) throw invalid('date');
-  const finished = boolean(payload.finished, 'finished');
-  record(payload.teams, 'teams');
+// `at` names where the document sits in a larger response, for refusals.
+export const decodeMinutesSlate = (payload, at = '') => {
+  const path = (field) => (at ? `${at}.${field}` : field);
+  record(payload, at || '$');
+  if (!isCalendarDate(payload.date)) throw invalid(path('date'));
+  const finished = boolean(payload.finished, path('finished'));
+  record(payload.teams, path('teams'));
   const codes = Object.keys(payload.teams);
-  if (codes.length > 30) throw invalid('teams');
+  if (codes.length > 30) throw invalid(path('teams'));
   const teams = Object.fromEntries(
     codes.map((code) => [
-      tricode(code, `teams.${code}`),
-      decodeTeam(finished)(payload.teams[code], `teams.${code}`),
+      tricode(code, path(`teams.${code}`)),
+      decodeTeam(finished)(payload.teams[code], path(`teams.${code}`)),
     ]),
   );
   // The score is the finished date's; before then there is nothing to grade.
-  if (!finished && payload.score !== null) throw invalid('score');
+  if (!finished && payload.score !== null) throw invalid(path('score'));
   return {
     date: payload.date,
-    updatedAt: instant(payload.updated_at, 'updated_at'),
+    updatedAt: instant(payload.updated_at, path('updated_at')),
     finished,
-    games: list(payload.games, 'games', 20, decodeGame),
+    games: list(payload.games, path('games'), 20, decodeGame),
     teams,
-    flags: list(payload.flags, 'flags', 120, decodeFlag),
-    swings: list(payload.swings, 'swings', 60, decodeSwing(teams)),
-    score: decodeScoreOrNull(payload.score, 'score'),
+    flags: list(payload.flags, path('flags'), 120, decodeFlag),
+    swings: list(payload.swings, path('swings'), 60, decodeSwing(teams)),
+    score: decodeScoreOrNull(payload.score, path('score')),
+  };
+};
+
+/*
+ * The signed-out preview (section D, crf04/statsplus#639): tonight cut to one
+ * game, each team on its everyone-plays case alone (so no swings), with the names whose
+ * status splits it and the night's game count; and the last finished date as
+ * pushed. Either is null when nothing qualifies.
+ */
+const decodeTonight = (value) => {
+  record(value, 'tonight');
+  const slate = decodeMinutesSlate(value.slate, 'tonight.slate');
+  if (slate.finished) throw invalid('tonight.slate.finished');
+  if (slate.games.length !== 1) throw invalid('tonight.slate.games');
+  const [{ away, home }] = slate.games;
+  const codes = Object.keys(slate.teams);
+  codes.forEach((code) => {
+    if (code !== away && code !== home) throw invalid(`tonight.slate.teams.${code}`);
+    if (slate.teams[code].questionable.length) {
+      throw invalid(`tonight.slate.teams.${code}.questionable`);
+    }
+  });
+  slate.flags.forEach((flag, index) => {
+    if (!codes.includes(flag.team)) throw invalid(`tonight.slate.flags[${index}].team`);
+  });
+  record(value.questionable, 'tonight.questionable');
+  const named = Object.keys(value.questionable);
+  if (named.length !== codes.length || named.some((code) => !codes.includes(code))) {
+    throw invalid('tonight.questionable');
+  }
+  const questionable = Object.fromEntries(
+    codes.map((code) => [
+      code,
+      list(value.questionable[code], `tonight.questionable.${code}`, 5, (name, at) =>
+        string(name, at, 80),
+      ),
+    ]),
+  );
+  const games = count(value.games, 'tonight.games', 20);
+  if (games < 1) throw invalid('tonight.games');
+  return { slate, questionable, games };
+};
+
+export const decodeMinutesPreview = (payload) => {
+  record(payload, '$');
+  const lastFinished =
+    payload.last_finished === null
+      ? null
+      : decodeMinutesSlate(payload.last_finished, 'last_finished');
+  if (lastFinished && !lastFinished.finished) throw invalid('last_finished.finished');
+  return {
+    tonight: payload.tonight === null ? null : decodeTonight(payload.tonight),
+    lastFinished,
   };
 };
 
@@ -355,4 +410,13 @@ export const fetchMinutesSlate = async (date, { signal } = {}) => {
     if (error?.response?.status === 404) return null;
     throw error;
   }
+};
+
+// The signed-out preview, for the game a link names (`AWAY-HOME`) or none.
+export const fetchMinutesPreview = async (game, { signal } = {}) => {
+  const response = await apiClient.get(getApiUrl('MINUTES_PREVIEW'), {
+    signal,
+    params: game ? { game } : {},
+  });
+  return decodeMinutesPreview(response.data);
 };

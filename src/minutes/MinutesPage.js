@@ -8,6 +8,7 @@ import { formatCalendarDate, formatTip, isCalendarDate } from '../calendarDate';
 import useDocumentTitle from '../useDocumentTitle';
 import {
   fetchMinutesIndex,
+  fetchMinutesPreview,
   fetchMinutesSlate,
   initialToggles,
   selectScenario,
@@ -46,7 +47,8 @@ const isFlag = (player) => Math.abs(gapOf(player)) >= FLAG_GAP;
 const roleShift = (player) =>
   player.changed && (player.l5 === null || Math.abs(gapOf(player)) >= 2);
 
-function Row({ row, showActual, onToggle, focusAt }) {
+// `onSignUp` marks a questionable player whose cases need an account.
+function Row({ row, showActual, onToggle, focusAt, onSignUp }) {
   const { player, sits, questionable, gain } = row;
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
@@ -102,6 +104,16 @@ function Row({ row, showActual, onToggle, focusAt }) {
             onClick={() => onToggle(player.name, sits)}
           >
             {sits ? 'Sits' : 'Q'}
+          </button>
+        )}
+        {onSignUp && (
+          <button
+            type="button"
+            className="minutes-q"
+            aria-label={`${player.name} sits, needs an account`}
+            onClick={onSignUp}
+          >
+            Q
           </button>
         )}
         {gain > 0 && (
@@ -202,7 +214,7 @@ function OutList({ out }) {
   );
 }
 
-function TeamColumn({ side, finished, benchOpen, onToggle, focus }) {
+function TeamColumn({ side, finished, benchOpen, onToggle, focus, locked = [], onSignUp }) {
   const { code, team, rows, index } = side;
   if (!team) {
     return (
@@ -221,6 +233,7 @@ function TeamColumn({ side, finished, benchOpen, onToggle, focus }) {
       showActual={showActual}
       onToggle={onToggle}
       focusAt={focus?.name === row.player.name ? focus.at : 0}
+      onSignUp={locked.includes(row.player.name) ? onSignUp : undefined}
     />
   );
   const starters = rows.filter(({ player }) => player.start);
@@ -249,7 +262,8 @@ function TeamColumn({ side, finished, benchOpen, onToggle, focus }) {
   );
 }
 
-function GameCard({ game, slate, togglesFor, onToggle, focus }) {
+// `locked` names each team's questionable players whose Q is a sign-up (the preview).
+function GameCard({ game, slate, togglesFor, onToggle, focus, locked = {}, onSignUp }) {
   const [benchOpen, setBenchOpen] = useState(false);
   const sides = [game.away, game.home].map((code) => {
     const team = slate.teams[code];
@@ -292,6 +306,8 @@ function GameCard({ game, slate, togglesFor, onToggle, focus }) {
             benchOpen={benchOpen}
             onToggle={onToggle(side.code)}
             focus={focus?.team === side.code ? focus : null}
+            locked={locked[side.code]}
+            onSignUp={onSignUp}
           />
         ))}
       </div>
@@ -346,7 +362,35 @@ function BiggestChanges({ flags, onPick }) {
 const missTitle = (record) =>
   `Average miss over ${record.players.toLocaleString()} player-games: read ${record.read.toFixed(2)} min, last-five average ${record.l5 === null ? '–' : record.l5.toFixed(2)} min. Flags right ${record.flagHits} of ${record.flags}.`;
 
-function Board({ slate, record }) {
+function MinutesKey() {
+  return (
+    <p className="minutes-key">
+      <span>
+        <b className="is-up">↑6</b> more minutes than usual
+      </span>
+      <span>
+        <b className="is-down">↓5</b> fewer than usual
+      </span>
+      <span>
+        <i className="minutes-key-bar" />
+        tonight
+        <i className="minutes-key-tick" />
+        usual
+      </span>
+      <span>
+        <b className="minutes-key-gold">↑3</b> gain if a teammate sits
+      </span>
+      <span>
+        <b className="minutes-role">role</b> expected role change
+      </span>
+      <span className="minutes-key-note">
+        Usual = his last 5 games. Coloured when 4+ min apart.
+      </span>
+    </p>
+  );
+}
+
+function Board({ slate, record, showKey = true }) {
   // Toggles start where initialToggles puts them and live only for this date.
   const [picked, setPicked] = useState({});
   const [withNews, setWithNews] = useState(false);
@@ -384,29 +428,7 @@ function Board({ slate, record }) {
           </span>
         )}
       </div>
-      <p className="minutes-key">
-        <span>
-          <b className="is-up">↑6</b> more minutes than usual
-        </span>
-        <span>
-          <b className="is-down">↓5</b> fewer than usual
-        </span>
-        <span>
-          <i className="minutes-key-bar" />
-          tonight
-          <i className="minutes-key-tick" />
-          usual
-        </span>
-        <span>
-          <b className="minutes-key-gold">↑3</b> gain if a teammate sits
-        </span>
-        <span>
-          <b className="minutes-role">role</b> expected role change
-        </span>
-        <span className="minutes-key-note">
-          Usual = his last 5 games. Coloured when 4+ min apart.
-        </span>
-      </p>
+      {showKey && <MinutesKey />}
       <BiggestChanges
         flags={slate.flags}
         onPick={(code, name) => {
@@ -472,31 +494,22 @@ const useRead = (key, fetcher) => {
 
 const readIndex = (_, signal) => fetchMinutesIndex({ signal });
 const readSlate = (date, signal) => fetchMinutesSlate(date, { signal });
+// Keyed by the link's game, '' for none.
+const readPreview = (game, signal) => fetchMinutesPreview(game || null, { signal });
+const noToggles = () => ({});
+const noToggle = () => () => {};
 
-export default function MinutesPage() {
+function SignedInMinutes() {
   const { isAuthenticated, loading: authLoading } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const requested = searchParams.get('date');
   const signedIn = !authLoading && isAuthenticated;
-  useDocumentTitle('Minutes · CourtAI');
 
   const index = useRead(signedIn ? 'index' : null, readIndex);
   const newest = index.data?.dates[0]?.date ?? null;
   const date = requested ?? newest;
   const validDate = date !== null && isCalendarDate(date);
   const slate = useRead(signedIn && validDate ? date : null, readSlate);
-
-  if (!authLoading && !isAuthenticated) {
-    return (
-      <main className="slate-page signed-out-slate">
-        <h1>Sign in to view minutes</h1>
-        <p>
-          A free account unlocks tonight&apos;s projected minutes. Sign up with Google to open them.
-        </p>
-        <LoginButton size="sm" label="Sign up free" />
-      </main>
-    );
-  }
 
   const dates = index.data?.dates.map((entry) => entry.date) ?? [];
   const older = validDate ? dates.find((entry) => entry < date) : undefined;
@@ -594,4 +607,88 @@ export default function MinutesPage() {
       )}
     </main>
   );
+}
+
+const signUpTitle = (tonight) => {
+  if (!tonight) return 'See every game';
+  return tonight.games === 1
+    ? "Open tonight's 1 game in full"
+    : `See all ${tonight.games} games tonight`;
+};
+
+/*
+ * Signed out (crf04/statsplus#639): tonight's one game from the preview, a
+ * sign-up prompt, then the last finished date. After sign-in the full page
+ * replaces this one, so a questionable player's Q has nothing to resume.
+ */
+function MinutesPreview() {
+  const [searchParams] = useSearchParams();
+  const preview = useRead(searchParams.get('game') ?? '', readPreview);
+  const { signInWithGoogle } = useAuth();
+  // A failed sign-in shows beside the prompt's button.
+  const signUp = async () => {
+    try {
+      await signInWithGoogle();
+    } catch {
+      // AuthContext holds the message.
+    }
+  };
+  const tonight = preview.data?.tonight ?? null;
+  const lastFinished = preview.data?.lastFinished ?? null;
+  return (
+    <main className="slate-page minutes-page">
+      <section className="slate-heading">
+        <div className="slate-title">
+          <p className="eyebrow">Projected minutes</p>
+          <h1>{tonight ? formatCalendarDate(tonight.slate.date) : 'Minutes'}</h1>
+        </div>
+      </section>
+      {preview.status === 'loading' && <p role="status">Loading minutes…</p>}
+      {preview.status === 'error' && (
+        <p role="alert">
+          <ErrorMessage message={preview.error} />
+        </p>
+      )}
+      {preview.status === 'ready' && !tonight && !lastFinished && (
+        <div className="empty-slate">
+          <h2>No minutes reads yet.</h2>
+        </div>
+      )}
+      {tonight && (
+        <div className="minutes-board minutes-tonight">
+          <div className="minutes-grid">
+            <GameCard
+              game={tonight.slate.games[0]}
+              slate={tonight.slate}
+              togglesFor={noToggles}
+              onToggle={noToggle}
+              locked={tonight.questionable}
+              onSignUp={signUp}
+            />
+          </div>
+          <MinutesKey />
+        </div>
+      )}
+      {(tonight || lastFinished) && (
+        <section className="empty-slate minutes-signup" aria-labelledby="minutes-signup">
+          <h2 id="minutes-signup">{signUpTitle(tonight)}</h2>
+          <LoginButton size="sm" label="Sign up free" />
+        </section>
+      )}
+      {lastFinished && (
+        <section aria-labelledby="minutes-last">
+          <h2 id="minutes-last" className="minutes-last">
+            {formatCalendarDate(lastFinished.date)}
+          </h2>
+          <Board slate={lastFinished} showKey={!tonight} />
+        </section>
+      )}
+    </main>
+  );
+}
+
+export default function MinutesPage() {
+  const { isAuthenticated, loading } = useAuth();
+  useDocumentTitle('NBA Minutes Projections Today | CourtAI');
+  return !loading && !isAuthenticated ? <MinutesPreview /> : <SignedInMinutes />;
 }

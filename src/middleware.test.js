@@ -46,6 +46,7 @@ test('runs only for the Workspace, Slate, Matchup, Research and named static rou
       '/',
       '/matchups',
       '/matchups/:gameId',
+      '/minutes',
       '/connect',
       '/targets',
       '/help',
@@ -400,6 +401,7 @@ test('links every listed report for a reader without JavaScript, as plain text',
 });
 
 test.each([
+  ['minutes', 'NBA Minutes Projections Today | CourtAI', "Tonight's projected NBA minutes"],
   ['targets', 'NBA Defense Targets | CourtAI', 'NBA defenses you want to target'],
   ['help', 'Search Reference | CourtAI', 'What you can ask in the CourtAI search'],
   ['privacy', 'Privacy Policy | CourtAI', 'What CourtAI collects'],
@@ -424,6 +426,7 @@ test('the sitemap lists only public pages, on the host that serves them, and rob
     'https://www.courtai.app/',
     'https://www.courtai.app/connect',
     'https://www.courtai.app/matchups',
+    'https://www.courtai.app/minutes',
     'https://www.courtai.app/research',
     'https://www.courtai.app/targets',
     'https://www.courtai.app/help',

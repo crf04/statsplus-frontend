@@ -123,12 +123,65 @@ signedInTest(
 );
 
 signedOutTest(
-  'signed out, the page asks for an account and reads nothing',
-  async ({ app, screen, api }) => {
-    await app.open('/minutes');
+  'signed out, a link opens its game and last night, and a Q or the prompt signs up for the full page',
+  { tags: ['critical'] },
+  async ({ app, screen, browser, api }) => {
+    await app.open('/');
+    await screen.getByRole('navigation', 'Primary').getByRole('link', 'Minutes').tap();
+    await expect(browser).toHaveURL('/minutes');
+    // Without a game the night's biggest change opens: Allen Graves, TOR.
+    await expect(screen.getByRole('article', 'TOR @ CHA')).toBeVisible();
+    await expect(browser).toHaveTitle('NBA Minutes Projections Today | CourtAI');
 
-    await expect(screen.getByRole('heading', 'Sign in to view minutes')).toBeVisible();
-    await expect(screen.getByRole('link', 'Minutes')).toHaveCount(0);
-    expect(api.requests.filter((request) => request.path.startsWith('/api/minutes'))).toEqual([]);
+    await app.open('/minutes?game=MIA-CHI');
+    await expect(screen.getByRole('heading', 'Monday, December 14, 2026')).toBeVisible();
+    const tonight = screen.getByRole('article', 'MIA @ CHI');
+    await expect(tonight).toBeVisible();
+    await expect(screen.getByRole('article', 'TOR @ CHA')).toHaveCount(0);
+    expect(api.sent('/api/minutes/preview', 'GET').at(-1)?.search.get('game')).toBe('MIA-CHI');
+    expect(
+      api.requests.filter((request) => request.path.startsWith('/api/minutes/slates')),
+    ).toEqual([]);
+
+    const prompt = screen.getByRole('region', 'See all 3 games tonight');
+    await expect(prompt.getByRole('button', 'Sign up free')).toBeVisible();
+
+    // Last night's board, with actual minutes for the case that happened.
+    await expect(screen.getByRole('heading', 'Thursday, December 10, 2026')).toBeVisible();
+    const nyk = screen.getByRole('article', 'NYK @ CHA').getByRole('region', 'NYK minutes');
+    await expect(nyk.getByRole('button', 'OG Anunoby sits')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    const brunson = nyk.getByRole('listitem').filter({ hasText: 'Jalen Brunson' });
+    await expect(brunson.getByText('played 36.6')).toBeVisible();
+    expect(await overflowsHorizontally(browser)).toBe(false);
+
+    // Tonight's card gets the board's styles, as last night's cards do.
+    const paddings = await browser.evaluate(() =>
+      [...document.querySelectorAll('.minutes-card')].map((card) =>
+        ['.minutes-name', '.minutes-bench-toggle'].map((control) => {
+          const node = card.querySelector(control);
+          return node && getComputedStyle(node).padding;
+        }),
+      ),
+    );
+    expect(paddings[0]).toEqual(['6px 0px', '12px 18px']);
+    expect(paddings[1]).toEqual(paddings[0]);
+
+    // Tonight's Q is a sign-up, and the full page replaces the preview.
+    await tonight
+      .getByRole('region', 'CHI minutes')
+      .getByRole('button', 'Norman Powell sits, needs an account')
+      .tap();
+    await expect(screen.getByRole('button', 'All 3')).toBeVisible();
+    await expect(screen.getByRole('region', 'See all 3 games tonight')).toHaveCount(0);
+    await expect(screen.getByRole('article', 'TOR @ CHA')).toBeVisible();
   },
 );
+
+signedOutTest('signed out with nothing stored, the page says so', async ({ app, screen, api }) => {
+  await api.override({ '/api/minutes/preview': { body: { tonight: null, last_finished: null } } });
+  await app.open('/minutes');
+  await expect(screen.getByText('No minutes reads yet.')).toBeVisible();
+});

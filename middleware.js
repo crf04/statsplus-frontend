@@ -13,6 +13,7 @@ export const config = {
     '/',
     '/matchups',
     '/matchups/:gameId',
+    '/minutes',
     '/connect',
     '/targets',
     '/help',
@@ -42,6 +43,11 @@ const PAGE_PREVIEWS = {
       'What did Jalen Brunson average in 2024-25? 26.0 points, 7.3 assists and 2.9 rebounds in 65 games.',
       'Game logs start with the 2025-26 season. 2023-24 and 2024-25 have season averages only, and nothing earlier is covered.',
     ],
+  },
+  '/minutes': {
+    title: 'NBA Minutes Projections Today | CourtAI',
+    description:
+      "Tonight's projected NBA minutes for every team, with last night's actual minutes beside the reads.",
   },
   '/targets': {
     title: 'NBA Defense Targets | CourtAI',

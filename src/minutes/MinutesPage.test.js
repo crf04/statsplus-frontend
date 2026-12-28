@@ -3,11 +3,17 @@ import { MemoryRouter, useNavigate } from 'react-router-dom';
 import finishedSlate from '../../e2e/fixtures/minutes-2026-12-10.json';
 import tonightSlate from '../../e2e/fixtures/minutes-2026-12-14.json';
 import MinutesPage from './MinutesPage';
-import { decodeMinutesSlate, fetchMinutesIndex, fetchMinutesSlate } from './minutesApi';
+import {
+  decodeMinutesSlate,
+  fetchMinutesIndex,
+  fetchMinutesPreview,
+  fetchMinutesSlate,
+} from './minutesApi';
 
 jest.mock('./minutesApi', () => ({
   ...jest.requireActual('./minutesApi'),
   fetchMinutesIndex: jest.fn(),
+  fetchMinutesPreview: jest.fn(),
   fetchMinutesSlate: jest.fn(),
 }));
 jest.mock('../contexts/AuthContext', () => ({
@@ -52,6 +58,14 @@ beforeEach(() => {
 });
 
 afterEach(() => jest.clearAllMocks());
+
+test('signed in, the page reads the index and the newest date, never the preview', async () => {
+  renderAt('/minutes?game=NYK-CHA');
+  expect(await screen.findByText('Final · actual minutes in')).toBeInTheDocument();
+  expect(fetchMinutesIndex).toHaveBeenCalledTimes(1);
+  expect(fetchMinutesSlate.mock.calls.map(([date]) => date)).toEqual(['2026-12-14']);
+  expect(fetchMinutesPreview).not.toHaveBeenCalled();
+});
 
 test('going back to an invalid date drops the slate read for the date after it', async () => {
   renderAt('/minutes?date=12-10-2026');

@@ -45,6 +45,34 @@
   padding-bottom: 72px;
 }
 
+/* The signed-out preview: tonight's one game, the prompt, then last night. */
+.minutes-tonight {
+  padding-bottom: 0;
+}
+
+.minutes-tonight .minutes-key {
+  margin-top: 14px;
+}
+
+.minutes-signup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+  padding: 20px 24px;
+}
+
+.minutes-signup h2,
+.minutes-last {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.minutes-last {
+  margin-top: 36px;
+}
+
 .minutes-board button {
   font: inherit;
   color: inherit;

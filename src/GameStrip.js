@@ -44,6 +44,10 @@ const FG2 = shooting('FG2M', 'FG2A', '2P');
 const FG3 = shooting('FG3M', 'FG3A', '3P');
 const FT = shooting('FTM', 'FTA', 'FT');
 const CHANCES = count('REB_CHANCES', 'Chances');
+// Dashed for a game without one, once a season game has it.
+const tracked = (key, label) => ({ ...count(key, label), tracking: true });
+const TOUCHES = tracked('TOUCHES', 'Touches');
+const BALL = [TOUCHES, tracked('PASSES_MADE', 'Passes')];
 
 // The box line every game shows; the charted stat's column is gold.
 const BOX = [
@@ -59,9 +63,9 @@ const BOX = [
 
 // What sits behind the charted stat: its volume, chances and usage.
 const SUPPORTING = {
-  PTS: [USG, FG, FG3, FT],
+  PTS: [USG, FG, FG3, FT, TOUCHES],
   REB: [CHANCES],
-  AST: [count('POTENTIAL_AST', 'Potential'), USG],
+  AST: [count('POTENTIAL_AST', 'Potential'), USG, ...BALL],
   FG3M: [FG3, USG],
   FG3A: [FG3, USG],
   FGM: [FG, FG2, FG3, USG],
@@ -70,11 +74,11 @@ const SUPPORTING = {
   FG2A: [FG2, FG3, USG],
   FTM: [FT, FG, USG],
   FTA: [FT, FG, USG],
-  PRA: [USG],
+  PRA: [USG, ...BALL],
   PR: [USG],
-  PA: [USG],
-  TOV: [USG],
-  RA: [CHANCES],
+  PA: [USG, ...BALL],
+  TOV: [USG, TOUCHES],
+  RA: [CHANCES, ...BALL],
 };
 
 // "Wed, Nov 4", from an ISO date.
@@ -102,7 +106,7 @@ const rankTone = (rank) => (rank >= 21 ? 'is-soft' : rank <= 10 ? 'is-tough' : '
  * with ‹ ›: its result against the sportsbook close, the opponent's rank in
  * the charted stat, and the box line behind it.
  */
-const GameStrip = ({ gameLogs, index, lineType, opponentRanks, onPick }) => {
+const GameStrip = ({ gameLogs, index, lineType, opponentRanks, seasonAverages, onPick }) => {
   const row = gameLogs[index];
   const matchup = typeof row?.MATCHUP === 'string' ? row.MATCHUP : '';
   const opponent = matchup.split(' ')[2] || '';
@@ -118,7 +122,11 @@ const GameStrip = ({ gameLogs, index, lineType, opponentRanks, onPick }) => {
     ...BOX.map((column) => ({ ...column, charted: column.key === lineType })),
     ...(SUPPORTING[lineType] || []),
   ]
-    .map((column) => ({ ...column, text: column.read(row) }))
+    .map((column) => ({
+      ...column,
+      text:
+        column.read(row) ?? (column.tracking && seasonAverages?.[column.key] != null ? '–' : null),
+    }))
     .filter((column) => column.text !== null);
 
   return (

@@ -2,12 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from './contexts/AuthContext';
 import { fetchSeasons } from './seasonsApi';
-import {
-  seasonAfterGameText,
-  seasonChoiceLabel,
-  seasonFallbackText,
-  seasonUnavailableText,
-} from './servingSeason';
+import { seasonAfterGameText, seasonFallbackText, seasonUnavailableText } from './servingSeason';
 import './EvidenceSeason.css';
 
 /*
@@ -160,7 +155,7 @@ function EvidenceSeasonSelect({ evidence }) {
       >
         {evidence.choices.map((choice) => (
           <option key={choice.season} value={choice.season}>
-            {seasonChoiceLabel(choice)}
+            {choice.season}
           </option>
         ))}
       </select>

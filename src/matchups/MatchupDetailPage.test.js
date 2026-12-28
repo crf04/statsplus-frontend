@@ -2452,9 +2452,7 @@ describe('Evidence season', () => {
       ['game-1', { signal: expect.any(AbortSignal), season: '2026-27' }],
     ]);
     expect(seasonSelect()).toHaveValue('2026-27');
-    expect(screen.getByRole('combobox', { name: 'Evidence season' })).toHaveDisplayValue(
-      '2026-27 · early, 2–4 games per team',
-    );
+    expect(screen.getByRole('combobox', { name: 'Evidence season' })).toHaveDisplayValue('2026-27');
     expect(screen.getByRole('link', { name: '← Slate' })).toHaveAttribute(
       'href',
       '/matchups?date=2026-01-15&season=2026-27',
@@ -2515,9 +2513,7 @@ describe('Evidence season', () => {
       ['0022600003', { signal: expect.any(AbortSignal), season: '2026-27' }],
     ]);
     expect(seasonSelect()).toHaveValue('2026-27');
-    expect(screen.getByRole('combobox', { name: 'Evidence season' })).toHaveDisplayValue(
-      '2026-27 · early, 2–4 games per team',
-    );
+    expect(screen.getByRole('combobox', { name: 'Evidence season' })).toHaveDisplayValue('2026-27');
     expect(screen.getByRole('link', { name: '← Slate' })).toHaveAttribute(
       'href',
       '/matchups?date=2026-01-15',

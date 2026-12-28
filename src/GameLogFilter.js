@@ -130,6 +130,11 @@ const GameLogFilter = ({ notice = null }) => {
   // The Game Logs Play-by-play view, which the strip under the chart opens too.
   const [playByPlay, setPlayByPlay] = useState({ open: false, category: undefined });
   const proto = useVariant();
+  // PROTOTYPE: open the merged view on the category that holds touches.
+  useEffect(() => {
+    const category = { D: 'Playmaking', E: 'Tracking' }[proto.variant];
+    setPlayByPlay({ open: Boolean(category), category });
+  }, [proto.variant]);
   const gameLogsRef = useRef(null);
   // Scrolled after the opened view renders: on a short page the scroll would
   // otherwise stop at the page's old end, short of Game Logs.

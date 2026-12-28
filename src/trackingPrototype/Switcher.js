@@ -16,9 +16,7 @@ const Switcher = ({ variant, goTo, step }) => {
   // Each variant changes a different part of a long page, so bring that part up.
   useEffect(() => {
     const timer = setTimeout(() => {
-      const part = document.querySelector(
-        variant === 'C' ? '[aria-label="Tracking strip"]' : '.game-logs-main',
-      );
+      const part = document.querySelector('.game-logs-main');
       if (!part) return;
       window.scrollTo({ top: part.getBoundingClientRect().top + window.scrollY - 90 });
     }, 400);

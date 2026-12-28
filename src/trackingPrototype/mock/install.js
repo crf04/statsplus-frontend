@@ -6,7 +6,7 @@ import { apiClient } from '../../config';
 import recorded from './recorded.json';
 
 export const DEMO_URL =
-  '/?player_name=Cade+Cunningham&season_filter=2026-27&line_type=AST#proto=tracking&v=A';
+  '/?player_name=Cade+Cunningham&season_filter=2026-27&line_type=AST#proto=tracking&v=D';
 
 let sets = [];
 let nextId = sets.length + 1;

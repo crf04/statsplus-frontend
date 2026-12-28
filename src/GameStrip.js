@@ -1,7 +1,7 @@
 import { formatNumber, numericOrZero, ordinal, toFiniteNumber } from './numberUtils';
 import { bookName } from './matchups/displayConfig';
 import { shortSlateDay } from './home/homeFormat';
-import { useVariant } from './trackingPrototype/mode';
+import { stripTracking, useVariant } from './trackingPrototype/mode';
 
 // Line types whose code is not what a reader calls the stat.
 const STAT_NAMES = {
@@ -119,7 +119,9 @@ const GameStrip = ({ gameLogs, index, lineType, opponentRanks, onPick }) => {
   const columns = [
     ...BOX.map((column) => ({ ...column, charted: column.key === lineType })),
     ...(SUPPORTING[lineType] || []),
-    ...(variant === 'C' ? [count('TOUCHES', 'Touches'), count('PASSES_MADE', 'Passes')] : []),
+    ...stripTracking(variant, lineType).map((key) =>
+      count(key, key === 'TOUCHES' ? 'Touches' : 'Passes'),
+    ),
   ]
     .map((column) => ({ ...column, text: column.read(row) }))
     .filter((column) => column.text !== null);

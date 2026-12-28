@@ -3,10 +3,16 @@ import { Card } from 'react-bootstrap';
 import './GameLogFilter.css';
 import AppliedFilters from './AppliedFilters';
 import PlayByPlayChart from './PlayByPlayChart';
-import { playByPlayGroups, formatPlayByPlay } from './playByPlay';
+import { formatPlayByPlay } from './playByPlay';
 import { numericOrZero, toFiniteNumber } from './numberUtils';
 import { formatGameLogDate } from './calendarDate';
-import { TRACKING_COLUMNS, trackingText, useVariant } from './trackingPrototype/mode';
+import {
+  TRACKING_COLUMNS,
+  groupsFor,
+  isMerged,
+  trackingText,
+  useVariant,
+} from './trackingPrototype/mode';
 
 function PlayByPlaySummary({ averages, group }) {
   const has = (metric) => group.columns.some(({ key }) => key === metric);
@@ -68,7 +74,7 @@ const GameLogsTable = ({
   const [trackingOpen, setTrackingOpen] = useState(true);
   const tracking = variant === 'B' && trackingOpen;
   const { open: showPlayByPlay, category } = playByPlay;
-  const groups = playByPlayGroups
+  const groups = groupsFor(variant)
     .map((group) => ({
       ...group,
       columns: group.columns.filter(
@@ -291,7 +297,7 @@ const GameLogsTable = ({
               className="pbp-switch"
               onClick={() => onPlayByPlayChange({ ...playByPlay, open: !advanced })}
             >
-              Play-by-play
+              {isMerged(variant) ? 'Advanced' : 'Play-by-play'}
             </button>
           )}
         </div>
@@ -379,7 +385,7 @@ const GameLogsTable = ({
                           {trackingText(col, game)}
                         </td>
                       );
-                    if (col.key.startsWith('PBP_'))
+                    if (advanced && group.columns.includes(col))
                       return (
                         <td key={col.key} className="table-cell">
                           {formatPlayByPlay(col, value)}

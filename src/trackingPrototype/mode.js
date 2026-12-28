@@ -5,12 +5,13 @@
  * and a parameter the app cannot decode turns the page into a refusal.
  */
 import { useEffect, useState } from 'react';
+import { playByPlayGroups } from '../playByPlay';
 
 export const VARIANTS = {
   O: 'Today',
-  A: 'Two columns in the table',
-  B: 'Its own Tracking view',
-  C: 'With the chart',
+  D: 'Mixed into the categories',
+  E: 'Tracking is one more category',
+  B: 'Earlier: separate Tracking view',
 };
 export const VARIANT_KEYS = Object.keys(VARIANTS);
 
@@ -26,8 +27,8 @@ export const isPrototypeActive = () =>
 
 const readVariant = () => {
   if (!isPrototypeActive()) return 'O';
-  const key = (readHash().get('v') || 'A').toUpperCase();
-  return VARIANT_KEYS.includes(key) ? key : 'A';
+  const key = (readHash().get('v') || 'D').toUpperCase();
+  return VARIANT_KEYS.includes(key) ? key : 'D';
 };
 
 export const useVariant = () => {
@@ -74,3 +75,42 @@ export const trackingText = (column, row, average = false) => {
   };
   return column.made ? `${one(column.made)}/${one(column.key)}` : one(column.key);
 };
+
+const col = (key, label, width, unit) => ({ key, label, width, unit });
+const TOUCH = [
+  col('TOUCHES', 'Touches', '76px'),
+  col('PASSES_MADE', 'Passes made', '100px'),
+  col('PASSES_RECEIVED', 'Passes received', '124px'),
+  col('SECONDARY_AST', 'Hockey assists', '116px'),
+];
+const SHOTS = [
+  col('CONTESTED_FGA', 'Contested shots', '124px'),
+  col('UNCONTESTED_FGA', 'Open shots', '92px'),
+];
+const RIM = [
+  col('RIM_DFGA', 'Rim shots defended', '148px'),
+  col('RIM_DFGM', 'Rim makes allowed', '140px'),
+];
+const MILES = col('DIST_MILES', 'Distance run', '104px', 'mi');
+const TOPICS = { Scoring: SHOTS, Playmaking: TOUCH, Defense: [...RIM, MILES] };
+
+export const isMerged = (variant) => variant === 'D' || variant === 'E';
+/* Tracking leads its category in D; in E it is a category of its own. */
+export const groupsFor = (variant) => {
+  if (variant === 'D')
+    return playByPlayGroups.map((group) => ({
+      ...group,
+      columns: [...(TOPICS[group.label] || []), ...group.columns],
+    }));
+  if (variant === 'E')
+    return [
+      ...playByPlayGroups,
+      { label: 'Tracking', columns: [...TOUCH, ...SHOTS, ...RIM, MILES] },
+    ];
+  return playByPlayGroups;
+};
+
+const BALL = ['TOUCHES', 'PASSES_MADE'];
+const STRIP = { AST: BALL, RA: BALL, PA: BALL, PRA: BALL, PTS: ['TOUCHES'], TOV: ['TOUCHES'] };
+export const stripTracking = (variant, lineType) =>
+  isMerged(variant) ? STRIP[lineType] || [] : [];

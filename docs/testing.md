@@ -146,7 +146,7 @@ participants for both teams. One authenticated journey covers each; keep the his
 single integrated journey rather than splitting it across implementation-shaped tests. On the live
 game LeBron James carries posted `lines` (PrizePicks and Underdog disagree on his points, and only
 PrizePicks numbers his rebounds; Polymarket and Dabble post points too, `line_prices` carry Underdog, Polymarket and Dabble prices plus an unknown Fliff price the decoder skips, and `book_lines` carry five sportsbook quotes), Austin Reaves has `lines: {}` so his rail row shows a dash where the
-line goes, Jayson Tatum omits the field as a pre-lines backend would, and every game-log participant
+line goes, Jayson Tatum carries only a PrizePicks 9.5 rebounds line with empty `line_prices` and two closing rebounds `book_lines` (DraftKings 8.5, and FanDuel 9.5 with no Under), and every game-log participant
 carries `lines: {}`. LeBron carries five `last_five_games` and Austin three, both
 with `season_averages`; Jayson Tatum omits both, as a backend before crf04/statsplus#395 does.
 
@@ -165,7 +165,15 @@ points in the live game, expiring at its tip, and Novig's 4.5 threes for Curry's
 nobody posts the 26.5 Kalshi line. Any other player answers `links: []`, and an unknown game `404`.
 
 `GET /api/usage/mcp-status` answers `connected: true` with an old `last_success_at`, so no journey
-sees the prompt to connect (crf04/statsplus#641) unless it overrides the route with `connected: false`.
+sees the prompt to connect (crf04/statsplus#641) unless it overrides the route with `connected: false`;
+its `month_calls: 640` is the Connect page's count for this month. `POST /api/usage/connect-viewed`
+records a Connect visit and answers `204`.
+
+`GET /api/teams/position-defense` (crf04/statsplus#638) answers as the Published Season does: the
+`group` split has Guard, Wing, Big and All rows for PTS, REB, AST and 3PM, each with BOS (rank 24)
+and LAL (rank 8) over 40 games, BOS's figure vs players' own averages at +6%, -4%, +15% and +3% and
+LAL's the negative, and names LeBron James a Wing. Any other split is `unavailable` with
+`labels_not_collected`, since depth labels start in 2026-27.
 
 Both Matchups carry `as_of.season` and no Serving Season fields, as today's backend sends them.
 `servingSeasonMatchupPayload` is the live game after a Season Cutover to 2026-27
@@ -246,7 +254,7 @@ that drifted from it has to be able to fail a journey.
 
 ## CI and failure evidence
 
-The `CI` workflow runs Jest/build validation (`validate`), the hermetic Chromium suite (`E2E`) and the e2e flows (`e2e flows`) as parallel jobs. Critical
+The `CI` workflow runs lint, format, build and Jest validation (`validate`), the hermetic Chromium suite (`E2E`) and the e2e flows (`e2e flows`) as parallel jobs. Critical
 journeys run at a desktop viewport, and the public smoke test also runs at a Pixel 7 viewport. Failed
 hermetic runs without a bypass secret retain an HTML report, trace, screenshot, and video for 14 days.
 Credential-bearing deployed smoke runs retain the HTML report and screenshots, but force trace and video off so the raw
@@ -268,9 +276,9 @@ or an older default-branch harness. Protected Preview smoke validates its URL an
 the encrypted repository secret is missing. Playwright trace and video are disabled whenever the
 secret is present; screenshots remain available for failure evidence.
 
-Branch protection on `master` requires `validate`, `E2E`, `e2e flows`, `qa-evidence` and `parent-links` before merging. `E2E` and `e2e flows` are
-aggregate jobs over matrix legs (Playwright shards, and e2e flows slices per target; `ci.yml` sets
-how many): each passes only when every leg passed, so the required names never change with the
+Branch protection on `master` requires `validate`, `E2E`, `e2e flows`, `qa-evidence` and `parent-links` before merging. `validate`, `E2E` and `e2e flows` are
+aggregate jobs over their legs (the static checks and Jest shards, Playwright shards, and e2e flows
+slices per target; `ci.yml` sets how many): each passes only when every leg passed, so the required names never change with the
 count. `playwright-evidence` is the merged HTML report; `e2e-flow-evidence-<target>-<slice>` and
 `playwright-test-results-<shard>` hold per-leg evidence. The `Update auto-merge branches` workflow
 updates every non-draft auto-merge pull request after each push to `master`, using the
@@ -375,7 +383,7 @@ The Game Logs **Advanced** view uses optional PBPStats play-by-play fields and
 NBA.com tracking fields (touches, passes, contested shots, rim defense). The analytics
 journey covers a tracked game and an unavailable game, including the sample
 sizes in both summaries. Shot quality averages game-level expected eFG%.
-Unassisted FG% and and-one frequency pool made shots. Distances in feet and
+Unassisted FG% and and-one frequency pool made shots. Distances (feet for shots, miles run) and
 counts use game means. Check all four categories and change the chart metric.
 The zero-turnover filter must keep the recorded zero and exclude the missing
 game. Older responses can omit categories or the entire toggle.

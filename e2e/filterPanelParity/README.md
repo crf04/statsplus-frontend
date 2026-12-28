@@ -63,14 +63,16 @@ build (`--update-snapshots`) when the panel's design changes on purpose.
 The owner approved hiding `vercel-live-feedback`, Vercel's floating feedback
 toolbar, and regenerating the seven affected baselines from the frozen reference
 deployment only. The toolbar overlapped the panel in the original captures and
-is unrelated to its design. The parity spec hides it alongside the prototype
+is unrelated to its design. The parity spec hid it alongside the prototype
 switcher; the 50-pixel tolerance is unchanged. No baseline was captured from
 the implementation.
 
 Reference regeneration and clean checks used the frozen URL above with
 `PARITY_TARGET=prototype E2E_BASE_URL=<frozen URL> npx playwright test
 filter-panel-parity --project=chromium`; regeneration added
-`--update-snapshots --grep 'panel at|panel with|panel on'`.
+`--update-snapshots --grep 'panel at|panel with|panel on'`. That prototype
+mode, with the toolbar and switcher hiding, was removed in #594; the spec now
+runs only against the build.
 
 Linux baselines were captured from the same frozen reference deployment with
 only the approved feedback widget hidden, using Playwright 1.62.1 in

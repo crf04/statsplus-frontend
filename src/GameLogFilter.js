@@ -1038,14 +1038,15 @@ const GameLogFilter = ({ notice = null }) => {
                     />
                   </Suspense>
                 )}
-                {/* Never waited on: the page settles without it. */}
+                {/* Never waited on: the page settles without it. A signed-out reader has no
+                  season choices, so the link names the logs' season. */}
                 {!awaitingSeasonChoices && (
                   <Suspense fallback={null}>
                     <OpponentByPosition
                       team={TEAM_CODES[selectedTeam] ?? null}
                       lineType={lineType}
                       playerId={playerId}
-                      season={profileChoice?.season ?? null}
+                      season={profileChoice?.season ?? (choices ? null : linkedSeason)}
                     />
                   </Suspense>
                 )}

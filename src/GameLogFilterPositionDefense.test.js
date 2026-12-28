@@ -180,6 +180,18 @@ test('the card hides with no opponent and for a stat the read lacks', async () =
   expect(screen.queryByRole('heading', { name: /by Position/ })).toBeNull();
 });
 
+test('a signed-out reader’s linked season is the one the card reads', async () => {
+  mockSignedIn = false;
+  renderPage('/?player_name=Donovan+Clingan&season_filter=2024-25');
+
+  await screen.findByRole('heading', { name: 'ATL by Position' });
+  expect(fetchSeasons).not.toHaveBeenCalled();
+  expect(positionReads()).toEqual([
+    { split: 'group', season: '2024-25' },
+    { split: 'depth', season: '2024-25' },
+  ]);
+});
+
 test('a read with no answer shows no card and leaves both profiles', async () => {
   positionAnswers = {};
   renderPage();

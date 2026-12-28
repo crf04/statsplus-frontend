@@ -1376,6 +1376,22 @@ describe('soft spot by position', () => {
     ).toEqual([{ split: 'group', season: '2026-27' }]);
   });
 
+  test('a soft spot in 3PM at exactly the floor counts', async () => {
+    const data = positionAnswer();
+    const threes = data.rows.find((row) => row.position === 'Guard' && row.stat === '3PM');
+    Object.assign(
+      threes.teams.find((entry) => entry.tricode === 'BOS'),
+      { vs_expected: 0.05, rank: 23 },
+    );
+    apiClient.get.mockResolvedValue({ data });
+    renderSlate();
+
+    await waitFor(() => expect(softSpot('BOS')).toBeInTheDocument());
+    expect(softSpot('BOS')).toHaveAccessibleName(
+      'BOS allows Guards 3PM +5% vs their own averages, rank 23 of 30',
+    );
+  });
+
   test('choosing another game reads the positions no second time', async () => {
     const later = otherGame('0022500601', NYK, MIL, '2026-01-16T01:00:00.000Z');
     fetchSlate.mockResolvedValue({ ...slate, games: [game, later] });

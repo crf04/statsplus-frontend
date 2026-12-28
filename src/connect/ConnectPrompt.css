@@ -68,6 +68,22 @@
   outline-offset: -2px;
 }
 
+/* The corner covers nothing on a wide screen; the middle held the home page's
+   tutorial buttons. */
+@media (min-width: 621px) {
+  .connect-prompt {
+    right: 24px;
+    left: auto;
+    transform: none;
+  }
+}
+
+/* One ask at a time: the home page's own Connect link gives way. It keeps its
+   space, so the late answer still moves nothing. */
+.App:has(.connect-prompt) .landing-connect {
+  visibility: hidden;
+}
+
 /* Room past the footer, so the prompt never hides the last links. */
 .App:has(.connect-prompt) {
   padding-bottom: 80px;

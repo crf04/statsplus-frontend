@@ -38,10 +38,14 @@ signedInTest(
     await expect(screen.getByRole('region', 'Connect CourtAI')).toBeVisible();
     await expect(prompt).toHaveCount(0);
 
+    // The home page's own Connect link gives way while the prompt shows.
+    const homeLink = screen.getByRole('link', /Ask CourtAI in/);
     await app.open('/');
     await expect(prompt).toBeVisible();
+    await expect(homeLink).toHaveCount(0);
     await prompt.getByRole('button', 'Dismiss').tap();
     await expect(prompt).toHaveCount(0);
+    await expect(homeLink).toBeVisible();
     const reads = api.sent(STATUS).length;
 
     await browser.reload();

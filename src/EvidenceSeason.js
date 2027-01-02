@@ -163,8 +163,9 @@ function EvidenceSeasonSelect({ evidence }) {
   );
 }
 
-/* A linked season that fell back, named with the season read instead. */
-function EvidenceSeasonFallback({ evidence }) {
+/* A linked season that fell back, named with the season read instead. The
+   Matchup shows only this: it follows its link or its game, with no picker. */
+export function EvidenceSeasonFallback({ evidence }) {
   if (!evidence.fallbackFrom || !evidence.defaultSeason) return null;
   return (
     <span className="evidence-season-chip" role="status">

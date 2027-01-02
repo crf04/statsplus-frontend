@@ -3315,16 +3315,15 @@ describe('crf04/statsplus-frontend#555: the C5 game page', () => {
   });
 
   describe('the injury count beside each team', () => {
-    const entry = (playerName, status, rawStatus = status) => ({
+    const entry = (playerName, status) => ({
       id: playerName,
       playerName,
       status,
-      rawStatus,
+      rawStatus: status,
       reason: null,
       sourceUrl: 'https://example.com/report',
     });
-    const withReport = (teams, overrides = {}) =>
-      fetched({ ...matchup, injuries: { ...matchup.injuries, teams }, ...overrides });
+    const withReport = (teams) => fetched({ ...matchup, injuries: { ...matchup.injuries, teams } });
 
     test('counts Out and doubtful players, and opens that team’s names with the source', async () => {
       fetchMatchup.mockResolvedValue(

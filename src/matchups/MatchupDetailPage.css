@@ -1871,6 +1871,7 @@ button.selection-strip-tile:focus-visible {
 
 .matchup-detail .rail-team-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   margin: 0;

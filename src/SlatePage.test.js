@@ -314,8 +314,8 @@ describe('what a defense allows less of', () => {
       withBelow(
         sheetRow('Misc', 'PTS', -9, -1, 6),
         sheetRow('Postup', 'PTS', -31.2, -2.1, 1),
-        sheetRow('OffScreen', 'PTS', -14, -1.3, 4),
-        sheetRow('OffRebound', 'PTS', -12, -1.2, 5),
+        sheetRow('OffScreen', 'PTS', -14.5, -1.2, 4),
+        sheetRow('OffRebound', 'PTS', -12, -1.9, 5),
         sheetRow('PRRollMan', 'PTS', -22, -1.7, 2),
         sheetRow('PRBallHandler', 'PTS', -40, -0.9, 7),
       ),
@@ -330,10 +330,11 @@ describe('what a defense allows less of', () => {
     expect(shown.slice(4).map((name) => /\d+% below league, rank \d+/.exec(name)?.[0])).toEqual([
       '31% below league, rank 1',
       '22% below league, rank 2',
-      '14% below league, rank 4',
+      '15% below league, rank 4',
       '12% below league, rank 5',
     ]);
     expect(lal.getAllByRole('link')[4]).toHaveTextContent('−31%1');
+    expect(lal.getAllByRole('link')[6]).toHaveTextContent('−15%4');
     expect(lal.getAllByRole('link')[4]).toHaveAttribute(
       'href',
       `/matchups/0022500584?team=${LAL}&deviation=1`,

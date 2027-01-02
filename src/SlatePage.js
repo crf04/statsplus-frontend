@@ -148,24 +148,29 @@ function SoftSpot({ spot, tricode, to }) {
 function FunnelRows({ rows, tricode, to }) {
   return (
     <ol className="ms-rows ms-funnels">
-      {rows.map((row) => (
-        <li key={row.key}>
-          <Link
-            className="ms-row"
-            to={to}
-            aria-label={`${tricode} allows ${rowLabel(row)} ${Math.abs(Math.round(row.percent))}% ${row.percent > 0 ? 'above' : 'below'} league, rank ${row.rank} of 30`}
-          >
-            <span className="ms-row-name">
-              {row.name}
-              {row.measure && <span className="ms-dim"> {row.measure}</span>}
-            </span>
-            <b className={`ms-pct${row.percent < 0 ? ' ms-less' : ''}`}>
-              {formatPct(row.percent / 100)}
-            </b>
-            <RankTrack rank={row.rank} />
-          </Link>
-        </li>
-      ))}
+      {rows.map((row) => {
+        const above = row.percent > 0;
+        const size = Math.round(Math.abs(row.percent));
+        return (
+          <li key={row.key}>
+            <Link
+              className="ms-row"
+              to={to}
+              aria-label={`${tricode} allows ${rowLabel(row)} ${size}% ${above ? 'above' : 'below'} league, rank ${row.rank} of 30`}
+            >
+              <span className="ms-row-name">
+                {row.name}
+                {row.measure && <span className="ms-dim"> {row.measure}</span>}
+              </span>
+              <b className={`ms-pct${above ? '' : ' ms-less'}`}>
+                {above ? '+' : '−'}
+                {size}%
+              </b>
+              <RankTrack rank={row.rank} />
+            </Link>
+          </li>
+        );
+      })}
     </ol>
   );
 }

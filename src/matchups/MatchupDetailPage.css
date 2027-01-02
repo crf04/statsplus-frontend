@@ -602,86 +602,81 @@ button.selection-strip-tile:focus-visible {
   }
 }
 
-/* The injury report: one quiet line above the controls that opens the names. */
-.injury-line {
-  padding: 2px 2px 8px;
-  border-bottom: 1px solid var(--ct-line);
+/* A team's injury count, beside its name, and the names it opens. */
+.injury-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid var(--ct-line-strong);
+  border-radius: 999px;
+  background: none;
+  color: var(--ct-gold);
+  font-family: var(--ct-mono);
+  font-size: 0.79rem;
+  letter-spacing: 0;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.injury-count b {
+  color: var(--ct-miss);
+}
+
+.injury-count:hover {
+  border-color: var(--ct-gold);
+}
+
+.injury-count:focus-visible {
+  outline: 2px solid var(--ct-gold);
+  outline-offset: 2px;
+}
+
+.injury-count svg {
+  color: var(--ct-dim);
+  transition: transform 0.15s;
+}
+
+.injury-count[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.injury-names {
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--ct-line-strong);
   color: var(--ct-dim);
   font-size: 0.8rem;
 }
 
-.injury-line-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ct-dim);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.injury-line-toggle:hover {
+.injury-names p {
+  margin: 0 0 6px;
   color: var(--ct-text);
 }
 
-.injury-line-toggle:focus-visible {
-  outline: 2px solid var(--ct-gold);
-  outline-offset: 4px;
-}
-
-.injury-line-action {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 3px;
-  color: var(--ct-gold);
-}
-
-.injury-line-action svg {
-  transition: transform 0.15s;
-}
-
-.injury-line-toggle[aria-expanded='true'] .injury-line-action svg {
-  transform: rotate(180deg);
-}
-
-.injury-line p {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 12px;
-  margin: 6px 0 0;
-  color: var(--ct-text);
-}
-
-.injury-line em {
+.injury-names em {
+  margin-right: 4px;
   color: var(--ct-dim);
   font-family: var(--ct-mono);
   font-size: 0.7rem;
   font-style: normal;
 }
 
-.injury-line em.injury-status-out {
+.injury-names em.injury-status-out {
   color: var(--ct-miss);
 }
 
-.injury-line em.injury-status-doubtful,
-.injury-line em.injury-status-questionable {
+.injury-names em.injury-status-doubtful,
+.injury-names em.injury-status-questionable {
   color: var(--ct-gold);
 }
 
-.injury-line small {
+.injury-names small {
   display: block;
-  margin-top: 6px;
   font-family: var(--ct-mono);
   font-size: 0.69rem;
 }
 
-.injury-line a {
+.injury-names a {
   color: var(--ct-gold);
 }
 
@@ -691,10 +686,6 @@ button.selection-strip-tile:focus-visible {
 .matchup-detail .matchup-summary p {
   font-family: var(--ct-mono);
   font-size: 0.8125rem;
-}
-
-.matchup-detail .injury-line {
-  margin: 8px 0 12px;
 }
 
 /* ---------- segmented controls (market, window, σ, team, defense) ---------- */
@@ -889,7 +880,6 @@ button.selection-strip-tile:focus-visible {
 
 /* ---------- text cut: labels the controls already make plain ---------- */
 
-.matchup-detail .evidence-season-field > span,
 .matchup-detail .pmc-title,
 .matchup-detail .pmc-legend > b {
   position: absolute;
@@ -1766,7 +1756,7 @@ button.selection-strip-tile:focus-visible {
 @media (max-width: 820px) {
   .matchup-detail .seg-control button,
   .matchup-detail .market-more-menu button,
-  .matchup-detail .injury-line-toggle,
+  .matchup-detail .injury-count,
   .matchup-detail summary.h2h-line,
   .matchup-detail .bars-head .player-game-logs {
     min-height: 44px;
@@ -1881,6 +1871,7 @@ button.selection-strip-tile:focus-visible {
 
 .matchup-detail .rail-team-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   margin: 0;
@@ -1891,6 +1882,14 @@ button.selection-strip-tile:focus-visible {
   font-size: 1.0625rem;
   font-weight: 600;
   letter-spacing: 0.02em;
+}
+
+.matchup-detail .rail-team-head h3 {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+  margin: 0;
+  font: inherit;
 }
 
 .matchup-detail .rail-team-head > small {

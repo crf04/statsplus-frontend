@@ -252,9 +252,9 @@ test('@critical user opens a Defense Sheet and changes local spotting controls',
     /^Jayson Tatum/,
   ]);
   await expect(page.getByRole('article', { name: 'Maxi Kleber player' })).toHaveCount(0);
-  // The injury line names who is out once it is opened.
+  // The count beside the team names who is hurt once it is opened.
   await expect(page.getByText('Maxi Kleber')).toHaveCount(0);
-  await page.getByRole('button', { name: /^Injuries · / }).click();
+  await page.getByRole('button', { name: /^LAL injuries/ }).click();
   await expect(page.getByText('Maxi Kleber')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Matchup Score' })).toHaveCount(0);
 
@@ -478,7 +478,7 @@ test('matchup renders disabled injuries and unavailable surfaces without inventi
   await expect(summary).toHaveText(/ · \d{1,2}:\d{2}\s[AP]M · No lines yet$/);
   await expect(summary.locator('.matchup-warning')).toHaveCount(0);
   await expect(page.getByText('No posted players are available for this market.')).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Injury report' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /injuries/ })).toHaveCount(0);
   expect(consoleErrors).toEqual([]);
   expect(failedResponses).toEqual([]);
   await page.screenshot({
@@ -597,10 +597,12 @@ test('matchup keeps stale unmatched injury entries visible', async ({
   const { consoleErrors, failedResponses } = recordPageErrors(page);
 
   await page.goto('/matchups/0022500584');
-  await page.getByRole('button', { name: /^Injuries · / }).click();
+  await page.getByRole('button', { name: /^LAL injuries/ }).click();
   await expect(page.getByText('Gabe Vincent')).toBeVisible();
   await expect(page.getByText('Probable', { exact: true })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Injury report' })).toContainText('stale · as of');
+  await expect(page.getByRole('group', { name: 'LAL injury report' })).toContainText(
+    'stale · as of',
+  );
   expect(consoleErrors).toEqual([]);
   expect(failedResponses).toEqual([]);
   await page.screenshot({
@@ -1363,9 +1365,9 @@ test('the sheet shows both measures at full strength, draws no category boxes an
   // entry once read at.
   const fontSize = async (locator) =>
     Number.parseFloat(await locator.evaluate((node) => getComputedStyle(node).fontSize));
-  expect(await fontSize(page.getByRole('button', { name: /^Injuries · / }))).toBeGreaterThanOrEqual(
-    10.88 * 1.15,
-  );
+  expect(
+    await fontSize(page.getByRole('button', { name: /^LAL injuries/ })),
+  ).toBeGreaterThanOrEqual(10.88 * 1.15);
 });
 
 test.describe('on a touch screen', () => {

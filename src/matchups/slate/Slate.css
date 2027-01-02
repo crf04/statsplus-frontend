@@ -601,8 +601,9 @@
   text-align: right;
 }
 
+/* Not --ct-miss, which is under 4.5:1 on the dark surface. */
 .matchups-slate .ms-less {
-  color: var(--ct-miss);
+  color: var(--ct-x-e06666);
 }
 
 /* What it allows less of, ruled off below what it allows more of. */

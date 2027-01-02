@@ -207,22 +207,24 @@ signedInTest(
     const card = screen.getByRole('button', { name: /^LAL @ BOS, / });
     await expect(card).toHaveAttribute('aria-current', 'true');
     const lal = screen.getByRole('region', 'What LAL allows');
-    await expect(lal.getByText('7 at ≥1σ')).toBeVisible();
-    await expect(lal.getByRole('link')).toHaveCount(4);
+    await expect(lal.getByText('13 at ≥1σ')).toBeVisible();
+    // Four it allows more of, then four it allows less of.
+    await expect(lal.getByRole('link', /above league/)).toHaveCount(4);
+    await expect(lal.getByRole('link', /below league/)).toHaveCount(4);
     const reads = api.sent('/api/games/matchup').map((request) => request.search.get('game_id'));
     expect(reads[0]).toBe('0022500584');
     expect(await overflowsHorizontally(browser)).toBe(false);
     await app.screenshot('slate-preview');
 
-    await lal.getByRole('button', 'Show all 7').tap();
-    await expect(lal.getByRole('link')).toHaveCount(7);
+    await lal.getByRole('button', 'Show all 13').tap();
+    await expect(lal.getByRole('link')).toHaveCount(13);
     await expect(
       lal.getByRole('link', 'LAL allows OREB off 2PT misses 14% above league, rank 27 of 30'),
     ).toHaveAttribute('href', '/matchups/0022500584?team=1610612747&deviation=1');
 
     // ≥2σ narrows both defenses; LAL has nothing there and offers ≥1σ back.
     await screen.getByRole('group', 'Deviation').getByRole('button', '≥2σ').tap();
-    await expect(lal.getByText(/^Nothing 2σ above league\./)).toBeVisible();
+    await expect(lal.getByText(/^Nothing 2σ from league\./)).toBeVisible();
     const bos = screen.getByRole('region', 'What BOS allows');
     await expect(bos.getByText('1 at ≥2σ')).toBeVisible();
     await expect(bos.getByRole('link', /above league/)).toHaveAttribute(
@@ -230,7 +232,7 @@ signedInTest(
       '/matchups/0022500584?team=1610612738&deviation=2',
     );
     await lal.getByRole('button', 'Show ≥1σ').tap();
-    await expect(lal.getByText('7 at ≥1σ')).toBeVisible();
+    await expect(lal.getByText('13 at ≥1σ')).toBeVisible();
 
     const lebron = screen.getByRole('region', 'LAL lines').getByRole('link', /^LeBron James/);
     await expect(lebron).toContainText('27.5');
@@ -248,7 +250,7 @@ signedInTest(
       `/matchups/${historicalMatchupPayload.game.game_id}`,
     );
     await card.tap();
-    await expect(lal.getByText('7 at ≥1σ')).toBeVisible();
+    await expect(lal.getByText('13 at ≥1σ')).toBeVisible();
 
     // Above its funnels, each defense's biggest soft spot by position opens
     // its Defense Sheet; LAL's figures are all below players' own averages.

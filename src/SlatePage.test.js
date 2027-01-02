@@ -293,6 +293,78 @@ test('each defense lists its funnels at ≥1σ, largest first, four until Show a
   expect(bos.queryByRole('button', { name: /Show all/ })).not.toBeInTheDocument();
 });
 
+describe('what a defense allows less of', () => {
+  const withBelow = (...below) => ({
+    ...matchup,
+    teams: [
+      {
+        ...matchup.teams[0],
+        defenseSheet: { ...lalSheet, playTypes: [...lalSheet.playTypes, ...below] },
+      },
+      { ...matchup.teams[1], defenseSheet: { playTypes: below } },
+    ],
+  });
+  const names = (tricode) =>
+    within(defense(tricode))
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('aria-label'));
+
+  test('follows what it allows more of, furthest below league first, four until Show all', async () => {
+    fetchMatchup.mockResolvedValue(
+      withBelow(
+        sheetRow('Misc', 'PTS', -9, -1, 6),
+        sheetRow('Postup', 'PTS', -31.2, -2.1, 1),
+        sheetRow('OffScreen', 'PTS', -14.5, -1.2, 4),
+        sheetRow('OffRebound', 'PTS', -12, -1.9, 5),
+        sheetRow('PRRollMan', 'PTS', -22, -1.7, 2),
+        sheetRow('PRBallHandler', 'PTS', -40, -0.9, 7),
+      ),
+    );
+    renderSlate();
+
+    const lal = within(await screen.findByRole('region', { name: 'What LAL allows' }));
+    expect(lal.getByText('10 at ≥1σ')).toBeVisible();
+    const shown = names('LAL');
+    expect(shown).toHaveLength(8);
+    expect(shown.slice(0, 4).every((name) => name.includes('above league'))).toBe(true);
+    expect(shown.slice(4).map((name) => /\d+% below league, rank \d+/.exec(name)?.[0])).toEqual([
+      '31% below league, rank 1',
+      '22% below league, rank 2',
+      '15% below league, rank 4',
+      '12% below league, rank 5',
+    ]);
+    expect(lal.getAllByRole('link')[4]).toHaveTextContent('−31%1');
+    expect(lal.getAllByRole('link')[6]).toHaveTextContent('−15%4');
+    expect(lal.getAllByRole('link')[4]).toHaveAttribute(
+      'href',
+      `/matchups/0022500584?team=${LAL}&deviation=1`,
+    );
+
+    fireEvent.click(lal.getByRole('button', { name: 'Show all 10' }));
+    expect(names('LAL')).toHaveLength(10);
+    expect(names('LAL')[9]).toMatch(/9% below league, rank 6 of 30$/);
+    fireEvent.click(lal.getByRole('button', { name: 'Show fewer' }));
+    expect(names('LAL')).toHaveLength(8);
+  });
+
+  test('stands alone where nothing is above league, and ≥2σ narrows it too', async () => {
+    fetchMatchup.mockResolvedValue(
+      withBelow(
+        sheetRow('Postup', 'PTS', -31.2, -2.1, 1),
+        sheetRow('OffScreen', 'PTS', -14, -1.3, 4),
+      ),
+    );
+    renderSlate();
+
+    const bos = within(await screen.findByRole('region', { name: 'What BOS allows' }));
+    expect(names('BOS')).toHaveLength(2);
+    expect(bos.queryByText(/^Nothing/)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '≥2σ' }));
+    expect(names('BOS')).toEqual([expect.stringMatching(/31% below league, rank 1 of 30$/)]);
+  });
+});
+
 test('the σ toggle narrows both defenses to ≥2σ and offers ≥1σ back where nothing qualifies', async () => {
   renderSlate();
   await screen.findByRole('region', { name: 'What LAL allows' });
@@ -308,7 +380,7 @@ test('the σ toggle narrows both defenses to ≥2σ and offers ≥1σ back where
     'href',
     `/matchups/0022500584?team=${LAL}&deviation=2`,
   );
-  expect(within(defense('BOS')).getByText('Nothing 2σ above league.')).toBeVisible();
+  expect(within(defense('BOS')).getByText('Nothing 2σ from league.')).toBeVisible();
 
   fireEvent.click(within(defense('BOS')).getByRole('button', { name: 'Show ≥1σ' }));
   expect(toggle.getByRole('button', { name: '≥1σ' })).toHaveAttribute('aria-pressed', 'true');
@@ -471,7 +543,7 @@ test('the rail groups games by tip and a card chooses its game', async () => {
     '/matchups/0022500585',
   );
   // Neither defense of that game gives up anything by 1σ.
-  expect(await screen.findAllByText('Nothing 1σ above league.')).toHaveLength(2);
+  expect(await screen.findAllByText('Nothing 1σ from league.')).toHaveLength(2);
 });
 
 /* ----------------------------- loading order ----------------------------- */

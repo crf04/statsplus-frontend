@@ -601,6 +601,15 @@
   text-align: right;
 }
 
+.matchups-slate .ms-less {
+  color: var(--ct-miss);
+}
+
+/* What it allows less of, ruled off below what it allows more of. */
+.matchups-slate .ms-funnels + .ms-funnels {
+  border-top: 1px solid var(--ct-line-strong);
+}
+
 /* The Defense Sheet's track; darker dots than the sheet's keep the white
    rank numeral at 4.5:1. */
 

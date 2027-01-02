@@ -74,19 +74,24 @@ const sheetRows = (team) =>
   );
 
 /*
- * A defense's funnels at `level`σ: rows above league by at least that many σ,
- * one per sheet line (its largest), largest % vs league first.
+ * A defense's funnels at `level`σ: the rows at least that many σ above league
+ * (`more`) and below it (`less`). Each side has one row per sheet line (its
+ * largest), largest % vs league first.
  */
 export const funnelRows = (team, level) => {
-  const best = new Map();
-  for (const row of sheetRows(team))
-    if (
-      row.sigma >= level &&
-      row.percent > 0 &&
-      (!best.has(row.id) || best.get(row.id).percent < row.percent)
-    )
-      best.set(row.id, row);
-  return [...best.values()].sort((a, b) => b.percent - a.percent);
+  const rows = sheetRows(team);
+  const side = (sign) => {
+    const best = new Map();
+    for (const row of rows)
+      if (
+        row.sigma * sign >= level &&
+        row.percent * sign > 0 &&
+        (!best.has(row.id) || best.get(row.id).percent * sign < row.percent * sign)
+      )
+        best.set(row.id, row);
+    return [...best.values()].sort((a, b) => (b.percent - a.percent) * sign);
+  };
+  return { more: side(1), less: side(-1) };
 };
 
 export const rowLabel = (row) => `${row.name}${row.measure ? ` ${row.measure}` : ''}`;

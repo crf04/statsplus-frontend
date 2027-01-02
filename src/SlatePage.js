@@ -32,6 +32,7 @@ import { figuresFor, positionName } from './positionDefense/positionDefenseApi';
 import { formatPct } from './positionDefense/PositionTiles';
 import usePositionDefense from './positionDefense/usePositionDefense';
 
+// Rows each side of league, before Show all.
 const SHOWN = 4;
 
 // A defense's biggest soft spot by position: the largest reading over players'
@@ -144,10 +145,36 @@ function SoftSpot({ spot, tricode, to }) {
   );
 }
 
+function FunnelRows({ rows, tricode, to }) {
+  return (
+    <ol className="ms-rows ms-funnels">
+      {rows.map((row) => (
+        <li key={row.key}>
+          <Link
+            className="ms-row"
+            to={to}
+            aria-label={`${tricode} allows ${rowLabel(row)} ${Math.abs(Math.round(row.percent))}% ${row.percent > 0 ? 'above' : 'below'} league, rank ${row.rank} of 30`}
+          >
+            <span className="ms-row-name">
+              {row.name}
+              {row.measure && <span className="ms-dim"> {row.measure}</span>}
+            </span>
+            <b className={`ms-pct${row.percent < 0 ? ' ms-less' : ''}`}>
+              {formatPct(row.percent / 100)}
+            </b>
+            <RankTrack rank={row.rank} />
+          </Link>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function DefenseColumn({ game, team, spot, level, linked, onLevel }) {
   const [all, setAll] = useState(false);
-  const rows = funnelRows(team, level);
-  const shown = all ? rows : rows.slice(0, SHOWN);
+  const { more, less } = funnelRows(team, level);
+  const count = more.length + less.length;
+  const sides = [more, less].filter((rows) => rows.length > 0);
   const sheet = gamePath(game, linked, `?team=${team.teamId}&deviation=${level}`);
   return (
     <section className="ms-defense" aria-label={`What ${team.tricode} allows`}>
@@ -155,7 +182,7 @@ function DefenseColumn({ game, team, spot, level, linked, onLevel }) {
         <Tick tricode={team.tricode} />
         <span>What {team.tricode} allows</span>
         <span className="ms-count">
-          {rows.length} at ≥{level}σ
+          {count} at ≥{level}σ
         </span>
       </h4>
       {spot && (
@@ -165,43 +192,33 @@ function DefenseColumn({ game, team, spot, level, linked, onLevel }) {
           to={gamePath(game, linked, `?team=${team.teamId}`)}
         />
       )}
-      {rows.length === 0 ? (
+      {count === 0 ? (
         <p className="ms-none">
-          Nothing {level}σ above league.
-          {level === 2 && funnelRows(team, 1).length > 0 && (
+          Nothing {level}σ from league.
+          {level === 2 && Object.values(funnelRows(team, 1)).flat().length > 0 && (
             <button type="button" className="ms-text-btn" onClick={() => onLevel(1)}>
               Show ≥1σ
             </button>
           )}
         </p>
       ) : (
-        <ol className="ms-rows">
-          {shown.map((row) => (
-            <li key={row.key}>
-              <Link
-                className="ms-row"
-                to={sheet}
-                aria-label={`${team.tricode} allows ${rowLabel(row)} ${Math.round(row.percent)}% above league, rank ${row.rank} of 30`}
-              >
-                <span className="ms-row-name">
-                  {row.name}
-                  {row.measure && <span className="ms-dim"> {row.measure}</span>}
-                </span>
-                <b className="ms-pct">+{Math.round(row.percent)}%</b>
-                <RankTrack rank={row.rank} />
-              </Link>
-            </li>
-          ))}
-        </ol>
+        sides.map((rows) => (
+          <FunnelRows
+            key={rows === more ? 'more' : 'less'}
+            rows={all ? rows : rows.slice(0, SHOWN)}
+            tricode={team.tricode}
+            to={sheet}
+          />
+        ))
       )}
-      {rows.length > SHOWN && (
+      {sides.some((rows) => rows.length > SHOWN) && (
         <button
           type="button"
           className="ms-text-btn ms-more"
           aria-expanded={all}
           onClick={() => setAll((value) => !value)}
         >
-          {all ? 'Show fewer' : `Show all ${rows.length}`}
+          {all ? 'Show fewer' : `Show all ${count}`}
         </button>
       )}
     </section>

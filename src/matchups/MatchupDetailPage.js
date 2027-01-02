@@ -27,7 +27,12 @@ import {
 import { SEASON_WINDOW_REASONS, WINDOW_REASONS } from '../windowReasons';
 import { isSeasonRefusal, trailingSample, trailingSeason } from '../servingSeason';
 import { getTodaySlateDate } from '../calendarDate';
-import { EvidenceSeasonBar, SeasonRefusal, useEvidenceSeason, withSeason } from '../EvidenceSeason';
+import {
+  EvidenceSeasonFallback,
+  SeasonRefusal,
+  useEvidenceSeason,
+  withSeason,
+} from '../EvidenceSeason';
 import PositionTiles, { positionRows } from '../positionDefense/PositionTiles';
 import usePositionDefense from '../positionDefense/usePositionDefense';
 import { readStoredMarket, storeMarket } from './marketMemory';
@@ -317,12 +322,93 @@ const sortBySeasonScoring = (a, b) => {
   return (b.seasonScoring ?? 0) - (a.seasonScoring ?? 0) || a.name.localeCompare(b.name);
 };
 
+const INJURY_STATUS_ORDER = ['Out', 'Doubtful', 'Questionable', 'Probable'];
+const injuryStatus = (entry) => entry.status || entry.rawStatus || 'Unknown status';
+const byInjuryStatus = (statuses) =>
+  [...new Set(statuses)].sort((a, b) => {
+    const rank = (status) =>
+      INJURY_STATUS_ORDER.includes(status) ? INJURY_STATUS_ORDER.indexOf(status) : 99;
+    return rank(a) - rank(b);
+  });
+
+/*
+ * A team's head over its players: its badge, then how many are hurt, worded
+ * as the Slate words it ("6 out · 2 Q", Doubtful counted with Q). The count
+ * opens the names beneath, with the report they come from.
+ */
+function TeamHead({ tricode, entries, report, now, showLine }) {
+  const [open, setOpen] = useState(false);
+  const count = (...statuses) =>
+    entries.filter((entry) => statuses.includes(injuryStatus(entry))).length;
+  const out = count('Out');
+  const doubt = count('Questionable', 'Doubtful');
+  const outText = out ? `${out} out` : '';
+  const restText = doubt ? `${doubt} Q` : out ? '' : `${entries.length} listed`;
+  const namesId = `injury-names-${tricode}`;
+  return (
+    <>
+      <div className="rail-team-head">
+        <h3>
+          <TeamBadge tricode={tricode} size="sm" />
+          <span>{nickname(teamInfo(tricode)?.name ?? tricode)}</span>
+        </h3>
+        {entries.length > 0 && (
+          <button
+            type="button"
+            className="injury-count"
+            aria-label={`${tricode} injuries: ${[outText, restText].filter(Boolean).join(' · ')}`}
+            aria-expanded={open}
+            aria-controls={open ? namesId : undefined}
+            onClick={() => setOpen(!open)}
+          >
+            <span>
+              {outText && <b>{outText}</b>}
+              {outText && restText && ' · '}
+              {restText}
+            </span>
+            <ChevronDown size={13} strokeWidth={2.4} aria-hidden="true" />
+          </button>
+        )}
+        {showLine && <small aria-hidden="true">Line</small>}
+      </div>
+      {open && entries.length > 0 && (
+        <div
+          id={namesId}
+          className="injury-names"
+          role="group"
+          aria-label={`${tricode} injury report`}
+        >
+          {byInjuryStatus(entries.map(injuryStatus)).map((status) => (
+            <p key={status}>
+              <em className={`injury-status-${status.toLowerCase().replace(/\W+/g, '-')}`}>
+                {status}
+              </em>{' '}
+              {entries
+                .filter((entry) => injuryStatus(entry) === status)
+                .map((entry) => entry.playerName)
+                .join(', ')}
+            </p>
+          ))}
+          <small>
+            {report.status} · as of {formatAge(report.retrievedAt, now)} ·{' '}
+            <a href={report.sourceUrl} target="_blank" rel="noreferrer">
+              {report.source}
+            </a>
+          </small>
+        </div>
+      )}
+    </>
+  );
+}
+
 function PlayerRail({
   players,
   teams,
   side,
   onSide,
   injuries,
+  injuriesAvailable,
+  now,
   historical,
   unavailableMessage,
   market,
@@ -342,6 +428,11 @@ function PlayerRail({
     players: players
       .filter((player) => player.teamId === team.teamId && listsUnder(player, market))
       .sort(sortBySeasonScoring),
+    injured: injuriesAvailable
+      ? injuries.teams
+          .filter((report) => report.tricode === team.tricode)
+          .flatMap((report) => report.entries)
+      : [],
   }));
   const empty = groups.every((group) => group.players.length === 0);
   return (
@@ -370,49 +461,47 @@ function PlayerRail({
           ))}
         </div>
       </div>
-      {unavailableMessage ? (
-        <p className="honest-empty">{unavailableMessage}</p>
-      ) : empty ? (
+      {(unavailableMessage || empty) && (
         <p className="honest-empty">
-          {historical
-            ? 'No participants are available for this Stat Category.'
-            : 'No posted players are available for this market.'}
+          {unavailableMessage ||
+            (historical
+              ? 'No participants are available for this Stat Category.'
+              : 'No posted players are available for this market.')}
         </p>
-      ) : (
-        <div className="player-list">
-          {groups.map(({ team, players: rows }, index) => (
-            <section
-              className="rail-team-group"
-              key={team.teamId}
-              aria-label={`${team.tricode} players`}
-              hidden={rows.length === 0}
-            >
-              {/* The team's badge stands once, over its players. */}
-              <h3 className="rail-team-head">
-                <TeamBadge tricode={team.tricode} size="sm" />
-                <span>{nickname(teamInfo(team.tricode)?.name ?? team.tricode)}</span>
-                {/* The column names its measure once, at the first team. */}
-                {!historical && groups.findIndex((group) => group.players.length) === index && (
-                  <small aria-hidden="true">Line</small>
-                )}
-              </h3>
-              {rows.map((player) => (
-                <RailRow
-                  key={player.id}
-                  player={player}
-                  stat={stat}
-                  historical={historical}
-                  injury={historical ? undefined : injuryById.get(player.injuryBadgeRef)}
-                  selected={selectedId === String(player.id)}
-                  onSelect={onSelect}
-                  register={registerTrigger}
-                  season={season}
-                />
-              ))}
-            </section>
-          ))}
-        </div>
       )}
+      <div className="player-list">
+        {groups.map(({ team, players: rows, injured }, index) => (
+          <section
+            className="rail-team-group"
+            key={team.teamId}
+            aria-label={`${team.tricode} players`}
+            // With no row to list, a team still says who is hurt.
+            hidden={rows.length === 0 && injured.length === 0}
+          >
+            <TeamHead
+              tricode={team.tricode}
+              entries={injured}
+              report={injuries}
+              now={now}
+              // The column names its measure once, at the first team.
+              showLine={!historical && groups.findIndex((group) => group.players.length) === index}
+            />
+            {rows.map((player) => (
+              <RailRow
+                key={player.id}
+                player={player}
+                stat={stat}
+                historical={historical}
+                injury={historical ? undefined : injuryById.get(player.injuryBadgeRef)}
+                selected={selectedId === String(player.id)}
+                onSelect={onSelect}
+                register={registerTrigger}
+                season={season}
+              />
+            ))}
+          </section>
+        ))}
+      </div>
     </aside>
   );
 }
@@ -856,75 +945,6 @@ function SheetColumns({ children }) {
   );
 }
 
-const INJURY_STATUS_ORDER = ['Out', 'Doubtful', 'Questionable', 'Probable'];
-const injuryStatus = (entry) => entry.status || entry.rawStatus || 'Unknown status';
-const byInjuryStatus = (statuses) =>
-  [...new Set(statuses)].sort((a, b) => {
-    const rank = (status) =>
-      INJURY_STATUS_ORDER.includes(status) ? INJURY_STATUS_ORDER.indexOf(status) : 99;
-    return rank(a) - rank(b);
-  });
-
-/*
- * One line above the team tabs, so the report is seen before the rail. It
- * names who is out only on request; the full PDF stays one link away.
- */
-function InjuryReport({ injuries, now }) {
-  const [open, setOpen] = useState(false);
-  const entries = injuries.teams.flatMap((team) => team.entries);
-  if (entries.length === 0) {
-    return <p className="injury-line">Injuries · none reported</p>;
-  }
-  const statuses = entries.map(injuryStatus);
-  const summary = byInjuryStatus(statuses)
-    .map((status) => `${statuses.filter((item) => item === status).length} ${status}`)
-    .join(' · ');
-  return (
-    <section className="injury-line" aria-label="Injury report">
-      <button
-        type="button"
-        className="injury-line-toggle"
-        aria-expanded={open}
-        aria-controls="injury-line-names"
-        onClick={() => setOpen(!open)}
-      >
-        <span>Injuries · {summary}</span>
-        <span className="injury-line-action" aria-label={open ? 'Hide names' : 'Show names'}>
-          <ChevronDown size={13} strokeWidth={2.4} aria-hidden="true" />
-        </span>
-      </button>
-      {open && (
-        <div id="injury-line-names">
-          {injuries.teams
-            .filter((team) => team.entries.length)
-            .map((team) => (
-              <p key={team.tricode}>
-                <b className="tricode">{team.tricode}</b>
-                {byInjuryStatus(team.entries.map(injuryStatus)).map((status) => (
-                  <span key={status}>
-                    <em className={`injury-status-${status.toLowerCase().replace(/\W+/g, '-')}`}>
-                      {status}
-                    </em>{' '}
-                    {team.entries
-                      .filter((entry) => injuryStatus(entry) === status)
-                      .map((entry) => entry.playerName)
-                      .join(', ')}
-                  </span>
-                ))}
-              </p>
-            ))}
-          <small>
-            {injuries.status} · as of {formatAge(injuries.retrievedAt, now)} ·{' '}
-            <a href={injuries.sourceUrl} target="_blank" rel="noreferrer">
-              {injuries.source}
-            </a>
-          </small>
-        </div>
-      )}
-    </section>
-  );
-}
-
 // The sheet reads one defense; picking a player turns it to his opponent's.
 function DefenseSwitch({ teams, defenseTeam, onSelect }) {
   return (
@@ -1320,7 +1340,7 @@ function Detail({ matchup, gameId, evidence }) {
         </div>
         <MatchupSummary matchup={matchup} now={now} />
       </header>
-      <EvidenceSeasonBar evidence={evidence} />
+      <EvidenceSeasonFallback evidence={evidence} />
       {matchup.game.preseason && (
         <p
           role="note"
@@ -1330,8 +1350,6 @@ function Detail({ matchup, gameId, evidence }) {
           Preseason matchup — current-season samples may be limited.
         </p>
       )}
-      {/* An injury report nobody has is named in the summary sentence. */}
-      {injuriesAvailable && <InjuryReport injuries={matchup.injuries} now={now} />}
       <section className="matchup-controls" aria-label="Market and window">
         <MarketControl
           markets={markets}
@@ -1383,6 +1401,8 @@ function Detail({ matchup, gameId, evidence }) {
             side={side}
             onSide={(value) => updateSetting('side', value, 'both')}
             injuries={matchup.injuries}
+            injuriesAvailable={injuriesAvailable}
+            now={now}
             historical={historical}
             unavailableMessage={
               historical && !participantsAvailable ? sectionReason(sections.participants) : null
@@ -1495,7 +1515,7 @@ export default function MatchupDetailPage() {
       {state.status === 'error' &&
         (state.refusal ? (
           <>
-            <EvidenceSeasonBar evidence={evidence} />
+            <EvidenceSeasonFallback evidence={evidence} />
             {/* A refused season has no Matchup to show, not an empty one. */}
             <SeasonRefusal
               selectedSeason={state.refusal.selectedSeason ?? season}

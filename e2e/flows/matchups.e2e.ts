@@ -489,9 +489,9 @@ signedInTest(
 );
 
 // crf04/statsplus#348: once 2026-27 is offered, a 2026-27 date and game read it
-// with no season chosen, and a chosen 2025-26 is kept in the URL.
+// with no season chosen, and a linked 2025-26 is kept in the URL.
 signedInTest(
-  'a 2026-27 date and game read 2026-27 by default, and a chosen 2025-26 survives a reload',
+  'a 2026-27 date and game read 2026-27 by default, and a linked 2025-26 is kept',
   async ({ app, screen, browser, api }) => {
     const autumnGame = { ...slateGame, game_id: '0022600003' };
     await api.override({
@@ -512,7 +512,7 @@ signedInTest(
     await screen.getByRole('link', { name: /^Open game/ }).tap();
     await expect(browser).toHaveURL('/matchups/0022600003');
     await expect(screen.getByRole('heading', 'What BOS allows')).toBeVisible();
-    await expect(screen.getByRole('combobox', 'Evidence season')).toHaveValue('2026-27');
+    await expect(screen.getByRole('combobox', 'Evidence season')).toHaveCount(0);
     expect(api.sent('/api/games/matchup').map((request) => request.search.get('season'))).toEqual([
       // The slate's preview, then the page.
       '2026-27',
@@ -520,13 +520,11 @@ signedInTest(
     ]);
     await app.screenshot('matchup-evidence-default-2026-27');
 
-    await screen.getByRole('combobox', 'Evidence season').selectOption({ value: '2025-26' });
-    await expect(browser).toHaveURL('/matchups/0022600003?season=2025-26');
-    await browser.reload();
+    await app.open('/matchups/0022600003?season=2025-26');
     await expect(screen.getByRole('heading', 'What BOS allows')).toBeVisible();
-    await expect(screen.getByRole('combobox', 'Evidence season')).toHaveValue('2025-26');
+    await expect(browser).toHaveURL('/matchups/0022600003?season=2025-26');
     expect(api.sent('/api/games/matchup').at(-1)?.search.get('season')).toBeNull();
     expect(await overflowsHorizontally(browser)).toBe(false);
-    await app.screenshot('matchup-evidence-chosen-2025-26');
+    await app.screenshot('matchup-evidence-linked-2025-26');
   },
 );

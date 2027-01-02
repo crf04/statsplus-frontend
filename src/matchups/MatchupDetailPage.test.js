@@ -2454,7 +2454,6 @@ test('an unavailable Last 15 section names its reason, not a game count', async 
  */
 describe('Evidence season', () => {
   const location = () => screen.getByTestId('location').textContent;
-  const seasonSelect = () => screen.getByRole('combobox', { name: 'Evidence season' });
   const refusal = (status, code, details) =>
     seasonRefusalOr(
       Object.assign(new Error(`Request failed with status code ${status}`), {
@@ -2471,8 +2470,7 @@ describe('Evidence season', () => {
     expect(fetchMatchup.mock.calls).toEqual([
       ['game-1', { signal: expect.any(AbortSignal), season: '2026-27' }],
     ]);
-    expect(seasonSelect()).toHaveValue('2026-27');
-    expect(screen.getByRole('combobox', { name: 'Evidence season' })).toHaveDisplayValue('2026-27');
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: '← Slate' })).toHaveAttribute(
       'href',
       '/matchups?date=2026-01-15&season=2026-27',
@@ -2498,31 +2496,15 @@ describe('Evidence season', () => {
     );
   });
 
-  test('the default is never named, and choosing it takes the season out of the URL', async () => {
+  test('the default is never named, and the page offers no season picker', async () => {
     renderMatchup();
     await screen.findByRole('heading', { name: 'What BOS allows' });
-    expect(seasonSelect()).toHaveValue('2025-26');
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     expect(fetchMatchup.mock.calls).toEqual([['game-1', { signal: expect.any(AbortSignal) }]]);
     expect(screen.getByRole('link', { name: 'Austin Reaves game logs' })).toHaveAttribute(
       'href',
       '/?player_name=Austin+Reaves&season_filter=2025-26',
     );
-
-    fireEvent.change(seasonSelect(), { target: { value: '2026-27' } });
-    expect(location()).toBe('/matchups/game-1?season=2026-27');
-    await waitFor(() =>
-      expect(fetchMatchup).toHaveBeenLastCalledWith('game-1', {
-        signal: expect.any(AbortSignal),
-        season: '2026-27',
-      }),
-    );
-
-    fireEvent.change(await screen.findByRole('combobox', { name: 'Evidence season' }), {
-      target: { value: '2025-26' },
-    });
-    expect(location()).toBe('/matchups/game-1');
-    await waitFor(() => expect(fetchMatchup).toHaveBeenCalledTimes(3));
-    expect(fetchMatchup).toHaveBeenLastCalledWith('game-1', { signal: expect.any(AbortSignal) });
   });
 
   // crf04/statsplus#348: a 2026-27 game reads 2026-27 once it is offered.
@@ -2532,8 +2514,7 @@ describe('Evidence season', () => {
     expect(fetchMatchup.mock.calls).toEqual([
       ['0022600003', { signal: expect.any(AbortSignal), season: '2026-27' }],
     ]);
-    expect(seasonSelect()).toHaveValue('2026-27');
-    expect(screen.getByRole('combobox', { name: 'Evidence season' })).toHaveDisplayValue('2026-27');
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: '← Slate' })).toHaveAttribute(
       'href',
       '/matchups?date=2026-01-15',
@@ -2544,29 +2525,17 @@ describe('Evidence season', () => {
     renderMatchup('/matchups/0022500584');
     await screen.findByRole('heading', { name: 'What BOS allows' });
     expect(fetchMatchup.mock.calls).toEqual([['0022500584', { signal: expect.any(AbortSignal) }]]);
-    expect(seasonSelect()).toHaveValue('2025-26');
   });
 
-  test('a chosen 2025-26 on a 2026-27 game stays in the URL and survives a reload', async () => {
-    const { unmount } = renderMatchup('/matchups/0022600003');
-    await screen.findByRole('heading', { name: 'What BOS allows' });
-    fireEvent.change(seasonSelect(), { target: { value: '2025-26' } });
-    expect(location()).toBe('/matchups/0022600003?season=2025-26');
-    await waitFor(() => expect(fetchMatchup).toHaveBeenCalledTimes(2));
-    expect(fetchMatchup).toHaveBeenLastCalledWith('0022600003', {
-      signal: expect.any(AbortSignal),
-    });
-    expect(await screen.findByRole('link', { name: '← Slate' })).toHaveAttribute(
-      'href',
-      '/matchups?date=2026-01-15&season=2025-26',
-    );
-    unmount();
-
-    fetchMatchup.mockClear();
+  test('a linked 2025-26 on a 2026-27 game is read and carried back to the Slate', async () => {
     renderMatchup('/matchups/0022600003?season=2025-26');
     await screen.findByRole('heading', { name: 'What BOS allows' });
     expect(fetchMatchup.mock.calls).toEqual([['0022600003', { signal: expect.any(AbortSignal) }]]);
-    expect(seasonSelect()).toHaveValue('2025-26');
+    expect(location()).toBe('/matchups/0022600003?season=2025-26');
+    expect(screen.getByRole('link', { name: '← Slate' })).toHaveAttribute(
+      'href',
+      '/matchups?date=2026-01-15&season=2025-26',
+    );
   });
 
   test('a refused 2026-27 on a 2026-27 game goes back to 2025-26', async () => {
@@ -2589,15 +2558,6 @@ describe('Evidence season', () => {
     renderMatchup('/matchups/0022600003');
     await screen.findByRole('heading', { name: 'What BOS allows' });
     expect(fetchMatchup.mock.calls).toEqual([['0022600003', { signal: expect.any(AbortSignal) }]]);
-    expect(screen.queryByRole('combobox', { name: 'Evidence season' })).not.toBeInTheDocument();
-  });
-
-  test('choices without a season not yet published show nothing new', async () => {
-    fetchSeasons.mockResolvedValue(legacySeasons);
-    renderMatchup();
-    await screen.findByRole('heading', { name: 'What BOS allows' });
-    expect(screen.queryByRole('combobox', { name: 'Evidence season' })).not.toBeInTheDocument();
-    expect(fetchMatchup.mock.calls).toEqual([['game-1', { signal: expect.any(AbortSignal) }]]);
   });
 
   test('2026-27 evidence for a 2025-26 game is refused, never shown as an empty Matchup', async () => {
@@ -3336,7 +3296,7 @@ describe('crf04/statsplus-frontend#555: the C5 game page', () => {
     const rail = await screen.findByRole('complementary', { name: 'Players' });
     const lakers = within(rail).getByRole('region', { name: 'LAL players' });
     expect(within(lakers).getByRole('heading', { level: 3, name: /Lakers/ })).toHaveTextContent(
-      'LALLakersLine',
+      'LALLakers',
     );
     expect(railNames()).toEqual(['LeBron James', 'Austin Reaves']);
     // Tatum posts only rebounds, so Boston has nobody under points.
@@ -3352,6 +3312,82 @@ describe('crf04/statsplus-frontend#555: the C5 game page', () => {
     await pickMarket('REB');
     expect(railNames()).toEqual(['Jayson Tatum']);
     expect(within(rail).getByRole('region', { name: 'BOS players' })).toBeVisible();
+  });
+
+  describe('the injury count beside each team', () => {
+    const entry = (playerName, status, rawStatus = status) => ({
+      id: playerName,
+      playerName,
+      status,
+      rawStatus,
+      reason: null,
+      sourceUrl: 'https://example.com/report',
+    });
+    const withReport = (teams, overrides = {}) =>
+      fetched({ ...matchup, injuries: { ...matchup.injuries, teams }, ...overrides });
+
+    test('counts Out and doubtful players, and opens that team’s names with the source', async () => {
+      fetchMatchup.mockResolvedValue(
+        withReport([
+          {
+            tricode: 'LAL',
+            entries: [
+              entry('Maxi Kleber', 'Questionable'),
+              entry('Gabe Vincent', 'Out'),
+              entry('Jaxson Hayes', 'Doubtful'),
+              entry('Rui Hachimura', 'Out'),
+              entry('Jake LaRavia', 'Probable'),
+            ],
+          },
+          { tricode: 'BOS', entries: [] },
+        ]),
+      );
+      renderMatchup();
+      const button = await screen.findByRole('button', { name: 'LAL injuries: 2 out · 2 Q' });
+      expect(button).toHaveTextContent('2 out · 2 Q');
+      expect(screen.queryByText(/^Injuries/)).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^BOS injuries/ })).not.toBeInTheDocument();
+      expect(screen.queryByText(/Gabe Vincent/)).not.toBeInTheDocument();
+
+      await userEvent.click(button);
+      const names = screen.getByRole('group', { name: 'LAL injury report' });
+      expect([...names.querySelectorAll('p')].map((line) => line.textContent)).toEqual([
+        'Out Gabe Vincent, Rui Hachimura',
+        'Doubtful Jaxson Hayes',
+        'Questionable Maxi Kleber',
+        'Probable Jake LaRavia',
+      ]);
+      expect(within(names).getByRole('link', { name: 'rotowire' })).toHaveAttribute(
+        'href',
+        'https://example.com/injuries',
+      );
+
+      await userEvent.click(button);
+      expect(screen.queryByText(/Gabe Vincent/)).not.toBeInTheDocument();
+    });
+
+    test('a team with nobody in this market still shows who is hurt', async () => {
+      fetchMatchup.mockResolvedValue(
+        withReport([{ tricode: 'BOS', entries: [entry('Sam Hauser', 'Out')] }]),
+      );
+      renderMatchup();
+      expect(await screen.findByRole('button', { name: 'BOS injuries: 1 out' })).toBeVisible();
+      expect(railNames()).toEqual(['LeBron James', 'Austin Reaves']);
+    });
+
+    test('a report with only other statuses is counted as listed', async () => {
+      renderMatchup();
+      expect(await screen.findByRole('button', { name: 'LAL injuries: 1 listed' })).toBeVisible();
+    });
+
+    test('an unavailable report shows no count', async () => {
+      fetchMatchup.mockResolvedValue(
+        fetched({ ...matchup, injuries: { ...matchup.injuries, status: 'unavailable' } }),
+      );
+      renderMatchup();
+      await screen.findByRole('article', { name: 'LeBron James player' });
+      expect(screen.queryByRole('button', { name: /injuries/ })).not.toBeInTheDocument();
+    });
   });
 
   test('Both, away and home narrow the list, and the choice rides the URL', async () => {
